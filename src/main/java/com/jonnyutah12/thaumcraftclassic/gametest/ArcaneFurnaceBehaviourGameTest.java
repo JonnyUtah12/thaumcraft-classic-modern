@@ -196,6 +196,9 @@ public final class ArcaneFurnaceBehaviourGameTest {
             if (cell.equals(top)) {
                 continue;
             }
+            if (!level.isLoaded(helper.absolutePos(cell))) {
+                continue;   // a cell outside the template's loaded region reads as air
+            }
             helper.assertTrue(isFurnaceCell(helper, cell),
                     "the plate's neighbour hook collapsed a machine that is whole: the cell at "
                             + offset(cell, plate) + " is " + stateAt(helper, cell) + " after the blueprint's air"
@@ -211,6 +214,9 @@ public final class ArcaneFurnaceBehaviourGameTest {
         int ironBars = 0;
         int air = 0;
         for (final BlockPos cell : ArcaneFurnaceStructure.window(plate)) {
+            if (!level.isLoaded(helper.absolutePos(cell))) {
+                continue;   // a cell outside the template's loaded region reads as air
+            }
             final BlockState after = stateAt(helper, cell);
             final int meta = snapshot.get(cell);
             if (meta < 0) {
@@ -331,7 +337,7 @@ public final class ArcaneFurnaceBehaviourGameTest {
             if (cell.equals(plate) || cell.equals(nozzle) || cell.equals(plate.above())) {
                 continue;
             }
-            helper.setBlock(cell, shellState());
+            helper.setBlock(cell, shellState(gridMeta(plate, cell)));
         }
         ArcaneFurnaceStructure.publishMachine(helper.getLevel(), helper.absolutePos(plate));
         helper.assertTrue(ArcaneFurnaceStructure.isAnchor(helper.getLevel(), helper.absolutePos(plate)),
@@ -340,8 +346,27 @@ public final class ArcaneFurnaceBehaviourGameTest {
     }
 
     private static BlockState shellState() {
+        return shellState(1);
+    }
+
+    private static BlockState shellState(final int meta) {
         final BlockArcaneFurnace block = CatalogEssentiaStorage.BLOCK_ARCANE_FURNACE.get();
-        return block.defaultBlockState().setValue(BlockArcaneFurnace.VARIANT, BlockArcaneFurnace.VARIANT_SHELL_FIRST);
+        return block.defaultBlockState().setValue(BlockArcaneFurnace.VARIANT, meta + 1);
+    }
+
+    /**
+     * The metadata the original's builder writes for a shell cell: the cell's
+     * grid index in the plate's 3×3 layer, {@code dx + 3*dz + 5}
+     * ({@link ArcaneFurnaceStructure#GRID_PLATE_COLUMN}, the map the face table
+     * cites line by line), so the four corner columns carry 1, 3, 7 and 9, the
+     * twelve edge cells 2, 4, 6 and 8, and the plate's own column the centre 5 —
+     * the shape of {@code fitArcaneFurnace}'s blueprint
+     * ({@code WandManager.java:427-429}), and the shape whose drops are 12
+     * nether bricks, 11 obsidian, 1 iron bar.
+     */
+    private static int gridMeta(final BlockPos plate, final BlockPos cell) {
+        return cell.getX() - plate.getX() + 3 * (cell.getZ() - plate.getZ())
+                + ArcaneFurnaceStructure.GRID_PLATE_COLUMN;
     }
 
     /** The tile of every cell of the plate's 3×3×3, as the block ticker would drive them. */
@@ -365,7 +390,8 @@ public final class ArcaneFurnaceBehaviourGameTest {
     private static Map<BlockPos, Integer> snapshotMetas(final GameTestHelper helper, final BlockPos plate) {
         final Map<BlockPos, Integer> metas = new LinkedHashMap<>();
         for (final BlockPos cell : ArcaneFurnaceStructure.window(plate)) {
-            final BlockState state = stateAt(helper, cell);
+            final BlockState state = helper.getLevel().isLoaded(helper.absolutePos(cell))
+                    ? stateAt(helper, cell) : Blocks.AIR.defaultBlockState();
             metas.put(cell, BlockArcaneFurnace.isFurnacePart(state)
                     ? BlockArcaneFurnace.originalMetaOf(state) : -1);
         }

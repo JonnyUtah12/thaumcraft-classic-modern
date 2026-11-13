@@ -4,7 +4,11 @@ import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaSto
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -68,14 +72,31 @@ import javax.annotation.Nullable;
  * original leaked — the original returned weak power on the UP face only,
  * which rides here as a signal of 1 into the block above.</p>
  *
- * <p>Recorded deltas (BD-18 / TC-M4-06-m): the structure check with its
- * {@code restoreBlocks} rollback ({@code :250-264}, called from the plate's
- * block-change hook {@code :267-287}) and the bound blaze
- * ({@code :289-301}) are follow-up cards, so a part that goes missing leaves
- * the shell standing with its last grid position; the original's
- * {@code randomDisplayTick} smoke (client, {@code :343-355}) is TC-M7; the
- * essentia feed stays on the registered nozzle (see
- * {@link com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnaceNozzle}).</p>
+ * <p>The multiblock is the original's (TC-M4-06-m, t_fa981d1a): the plate's
+ * neighbour hook runs the structure check
+ * ({@code func_149695_a}, {@code :267-287} — the 3×3×3 centred on the plate,
+ * the plate's own cell and the blueprint's air cell above it exempt) through
+ * {@link ArcaneFurnaceStructure#isComplete}, re-marks the grid
+ * ({@code :304-318}) when it is whole, and runs
+ * {@link ArcaneFurnaceStructure#restoreBlocks}
+ * ({@code :250-264}) when a built machine's part goes missing — every furnace
+ * cell of the 3×3×3 becomes the material its metadata's {@code getItemDropped}
+ * ({@code :320-328}) names. Placing the plate summons the bound blaze
+ * ({@code func_149725_f}, {@code :289-301}). Proven by
+ * {@code ArcaneFurnaceBehaviourGameTest.abrokenpiececollapsesthemachinetotherawmaterials}
+ * and {@code ...thebaseplatespawnstheboundblazeabovetheplate}.</p>
+ *
+ * <p>Recorded deltas (BD-18 / TC-M4-06-m): the structure check needs a
+ * <b>built</b> gate the original did not have — it built the machine in one
+ * silent pass ({@code WandManager.replaceArcaneFurnace}, {@code :457-480},
+ * {@code setBlock} flag 2, no neighbour notifications), so its restore never
+ * saw a half-built machine, while the port's player places with notifications
+ * on and a plain check would collapse every machine while it is being built;
+ * the plate tile records the built -&gt; broken transition
+ * ({@link TileArcaneFurnace#isMachineBuilt()}). The two {@code Potion} fields
+ * of the blaze summon are read as invisibility + fire resistance (the pair the
+ * spa rod's {@code blazeMeta} summon uses). The original's
+ * {@code randomDisplayTick} smoke (client, {@code :343-355}) is TC-M7.</p>
  */
 public class BlockArcaneFurnace extends Block implements EntityBlock, DeviceDynamicState {
 
@@ -165,6 +186,18 @@ public class BlockArcaneFurnace extends Block implements EntityBlock, DeviceDyna
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(VARIANT, STACK, ATTACHED);
     }
+
+    /**
+     * The bound blaze's first effect ({@code :295} — {@code 6000} ticks at
+     * amplifier {@code 2}, read as invisibility) and its second ({@code :296} —
+     * {@code 12000} ticks at amplifier {@code 0}, read as fire resistance): the
+     * 5-minute / 10-minute pair of the original, where the amplifier 2 is the
+     * invisibility amplifier and not a level of the mob.
+     */
+    public static final int BLAZE_EFFECT_1_TICKS = 6000;
+    public static final int BLAZE_EFFECT_1_AMPLIFIER = 2;
+    public static final int BLAZE_EFFECT_2_TICKS = 12000;
+    public static final int BLAZE_EFFECT_2_AMPLIFIER = 0;
 
     /**
      * The original's vertical-run test, transcribed from
@@ -399,23 +432,103 @@ public class BlockArcaneFurnace extends Block implements EntityBlock, DeviceDyna
         if (ArcaneFurnaceStructure.isAnchor(level, pos)) {
             ArcaneFurnaceStructure.publishMachine(level, pos);
         }
+        if (isPlate(state)) {
+            spawnBoundBlaze(level, pos);
+        }
     }
 
     /**
      * The neighbour hook the original used to re-mark the machine
-     * ({@code :304-318}). The metas that carry a tile re-publish on their own
-     * tick; the corner metas have no tile in the original
+     * ({@code :304-318}) and to run the structure check
+     * ({@code :267-287}). The shell metas that carry a tile re-publish on their
+     * own tick; the corner metas have no tile in the original
      * ({@code createTileEntity}, {@code :355-362}), so this hook is their only
-     * path to a face that follows the neighbours.
+     * path to a face that follows the neighbours; the plate owns the structure
+     * check, which no tile of the original ran.
      */
     @Override
     protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos,
                                    final Block neighborBlock, final BlockPos neighborPos,
                                    final boolean movedByPiston) {
-        if (level.isClientSide || !isShell(state) || isNozzleTileMeta(state)) {
+        if (level.isClientSide) {
+            return;
+        }
+        if (isPlate(state)) {
+            plateNeighbourHook(level, pos);
+            return;
+        }
+        if (!isShell(state) || isNozzleTileMeta(state)) {
             return;
         }
         ArcaneFurnaceStructure.publish(level, pos);
+    }
+
+    /**
+     * The plate's hook: the structure check and the re-mark
+     * ({@code :267-287} + {@code :304-318}) and, for a machine that was whole
+     * and is no longer, {@code restoreBlocks} ({@code :250-264}).
+     *
+     * <p>The built gate, in code: see the class javadoc. The flag lives on the
+     * plate tile, so a plate that loads next to a chunk that never delivered
+     * its half of the machine does not restore anything, and a machine that is
+     * whole at load marks itself built.</p>
+     *
+     * <p>The window is read whole: the 3×3×3 spans three chunks at the worst
+     * case and a neighbour update can arrive while a neighbouring chunk is
+     * loading, when its cells read as air. The original had no such read (its
+     * scan ran on cells the builder had just written), so the port declines to
+     * judge a window it cannot see, exactly as
+     * {@link com.jonnyutah12.thaumcraftclassic.tiles.TileCrucible} declines to
+     * scan unloaded chunks.</p>
+     */
+    private void plateNeighbourHook(final Level level, final BlockPos pos) {
+        for (final BlockPos cell : ArcaneFurnaceStructure.window(pos)) {
+            if (!level.isLoaded(cell)) {
+                return;
+            }
+        }
+        final TileArcaneFurnace furnace = level.getBlockEntity(pos) instanceof TileArcaneFurnace tile
+                ? tile : null;
+        if (ArcaneFurnaceStructure.isComplete(level, pos)) {
+            ArcaneFurnaceStructure.publishMachine(level, pos);
+            if (furnace != null) {
+                furnace.setMachineBuilt(true);
+            }
+            return;
+        }
+        if (furnace != null && furnace.isMachineBuilt()) {
+            furnace.setMachineBuilt(false);
+            ArcaneFurnaceStructure.restoreBlocks(level, pos);
+        }
+    }
+
+    /**
+     * The bound blaze of {@code func_149725_f} ({@code :289-301}): on the
+     * metadata-0 plate's placement, server side, and only when the cell
+     * carries the furnace tile (the original's {@code te instanceof
+     * TileArcaneFurnace} gate) — a Blaze at {@code (x + 0.5, y + 1.0,
+     * z + 0.5)} carrying {@value #BLAZE_EFFECT_1_TICKS} ticks of invisibility
+     * at amplifier {@value #BLAZE_EFFECT_1_AMPLIFIER} and
+     * {@value #BLAZE_EFFECT_2_TICKS} ticks of fire resistance at amplifier
+     * {@value #BLAZE_EFFECT_2_AMPLIFIER}. The {@code y + 1.0} is the original's
+     * {@code yAxis + 1.0D}: the blaze stands <em>on</em> the plate, inside the
+     * machine's air cell. Proven by
+     * {@code ArcaneFurnaceBehaviourGameTest.thebaseplatespawnstheboundblazeabovetheplate}.
+     */
+    private void spawnBoundBlaze(final Level level, final BlockPos pos) {
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof TileArcaneFurnace)) {
+            return;
+        }
+        final Blaze blaze = EntityType.BLAZE.create(level);
+        if (blaze == null) {
+            return;
+        }
+        blaze.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+        blaze.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY,
+                BLAZE_EFFECT_1_TICKS, BLAZE_EFFECT_1_AMPLIFIER));
+        blaze.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,
+                BLAZE_EFFECT_2_TICKS, BLAZE_EFFECT_2_AMPLIFIER));
+        level.addFreshEntity(blaze);
     }
 
     @Nullable

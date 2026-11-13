@@ -56,13 +56,21 @@ import java.util.Optional;
  *
  * <h2>Not in this slice (named, with their cards)</h2>
  * <ul>
- *   <li>the original is a <b>3×3×3 multiblock</b> (metadata 1-9 are the shell
- *   blocks, dropped as nether brick / quartz, and a complete shell spawns the
- *   bound blaze with its 5-minute invisibility and 10-minute fire
- *   resistance). This slice ships the base (variant 0) and the nozzle
- *   (variant 10 → {@code variant} 1) as ordinary single blocks: the shell's
- *   ten metadata variants, the structure check with its
- *   {@code restoreBlocks} rollback and the blaze summon are TC-M4-06-m;</li>
+ *   <li>the original's {@code getDrops} for the shell metas (nether brick,
+ *   quartz, and a vanilla furnace for the nozzle) belongs to the shell, so the
+ *   base and the nozzle drop themselves.</li>
+ * </ul>
+ *
+ * <p>The multiblock (TC-M4-06-m, t_fa981d1a): the shell metas ship as
+ * {@code variant} 2..10, the plate's neighbour hook runs the structure check
+ * and the {@code restoreBlocks} rollback, and the plate's placement summons
+ * the bound blaze with its 5-minute invisibility and 10-minute fire
+ * resistance ({@link
+ * com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace#BLAZE_EFFECT_1_TICKS}).
+ * The plate tile carries the one piece of bookkeeping the original did not
+ * need — {@link #isMachineBuilt()} — because the port has no silent builder;
+ * see the plate's neighbour hook in
+ * {@link com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace}.</p>
  *   <li>the FIRE vis drain: {@code VisNetHandler} is TC-M5 and has no ported
  *   counterpart, so {@link #drainVisFire()} returns 0 today; the seam is the
  *   same one {@code TileArcaneBore} uses. The fast-cook path is reachable
@@ -70,9 +78,6 @@ import java.util.Optional;
  *   <li>the client lava animation, the {@code liquid.lavapop} loop and the
  *   {@code random.fizz} on destroy ride with TC-M7-01 — the sounds that do
  *   exist in 1.21.1 are played;</li>
- *   <li>the original's {@code getDrops} for the shell metas (nether brick,
- *   quartz, and a vanilla furnace for the nozzle) belongs to the shell, so the
- *   base and the nozzle drop themselves.</li>
  * </ul>
  */
 public class TileArcaneFurnace extends BlockEntity implements BlockDeviceBase.TickingDeviceTile {
@@ -85,6 +90,34 @@ public class TileArcaneFurnace extends BlockEntity implements BlockDeviceBase.Ti
     /** Original {@code facingX}/{@code facingZ}: the eject direction, from the nozzle. */
     public int facingX = -5;
     public int facingZ = -5;
+
+    /**
+     * The plate's 3×3×3 was whole the last time its neighbour hook ran
+     * ({@code BlockArcaneFurnace.java:267-287}), so a cell going missing now is
+     * the built -&gt; broken transition the original's
+     * {@code restoreBlocks} ({@code :250-264}) answered. The original never
+     * needed the flag: it built the machine in one silent pass
+     * ({@code WandManager.replaceArcaneFurnace}, {@code :457-480},
+     * {@code setBlock} flag 2, no neighbour notifications), so its hook only
+     * ever saw a whole machine or a broken one. The port's player places with
+     * notifications on, and without the gate the hook of a plate placed into an
+     * unfinished window would read that window as a broken machine and restore
+     * the materials on top of the parts being placed.
+     */
+    private boolean machineBuilt = false;
+
+    /** The built flag of {@link #machineBuilt}. */
+    public boolean isMachineBuilt() {
+        return this.machineBuilt;
+    }
+
+    /** The plate records that its machine is whole (or no longer is). */
+    public void setMachineBuilt(final boolean built) {
+        if (this.machineBuilt != built) {
+            this.machineBuilt = built;
+            setChanged();
+        }
+    }
 
     public TileArcaneFurnace(final BlockPos pos, final BlockState state) {
         super(CatalogEssentiaStorage.TILE_ARCANE_FURNACE.get(), pos, state);
@@ -486,6 +519,7 @@ public class TileArcaneFurnace extends BlockEntity implements BlockDeviceBase.Ti
         super.saveAdditional(tag, registries);
         tag.putShort("CookTime", (short) this.furnaceCookTime);
         tag.putShort("SpeedyTime", (short) this.speedyTime);
+        tag.putBoolean("MachineBuilt", this.machineBuilt);
         final ListTag list = new ListTag();
         for (int a = 0; a < getSizeInventory(); a++) {
             if (!items[a].isEmpty()) {
@@ -511,5 +545,6 @@ public class TileArcaneFurnace extends BlockEntity implements BlockDeviceBase.Ti
         }
         this.furnaceCookTime = tag.getShort("CookTime");
         this.speedyTime = tag.getShort("SpeedyTime");
+        this.machineBuilt = tag.getBoolean("MachineBuilt");
     }
 }

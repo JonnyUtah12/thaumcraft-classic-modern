@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -247,5 +248,119 @@ public final class ArcaneFurnaceStructure {
             }
         }
         return cells;
+    }
+
+    // --- the plate's structure check: BlockArcaneFurnace.java:267-287 ------
+
+    /**
+     * The cells the plate's structure check requires: the 3×3×3 minus the
+     * plate's own cell and the cell above it — {@code REQUIRED_PARTS = 25} of
+     * the 27. The original's scan ({@code func_149695_a}, {@code :268-277})
+     * loops {@code yy}/{@code xx}/{@code zz} over -1..1 and continues when
+     * {@code (yy != 1 && yy != 0 || zz != 0 || xx != 0)} fails, so the two
+     * cells it skips are {@code (0,0,0)} (the plate itself) and
+     * {@code (0,1,0)} (the blueprint's air cell, {@code WandManager.java:428});
+     * it calls {@code restoreBlocks} the moment one of the other 25 is not the
+     * furnace block.
+     */
+    public static final int REQUIRED_PARTS = MACHINE_CELLS - 1;
+
+    /** The 25 cells the structure check reads, from the plate's anchor. */
+    public static List<BlockPos> requiredCells(final BlockPos plate) {
+        final List<BlockPos> cells = new ArrayList<>(REQUIRED_PARTS);
+        for (final BlockPos cell : window(plate)) {
+            if (cell.equals(plate) || cell.equals(plate.above())) {
+                continue;
+            }
+            cells.add(cell);
+        }
+        return cells;
+    }
+
+    /**
+     * The structure check of the plate's neighbour hook ({@code :267-287}):
+     * true when the anchor is the plate and every cell the scan reads is the
+     * furnace block. The blueprint's air cell above the plate is exempt — the
+     * same tolerance {@link #isAnchor} gives a machine whose extra cell is
+     * filled.
+     */
+    public static boolean isComplete(final BlockGetter level, final BlockPos plate) {
+        if (level == null || !BlockArcaneFurnace.isPlate(level.getBlockState(plate))) {
+            return false;
+        }
+        for (final BlockPos cell : requiredCells(plate)) {
+            if (!BlockArcaneFurnace.isFurnacePart(level.getBlockState(cell))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The raw material {@code restoreBlocks} ({@code :250-264}) writes for one
+     * of the eleven metadata — the modern block its {@code getItemDropped}
+     * ({@code :320-328}) names.
+     */
+    public enum RawMaterial {
+        AIR, IRON_BARS, NETHER_BRICKS, OBSIDIAN
+    }
+
+    /**
+     * {@code getItemDropped} ({@code :320-328}) as a registry-free answer: the
+     * air item for metadata 0, iron bars for metadata 10 (the blueprint's iron
+     * fence), nether bricks for the odd metadata other than 5 (the blueprint's
+     * four corner columns), obsidian for everything else (the edge columns,
+     * metadata 5, and the plate's column).
+     */
+    public static RawMaterial rawMaterialFor(final int meta) {
+        if (meta == BlockArcaneFurnace.VARIANT_BASE) {
+            return RawMaterial.AIR;
+        }
+        if (meta == BlockArcaneFurnace.VARIANT_NOZZLE) {
+            return RawMaterial.IRON_BARS;
+        }
+        return meta % 2 != 0 && meta != 5 ? RawMaterial.NETHER_BRICKS : RawMaterial.OBSIDIAN;
+    }
+
+    /** The block state {@link #rawMaterialFor(int)} names. */
+    public static BlockState rawMaterialState(final int meta) {
+        return switch (rawMaterialFor(meta)) {
+            case AIR -> Blocks.AIR.defaultBlockState();
+            case IRON_BARS -> Blocks.IRON_BARS.defaultBlockState();
+            case NETHER_BRICKS -> Blocks.NETHER_BRICKS.defaultBlockState();
+            case OBSIDIAN -> Blocks.OBSIDIAN.defaultBlockState();
+        };
+    }
+
+    /**
+     * {@code restoreBlocks} ({@code :250-264}): every cell of the 3×3×3 that is
+     * still the furnace block is rewritten with the material that metadata's
+     * {@link #rawMaterialFor(int)} names — the plate's cell goes to air, the
+     * nozzle's to iron bars, the shell's to nether bricks and obsidian. Cells
+     * that are not the furnace block (the blueprint's air cell, a cell the
+     * break already removed) are left alone, matching the original's
+     * {@code if (block == Block.blockArcaneFurnace)} guard. The write is a full
+     * update: the original used {@code func_147465_d(..., 3)} plus
+     * {@code markActiveForUpdates}, so the block update runs, which is what
+     * collapses the rest of the machine in the same pass.
+     *
+     * @return how many cells were rewritten (27 for a whole machine built
+     * around a plate — all 27 are furnace cells, the air cell of the blueprint
+     * included)
+     */
+    public static int restoreBlocks(final Level level, final BlockPos plate) {
+        if (level == null || level.isClientSide) {
+            return 0;
+        }
+        int rewritten = 0;
+        for (final BlockPos cell : window(plate)) {
+            final BlockState state = level.getBlockState(cell);
+            if (!BlockArcaneFurnace.isFurnacePart(state)) {
+                continue;
+            }
+            level.setBlock(cell, rawMaterialState(BlockArcaneFurnace.originalMetaOf(state)), Block.UPDATE_ALL);
+            rewritten++;
+        }
+        return rewritten;
     }
 }

@@ -76,18 +76,18 @@ public class TileArcaneFurnaceNozzle extends BlockEntity
         if (this.level == null) {
             return;
         }
-        // TC-M4-06-m: the original hands this tile to the shell metas 2, 4, 5, 6
-        // and 8 as well (createTileEntity :355-362), so a formed 3×3×3 runs
-        // several nozzle tiles. Their faces publish (they sit in the machine and
-        // the face machine reads them); the FIRE-essentia draw stays on the
-        // registered nozzle, because the port's TC-M4-06-s extraction rates are
-        // pinned per furnace and a five-way feed is TC-M4-06 behaviour (BD-18
-        // records the delta).
-        final BlockState state = this.level.getBlockState(this.worldPosition);
-        if (BlockArcaneFurnace.isShell(state)) {
-            publishAppearance();
-            return;
-        }
+        // TC-M4-06-m (t_fa981d1a): the original hands this tile to the shell
+        // metas 2, 4, 5, 6 and 8 as well (createTileEntity :355-362), so a
+        // formed 3×3×3 runs five nozzle tiles beside the registered nozzle and
+        // feeds the plate through its faces — the multi-side feed of the
+        // original, which this slice ships (the recorded TC-M4-06-s delta BD-18
+        // carried is closed here). The <em>rate</em> stays the per-furnace rate
+        // TC-M4-06-s pinned, and that is not a compromise: the draw gate is the
+        // furnace's own {@code speedyTime} (under 60, ArcaneFurnaceLogic) and
+        // every draw tops it up to 600, so all six feed points share one window
+        // and the machine draws one unit per window, not six. Proven by
+        // ArcaneFurnaceBehaviourGameTest.thebuiltmachinefeedsoneunitperwindowthroughtheplateface
+        // and theshellnozzletilefeedsitsfurnaceattheperfurnacerate.
         if (this.facing == null && this.furnace == null) {
             this.facing = null;
             for (final Direction dir : Direction.values()) {
