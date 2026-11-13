@@ -7,6 +7,7 @@ import com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
 import com.jonnyutah12.thaumcraftclassic.blocks.DeviceDynamicState;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
+import com.jonnyutah12.thaumcraftclassic.tiles.ArcaneFurnaceLogic;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnace;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnaceNozzle;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileJarFillable;
@@ -362,14 +363,23 @@ public final class ArcaneFurnaceFaceMachineGameTest {
         helper.succeed();
     }
 
-        /**
-     * TC-M4-06-m (t_5eb27d02), the recorded delta: the shell metas 2, 4, 5, 6
-     * and 8 carry the nozzle tile in the original ({@code createTileEntity},
-     * {@code :355-362}), and that tile's {@code drawEssentia} pulls one FIRE
-     * unit from the connectable in front of it, so a built 4.2.3.5 furnace fed
-     * from up to five sides at once. The port's extraction-rate work
-     * (TC-M4-06-s) pins the feed per furnace, so a shell meta's nozzle tile
-     * publishes its faces and does not draw — BD-18 records that delta.
+    /**
+     * TC-M4-06-m (t_fa981d1a): the feed follows the <b>plate's faces</b>, not the
+     * nozzle variant. {@code createTileEntity} ({@code :355-362}) hands the
+     * nozzle tile to the shell metas 2, 4, 5, 6 and 8 as well as to metadata 10,
+     * and that tile's {@code drawEssentia} pulls one FIRE unit from the
+     * connectable in front of it, so a built 4.2.3.5 machine feeds from the
+     * plate's faces. The port's shell branch
+     * ({@code TileArcaneFurnaceNozzle.java:86-89}) aimed those tiles at nothing,
+     * which pinned a five-side loss into the code. The extraction rate
+     * TC-M4-06-s measured is per <em>furnace</em> and stays that way, because
+     * the draw gate is the furnace's own {@code speedyTime} (under
+     * {@value ArcaneFurnaceLogic#NOZZLE_DRAW_LIMIT}) and a draw adds
+     * {@value ArcaneFurnaceLogic#NOZZLE_SPEEDY_BONUS} ticks: one window per
+     * furnace, shared by every tile that feeds it.
+     * {@code ArcaneFurnaceBehaviourGameTest.thebuiltmachinefeedsoneunitperwindowthroughtheplateface}
+     * proves the cap with a formed machine; this probe pins the aim and the
+     * single draw of one shell cell.
      *
      * <p>Both fixtures are the same shape: a base plate, the drawing cell
      * directly under it, and a jar of FIRE under that. The tile aims away from
@@ -377,12 +387,11 @@ public final class ArcaneFurnaceFaceMachineGameTest {
      * ({@code TileArcaneFurnaceNozzle.java:16-21}), so it aims down, and a jar
      * is connectable on its top face only ({@code TileJarFillable.canOutputTo},
      * {@code :172-174}) — the one side a downward-aiming nozzle asks it for at
-     * {@code drawEssentia}'s {@code back} gate ({@code :165-186}). The two
-     * tiles are therefore both in a position to draw; only the shell meta's
-     * branch refuses.</p>
+     * {@code drawEssentia}'s {@code back} gate ({@code :165-186}). The two tiles
+     * are therefore both in a position to draw, and both do.</p>
      */
     @GameTest(template = "empty", timeoutTicks = 400)
-    public static void onlytheregisterednozzledrawsessentiaandtheshellmetasdonot(final GameTestHelper helper) {
+    public static void theshellnozzletilefeedsitsfurnaceattheperfurnacerate(final GameTestHelper helper) {
         final BlockArcaneFurnace block = CatalogEssentiaStorage.BLOCK_ARCANE_FURNACE.get();
         final Aspect ignis = Aspect.getAspect("ignis");
 
@@ -410,12 +419,11 @@ public final class ArcaneFurnaceFaceMachineGameTest {
         helper.assertTrue(shellTile instanceof TileArcaneFurnaceNozzle,
                 "shell metadata 2 carries the nozzle tile (createTileEntity :355-362), got " + shellTile);
 
-        // One tick: the registered nozzle aims at the jar under it — facing is
-        // the side away from the furnace tile its six-cell scan found
-        // (TileArcaneFurnaceNozzle.java:16-21). The shell meta's tile takes the
-        // port's shell branch and returns before that scan
-        // (:86-89), so it publishes its faces and stays unaimed: that is the
-        // delta this probe pins, stated as what the code does.
+        // One tick: both tiles aim at the jar under them — facing is the side
+        // away from the furnace tile their six-cell scan found
+        // (TileArcaneFurnaceNozzle.java:16-21). The shell meta's tile used to
+        // take the port's shell branch and return before that scan (:86-89), so
+        // it published its faces and stayed unaimed.
         serverTick(helper, controlCell);
         serverTick(helper, shellCell);
         final Direction controlAim = ((TileArcaneFurnaceNozzle) controlTile).getFacing();
@@ -424,10 +432,11 @@ public final class ArcaneFurnaceFaceMachineGameTest {
                 "the registered nozzle (metadata 10) aims at the jar under it — facing = the side away"
                         + " from the furnace tile its scan found (TileArcaneFurnaceNozzle.java:16-21), got "
                         + controlAim);
-        helper.assertTrue(shellAim == null,
-                "a shell meta's nozzle tile publishes its faces and returns before the facing scan"
-                        + " (TileArcaneFurnaceNozzle.java:86-89) — it never aims at a jar, so it cannot"
-                        + " feed the furnace it sits on; got " + shellAim);
+        helper.assertTrue(shellAim == Direction.DOWN,
+                "a shell meta's nozzle tile sits on the face of the furnace it feeds: metadata 2 is one of the"
+                        + " metas createTileEntity (:355-362) gives the nozzle tile, and that tile's scan aims it"
+                        + " away from the plate, down at the jar — the port's shell branch (:86-89) returned first"
+                        + " and left it unaimed, so the shell cell could not feed; got " + shellAim);
 
         for (int tick = 0; tick < 20; tick++) {
             serverTick(helper, controlPlate);
@@ -436,14 +445,33 @@ public final class ArcaneFurnaceFaceMachineGameTest {
             serverTick(helper, shellCell);
         }
 
-        helper.assertTrue(drawn(helper, controlJar) >= 1,
-                "the registered nozzle (metadata 10) pulls FIRE from the connectable in front of it"
-                        + " (TileArcaneFurnaceNozzle.java:16-21, drawEssentia :165-186) — the control jar lost "
-                        + drawn(helper, controlJar));
-        helper.assertTrue(drawn(helper, shellJar) == 0,
-                "a shell meta's nozzle tile publishes its faces and does not feed — TC-M4-06-s pins the"
-                        + " extraction rate per furnace (the original's five-way feed is TC-M4-06) and the jar"
-                        + " under the shell cell lost " + drawn(helper, shellJar));
+        helper.assertTrue(drawn(helper, controlJar) == ArcaneFurnaceLogic.NOZZLE_DRAW_AMOUNT,
+                "the registered nozzle (metadata 10) pulls FIRE from the connectable in front of it, one unit per"
+                        + " " + ArcaneFurnaceLogic.NOZZLE_DRAW_CADENCE + "-tick gate and "
+                        + ArcaneFurnaceLogic.NOZZLE_SPEEDY_BONUS + "-tick window (drawEssentia :165-186) — the"
+                        + " control jar lost " + drawn(helper, controlJar));
+        helper.assertTrue(drawn(helper, shellJar) == ArcaneFurnaceLogic.NOZZLE_DRAW_AMOUNT,
+                "the shell cell's nozzle tile feeds the plate it sits on (the original's tile, no shell branch)"
+                        + " at the same per-furnace window (TC-M4-06-s pins the rate per furnace, not per tile);"
+                        + " the jar under the shell cell lost " + drawn(helper, shellJar));
+        final BlockEntity plateTile = tileAt(helper, shellPlate);
+        helper.assertTrue(plateTile instanceof TileArcaneFurnace
+                        && ((TileArcaneFurnace) plateTile).speedyTime == ArcaneFurnaceLogic.NOZZLE_SPEEDY_BONUS,
+                "the draw the shell cell made lands on the furnace it sits on: speedyTime += "
+                        + ArcaneFurnaceLogic.NOZZLE_SPEEDY_BONUS + " (updateEntity), got "
+                        + (plateTile instanceof TileArcaneFurnace f ? ((TileArcaneFurnace) plateTile).speedyTime : plateTile));
+
+        // The window is the furnace's: with it spent (updateEntity decays
+        // speedyTime while a cook runs; the probe drives the same field) the
+        // same shell cell feeds again.
+        ((TileArcaneFurnace) plateTile).speedyTime = 0;
+        for (int tick = 0; tick < ArcaneFurnaceLogic.NOZZLE_DRAW_CADENCE; tick++) {
+            serverTick(helper, shellPlate);
+            serverTick(helper, shellCell);
+        }
+        helper.assertTrue(drawn(helper, shellJar) == 2 * ArcaneFurnaceLogic.NOZZLE_DRAW_AMOUNT,
+                "with the window expired the shell cell draws its second unit — the gate is the furnace's"
+                        + " speedyTime, not a per-cell latch; the jar lost " + drawn(helper, shellJar));
         helper.succeed();
     }
 
