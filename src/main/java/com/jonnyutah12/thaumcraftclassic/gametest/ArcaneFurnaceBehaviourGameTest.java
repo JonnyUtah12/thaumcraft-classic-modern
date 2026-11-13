@@ -189,7 +189,13 @@ public final class ArcaneFurnaceBehaviourGameTest {
         helper.setBlock(top, shellState());
         ArcaneFurnaceStructure.publishMachine(level, helper.absolutePos(plate));
         level.destroyBlock(helper.absolutePos(top), false, null);
+        // The blueprint's air cell is exempt from the check (:267-287 skips it),
+        // so the 26 furnace cells of a whole machine are the 3x3x3 minus that
+        // cell; the control leg asserts exactly those.
         for (final BlockPos cell : ArcaneFurnaceStructure.window(plate)) {
+            if (cell.equals(top)) {
+                continue;
+            }
             helper.assertTrue(isFurnaceCell(helper, cell),
                     "the plate's neighbour hook collapsed a machine that is whole: the cell at "
                             + offset(cell, plate) + " is " + stateAt(helper, cell) + " after the blueprint's air"
