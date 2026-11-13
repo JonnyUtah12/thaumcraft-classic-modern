@@ -114,15 +114,16 @@ public final class ArcaneFurnaceBehaviourGameTest {
 
         final TileArcaneFurnace furnace = furnaceAt(helper, plate);
         final TileArcaneFurnaceNozzle feedTile = nozzleAt(helper, feed);
-        helper.assertTrue(feedTile.getFacing() == Direction.DOWN,
-                "the shell cell under the base plate is metadata 5 and carries the nozzle tile"
-                        + " (createTileEntity :355-362); it finds the plate in its six-cell scan and aims away"
-                        + " from it (TileArcaneFurnaceNozzle.java:16-21), so it must aim DOWN at the jar, got "
-                        + feedTile.getFacing());
 
         for (int tick = 0; tick < ArcaneFurnaceLogic.NOZZLE_DRAW_CADENCE; tick++) {
             tickWindow(helper, plate);
         }
+        helper.assertTrue(feedTile.getFacing() == Direction.DOWN,
+                "the shell cell under the base plate is metadata 5 and carries the nozzle tile"
+                        + " (createTileEntity :355-362); its tick runs the six-cell scan"
+                        + " (TileArcaneFurnaceNozzle.java:16-21), it finds the plate above it and aims away from"
+                        + " it, so after one window of ticks it must aim DOWN at the jar, got "
+                        + feedTile.getFacing());
         helper.assertTrue(drawn(helper, jar) == ArcaneFurnaceLogic.NOZZLE_DRAW_AMOUNT,
                 "the built machine feeds one unit per window: the shell cell on the plate's face draws"
                         + " (TileArcaneFurnaceNozzle.java:16-21) and the gate is the furnace's own speedyTime"
@@ -224,6 +225,7 @@ public final class ArcaneFurnaceBehaviourGameTest {
                         "the cell at " + offset(cell, plate) + " was not part of the machine, so restoreBlocks"
                                 + " (which only rewrites cells that are the furnace block) must leave it alone, got "
                                 + after);
+                air++;
                 continue;
             }
             final Block expected = rawMaterial(meta);
@@ -247,6 +249,8 @@ public final class ArcaneFurnaceBehaviourGameTest {
                 obsidian++;
             } else if (expected == Blocks.IRON_BARS) {
                 ironBars++;
+            } else if (expected == Blocks.AIR) {
+                air++;
             }
         }
         helper.assertTrue(netherBrick == 12,
@@ -259,8 +263,8 @@ public final class ArcaneFurnaceBehaviourGameTest {
                 "the metadata-10 nozzle cell becomes iron bars (getItemDropped: meta 10 is"
                         + " Blocks.iron_bars, the blueprint's iron fence), got " + ironBars);
         helper.assertTrue(air == 3,
-                "the plate (meta 0 → the air item) and the broken cell leave air, plus the blueprint's air cell"
-                        + " above the plate, got " + air);
+                "three cells leave air: the plate (meta 0 → the air item), the cell the break removed, and the"
+                        + " blueprint's air cell above the plate (which restoreBlocks never rewrites), got " + air);
         cleanBlazes(helper, plate);
         helper.succeed();
     }

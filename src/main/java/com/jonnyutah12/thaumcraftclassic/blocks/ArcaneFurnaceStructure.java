@@ -313,10 +313,15 @@ public final class ArcaneFurnaceStructure {
      * metadata 5, and the plate's column).
      */
     public static RawMaterial rawMaterialFor(final int meta) {
-        if (meta == BlockArcaneFurnace.VARIANT_BASE) {
+        // The switch is the original's, in the original's numbering: 0 is the
+        // base plate and 10 the nozzle. 10 is the <em>metadata</em>, not
+        // BlockArcaneFurnace.VARIANT_NOZZLE, which is the modern variant 1 —
+        // reading the table in variants is the trap this card's rollback probe
+        // caught: it writes the metadata, not the variant.
+        if (meta == 0) {
             return RawMaterial.AIR;
         }
-        if (meta == BlockArcaneFurnace.VARIANT_NOZZLE) {
+        if (meta == 10) {
             return RawMaterial.IRON_BARS;
         }
         return meta % 2 != 0 && meta != 5 ? RawMaterial.NETHER_BRICKS : RawMaterial.OBSIDIAN;

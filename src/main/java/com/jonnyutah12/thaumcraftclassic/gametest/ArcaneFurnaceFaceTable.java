@@ -55,9 +55,10 @@ import java.util.Set;
  *       block is re-bounded to 1.5 tall, so the flame quad is 24/16 high.</li>
  * </ul>
  *
- * <p>The port ships two of the original's eleven metadata (0 = the base plate,
- * 10 = the nozzle; the shell metas 1-9 are TC-M4-06-m), so the reachable slice
- * of the face machine is the one this helper encodes. Per D-020 the tile
+ * <p>The port ships all eleven of the original's metadata (0 = the base plate,
+ * 10 = the nozzle, and the shell metas 1-9 as {@code variant} 2..10 —
+ * TC-M4-06-m, registered by t_42864caf and driven by t_fa981d1a), so every
+ * branch this helper encodes is reachable. Per D-020 the tile
  * publishes the original's condition into block state properties
  * ({@code stack} = {@code calculateLevel}, {@code attached} = the touching
  * partner half) and the blockstate names a port-authored model per value.</p>
