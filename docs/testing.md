@@ -360,6 +360,23 @@ without the evidence for its stages.
   is the same number the fury probe's comment calls "lands on 60, well outside"). The band is the FIRST assert in each probe's poll body, so the only
   arms that can mask it are the two inside `killAndCollectDeathDrops` (`… did not kill the mob, so the drop roll never ran` and `the fixture's stone
   button at … did not break`); those must show **0** occurrences in a mutated log for the red to be attributed to the band.
+  **Re-centred a second time at `be8771f0` (main's tip when this sweep ran) and the sweep came back as the arithmetic predicted.** Main moved
+  265 files / +55 554 lines since `de3b988c`; `git diff --name-only de3b988c be8771f0` over the files the band reads prints **nothing**, and
+  `sha256sum` of `git show <tip>:<file>` is equal on both tips for all five of them (`EntityBrainyZombie 7a71edfa…`, `EntityGiantBrainyZombie b36c1275…`,
+  `BrainyZombieAiLogic 223d0966…`, `ZombieMobGameTest 9e3ab417…`, `BrainyZombieAiLogicTest 745cfb83…`) — so the 90-flip / 120-flip loops above are
+  main's loops at this tip, byte-for-byte, and the 26/64 and 76/164 literals need no change. The separation the rule asks for is measured too: the probe
+  mentions none of `BrainyZombieAiLogic`'s five drop constants (`BRAINY_FLESH_ROLLS|BRAINY_FLESH_STACK|FURIOUS_DROP_LOOPS|FURIOUS_ROLLS_PER_LOOP|FURIOUS_FLESH_STACK`
+  → **0** hits in `ZombieMobGameTest`), so halving a port constant moves the true body against a literal band and cannot move the expectation.
+  **The support halving `killAndCollectDeathDrops(helper, "brainyzombie", 30 → 15)` went RED naming the band: 4 of 5 mutated legs (80 %)** against the
+  predicted **81.44 %** — draws of **24**, **19** and **22** flesh from 15 deaths, i.e. the low side only (15 deaths cap at 45 flesh, band `lo` is 26, so the
+  high side is unreachable, and the predicted 18.56 % green rate showed up exactly once: the 5th leg's band arm passed and that leg went red on an
+  unrelated pech probe, `pechtypetracksthemainhanditemidthroughthespawnpass`). Every one of those four reds carries the band's own sentence
+  (`… deaths left 19 rotten flesh: 90 coin flips of 1 per death is a binomial with mean 45 and sd 4.74, so the arm is mean +- 4 sd = [26, 64]`) and **0**
+  occurrences of every other arm's failure string in the same log — the two masks inside `killAndCollectDeathDrops` (`did not kill the mob`, `did not break, so the`)
+  and the three arms that run AFTER the band (`the cap can`, `quantum of the stack is the`, `outside the pair's drop bodies`, plus the brain-registration gate) —
+  so the red is the band's and not an earlier arm's, and the cap arm is green by construction on this mutant (15 deaths x 3 flips = 45 stacks ≤ 90).
+  The mutation compiled (an `int` argument the assertion reads, not a type change) and each leg ended by `git checkout --`-ing the probe and re-hashing it to
+  `9e3ab417…` == the HEAD blob, with `git status --porcelain` clean.
 <a id="mob-seed-stream-rate-arm"></a>
 - **A rate arm drawn one roll per fresh mob is not n independent draws: name the seed source, measure the sum's variance inflation PER ARM, and de-correlate by reading draw j of generator j.**
   A mob's `RandomSource` is seeded by `RandomSupport.generateUniqueSeed()` = `SEED_UNIQUIFIER.updateAndGet(p -> p * 118178349727652981L) ^ System.nanoTime()`, so consecutive spawns differ by the
