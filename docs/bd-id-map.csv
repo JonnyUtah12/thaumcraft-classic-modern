@@ -43,3 +43,43 @@ origin/salvage/t_3cb64300-delta,d4f48a46bbaec476d3cd54950f2e61202e7150d2,BD-46,B
 origin/salvage/t_3cb64300-delta,d4f48a46bbaec476d3cd54950f2e61202e7150d2,BD-47,BD-68,t_3cb64300,yes,"Pech wand branch gated on an unregistered item (TC-M6-06-s-c3-a / t_3cb64300)"
 origin/salvage/t_3cb64300-delta,d4f48a46bbaec476d3cd54950f2e61202e7150d2,BD-48,BD-69,t_3cb64300,yes,"Pech boss status (TC-M6-06-s-c3-a / t_3cb64300)"
 origin/salvage/t_3cb64300-delta,d4f48a46bbaec476d3cd54950f2e61202e7150d2,BD-49,BD-70,t_3cb64300,yes,"Pech village gate and wander factor (TC-M6-06-s-c3-a / t_3cb64300)"
+origin/wt/t_f2184302,04bcd0ccf7ed2672c4016946669b5e390accf9de,BD-74,BD-74,t_f2184302,yes,Mind spider AI switch
+origin/wt/t_f2184302,04bcd0ccf7ed2672c4016946669b5e390accf9de,BD-75,BD-75,t_f2184302,yes,Mind spider spawn seam
+origin/wt/t_f2184302,04bcd0ccf7ed2672c4016946669b5e390accf9de,BD-76,BD-76,t_f2184302,yes,Mind spider goal set transcribed from the 1.21.1 parent
+origin/wt/t_f2184302,04bcd0ccf7ed2672c4016946669b5e390accf9de,BD-77,BD-77,t_f2184302,yes,Mind spider 12.0 target hook has no 1.21.1 counterpart
+origin/wt/t_f2184302,04bcd0ccf7ed2672c4016946669b5e390accf9de,BD-78,BD-78,t_f2184302,yes,Mind spider viewer seam and 0.3 render scale
+origin/wt/t_2f4979f8,8dffbe3e9012aa35bc3ced2c9ab9cd36277b4320,BD-74,BD-79,t_2f4979f8,yes,Pech trade dice roll
+origin/wt/t_2f4979f8,8dffbe3e9012aa35bc3ced2c9ab9cd36277b4320,BD-75,BD-80,t_2f4979f8,yes,Pech trade dungeonChest branch
+origin/wt/t_2f4979f8,8dffbe3e9012aa35bc3ced2c9ab9cd36277b4320,BD-76,BD-81,t_2f4979f8,yes,Pech trade data shapes
+origin/wt/m7-fx-decal,238238f20c055ae56cb061e94dfd96a4960ac563,BD-46,BD-85,t_93ae9b28,yes,Rune decal billboarding basis (TC-M7-02-c-s-f3-a)
+origin/wt/m7-fx-decal,238238f20c055ae56cb061e94dfd96a4960ac563,BD-47,BD-86,t_93ae9b28,yes,Warding-stone sky test and thaumometer node-tile scan branch (TC-M7-02-c-s-f3-a)
+origin/wt/t_32366a27,e378872f9daf63e71fc63dfd66f80e6f795f8c14,BD-79,BD-87,t_32366a27,yes,Mind spider renderer GL state fade cap and eye pass deltas
+origin/wt/t_28b5588f,3c27622e3ec096af7c13a593f9a788a13e5cd01a,BD-88,BD-88,t_28b5588f,yes,Pech dungeonChest pool rows and the loot-table engine seam
+origin/wt/t_982f53d5,24c3454decefd2346a96d71d01f9cbb55852252c,BD-87,BD-89,t_982f53d5,yes,thaumaturgy/essentia
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-88,BD-90,t_c59f137b,yes,Crimson cultist family: the Cleric's half lands carried by name and registry id
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-89,BD-91,t_c59f137b,yes,Cultist death drop: the 1.21.1 hook carries no looting parameter
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-90,BD-92,t_c59f137b,yes,Cultist creative-kill gift (Crimson Rites) ships as an unwired seam
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-91,BD-93,t_c59f137b,yes,Knight goal slot 4: `EntityAIRestrictOpenDoor` has no 1.21.1 twin
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-92,BD-94,t_c59f137b,yes,Knight weapon enchantment: `enchantItem` is not `addRandomEnchantment`
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-93,BD-95,t_c59f137b,yes,Cultist pickup item (id 0 / air) has no 1.21.1 hook
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-94,BD-96,t_c59f137b,yes,"Cultist gang call: the faction test is the original's predicate, not `Mob#canAttack`"
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-95,BD-97,t_c59f137b,yes,"Knight armour is the platform living baseline, not 1.7.10's mob figure"
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-96,BD-98,t_c59f137b,yes,"Knight equipment passes run from the mob's own `finalizeSpawn`, not the base's"
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-97,BD-99,t_c59f137b,yes,"The knight's `NearestAttackableTargetGoal<Player>` arms through `ServerLevel#getNearestPlayer`, which the game-test harness cannot populate"
+origin/wt/t_c59f137b,6814759415504bc2192239a4e782d283fc823e70,BD-98,BD-100,t_c59f137b,yes,`AICultistHurtByTarget` runs the original's pair and skips 21.1.259's `universal_anger` player clause
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-101,BD-101,t_6160444c,yes,Crimson Cleric: the ritualist byte's watched index
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-102,BD-102,t_6160444c,yes,Crimson Cleric: the robe and boots of the equipment pass are unregistered ids
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-103,BD-103,t_6160444c,yes,Crimson Cleric: the equipment pair runs from the mob's own finalizeSpawn
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-104,BD-104,t_6160444c,yes,Crimson Cleric: the :92-94 looting gate is the family's dropAllLoot seam
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-105,BD-105,t_6160444c,yes,Crimson Cleric: the gang call's mid-ritual arm runs on the class
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-106,BD-106,t_6160444c,yes,Crimson Cleric: AIAltarFocus's home arm runs on the live block registry
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-107,BD-107,t_6160444c,yes,Crimson Cleric: the ritual stare is a client hook and runs through a seam
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-108,BD-108,t_6160444c,yes,Energy Orb: the constructor's boolean drives a pair of figures and is pinned per caller
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-109,BD-109,t_6160444c,yes,"Energy Orb: the parry, the pick radius and the sound seam"
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-110,BD-110,t_6160444c,yes,Energy Orb: the homing step reads the live bounding box
+origin/wt/t_6160444c,7401d0ecd3ee3d5b9b6200352391fdd4fc49bed4,BD-111,BD-111,t_6160444c,yes,Energy Orb: the spawn payload interface and the registration triple
+origin/wt/t_6160444c,c7a7255f4bfaaae36b1acb0f35e5dc62a471e8ee,BD-112,BD-112,t_6160444c,yes,"Crimson cultists: the original's slot-8 goal collision ships as two goals"
+origin/wt/t_fc16890d,be184c5c36977f7868d3ddf6158c73175125a514,BD-113,BD-113,t_23520cdc,yes,"Eldritch Crab: the poison immunity has no mob-side hook, and the drafted self-effect half is an invention"
+origin/wt/t_fc16890d,be184c5c36977f7868d3ddf6158c73175125a514,BD-114,BD-114,t_23520cdc,yes,"Eldritch Crab: the vanilla spider group-data carrier is opaque in 21.1.259, so the port ships its own marker carrier"
+origin/wt/t_fc16890d,be184c5c36977f7868d3ddf6158c73175125a514,BD-115,BD-115,t_23520cdc,yes,"Eldritch Crab: the claw-disarm client id 160 stays unregistered, so the strip's item leg hands out nothing"
+origin/wt/t_fc16890d,be184c5c36977f7868d3ddf6158c73175125a514,BD-116,BD-116,t_23520cdc,yes,"Eldritch Crab: the shell-break hurt rides the family's hurt seam, not vanilla's `hurt`"

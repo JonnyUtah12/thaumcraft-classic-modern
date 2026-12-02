@@ -3,17 +3,23 @@ package com.jonnyutah12.thaumcraftclassic.registration;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArcaneWorkbench;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArmor;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogBaubles;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogThaumatorium;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDecorativeBlocks;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCrucible;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEntities;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchRealm;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMindSpider;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogOuterLands;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaTransport;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogGolems;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogInfusion;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMobSpawns;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogPech;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResearchBook;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResources;
@@ -231,6 +237,13 @@ public final class ModRegistration {
         // (MazeHandler) and the teleporter. The dimension itself is the
         // dimension_type/dimension datapack pair under data/thaumcraft/.
         CatalogOuterLands.init(modEventBus);
+        // TC-M7-04-m2c: the thaumatorium window — the TileThaumatorium /
+        // TileThaumatoriumTop block entities for blockMetalDevice metas 10/11
+        // (the original's createTileEntity), their (block, variant) -> tile
+        // bindings through DeviceTileFactory, and the gui_thaumatorium menu
+        // type. The machine tick loop / essentia transport stay on the
+        // thaumatorium machine card (BD-19).
+        CatalogThaumatorium.init(modEventBus);
 
         // TC-M6-06-s-c3-a: the pech — thaumcraft:pech (EntityPech, monster
         // with its own hand-rolled AI/navigation in PechAiLogic) and
@@ -248,6 +261,54 @@ public final class ModRegistration {
         // The pipe/machine renderers, particles and sounds stay on TC-M7-01/TC-M7-05 and the
         // per-variant item labels on TC-M7-01b.
         CatalogEssentiaTransport.init(modEventBus);
+
+        // TC-M6-06-s-c3-b: the mind spider — thaumcraft:mindspider
+        // (EntityMindSpider extends the vanilla spider, with its harmless mode,
+        // viewer name, 1200-tick harmless fuse and every drop shut off in
+        // MindSpiderAiLogic). The AI switch is forced ON exactly as the
+        // original's func_145773_az() = true does, so the inherited spider
+        // goals never run. Renderer TC-M7-03-r (t_32366a27, shipped here), spawn
+        // egg row TC-M6-06-s-c6.
+        CatalogMindSpider.init(modEventBus);
+
+        // TC-M6-06-s-c4a-1: the crimson cultist family — thaumcraft:cultistknight
+        // (EntityCultistKnight over the shared, deliberately UNREGISTERED
+        // EntityCultist base: the original registers Knight/Cleric/Leader/Portal
+        // and no base, and this lane ships the knight alone — the Cleric +
+        // GolemOrb half is t_6160444c). Plate + weapon roll + light-gated
+        // enchantment and the family goal set ride CultistAiLogic. Renderer
+        // TC-M7-03-s, spawn egg row TC-M6-06-s-c6.
+        CatalogCultists.init(modEventBus);
+
+        // TC-M6-06-s-c4b-1: the eldritch crab lane — thaumcraft:eldritchcrab
+        // (EntityEldritchCrab over Monster: the shell flag that carries armour
+        // 5 / speed 0.275 and breaks at half health into a cultist chest plate,
+        // the climb onto a bareheaded player, the 10..19-tick mount punch, the
+        // spider GroupData spawn pass, the crab-only canAttackTarget and the
+        // poison immunity) and thaumcraft:eldritchorb (EntityEldritchOrb, the
+        // gravity-free 100-tick orb that bursts on ANY impact for 0.666x the
+        // thrower's attack damage plus 160 ticks of weakness). Renderer
+        // TC-M7-03, spawn egg row TC-M6-06-s-c6; the guardian and the inhabited
+        // zombie are card c4b-2's.
+        CatalogEldritchCrab.init(modEventBus);
+
+        // thaumcraft:eldritchguardian (EntityEldritchGuardian, the 50-health
+        // gate-warden that fires thaumcraft:eldritchorb 90% of its shots and
+        // the wither+warp sonic blast the other 10%) and
+        // thaumcraft:inhabitedzombie (EntityInhabitedZombie, the zombie that
+        // lands no melee and spawns an Eldritch Crab + XP orbs on death). This
+        // catalog also claims the guardian's EldritchMobHost id, which is what
+        // turns the eldritch structures' and the warp lane's guardian summon
+        // from the documented no-op into the live seam. Renderer TC-M7-03,
+        // spawn-egg rows TC-M6-06-s-c6.
+        CatalogEldritchGuardian.init(modEventBus);
+
+        // TC-M6-06-s-c6b: the monster roster's biome spawn lists. The five
+        // addSpawn calls of ConfigEntities.initEntitySpawns (:157-187) ship as
+        // data/thaumcraft/neoforge/biome_modifier/*.json; this holder registers
+        // the one code piece they need — the thaumcraft:halloween_spawns
+        // serializer behind the calendar-gated Firebat entry (:178-181).
+        CatalogMobSpawns.init(modEventBus);
 
         // Modded registries (TC-M4-01): the aspect registry is created via
         // NewRegistryEvent and its 48 holders attach here, same constructor-

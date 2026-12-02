@@ -173,7 +173,55 @@ public final class GolemCombatAiGameTest {
     /** The original's home-radius teleport is at 48 squared blocks ({@code :224-232}). */
     private static final double TELEPORT_SQUARED = 2304.0;
 
+    /**
+     * How many self-contained trials the 48-block phase runs. Each trial parks the
+     * golem past 2304.0 squared and drives ONE entity tick, then asserts the rule's
+     * write, so one trial is a complete measurement; the run of trials is the
+     * deadline the envelope is polled on (docs/testing.md: poll the envelope on
+     * ticks with a deadline). 8 trials is far inside the probe's 400-tick watchdog.
+     */
+    private static final int TELEPORT_TRIALS = 8;
+
     private static final int HOME_FACING = Direction.NORTH.get3DDataValue();
+
+    /**
+     * The cells the return-home route gate reads, as offsets from this probe's {@code home} cell.
+     * The route walks the corridor rel x11..13 × dy 0..1 × z 11..23: the probe {@code setPos}s the
+     * golem to rel (12,0,22) and {@link AIReturnHome#start} paths it {@code -z} to rel z=13, so
+     * those are the cells a foreign block can cut the walkable component in (the CI red's trail
+     * left the row at rel (13,0,18) and climbed out of the corridor —
+     * docs/testing.md#route-arm-node-trail-names-the-channel). The row arm is rel x12 × dy -1 ×
+     * z 12..70, the floor the walk phase and the 48-block phase stand on.
+     *
+     * <p>The corridor arm is a CLEAR and the row arm is a RELAY of AIR cells only. A sweep of the
+     * row is the measured failure: the region seal rel x4..20 × dy0..2 × z4..30 plus the row, run
+     * at setup and every drive tick, cut the route to {@code path[4,reached=false]} behind
+     * {@code setup cleared=117} and reddened the WALK arm at 5.2545 away behind
+     * {@code drive cleared=309} — a {@code cleared} that wide names the sweep, not the channel.</p>
+     */
+    private static final int CLAIM_DX_FROM = -1;
+    private static final int CLAIM_DX_TO = 1;
+    private static final int CLAIM_DY_FROM = 0;
+    private static final int CLAIM_DY_TO = 1;
+    private static final int CLAIM_DZ_FROM = -1;
+    private static final int CLAIM_DZ_TO = 11;
+    private static final int ROW_DZ_FROM = 0;
+    private static final int ROW_DZ_TO = 58;
+
+    /**
+     * Whether the claim runs on the drive ticks AND on the two draw ticks, not only at setup. This is
+     * the lever the plant pair names: the stride-6 band at tick 122 — one tick before the route draw
+     * at 123 — reddens a setup-claim-only tree and goes GREEN with this live
+     * (docs/testing.md#route-claim-covers-the-cells-the-route-gate-reads). The draw-tick passes are
+     * not a nicety: the harness walks the per-probe tick-action map in identity-hash order, so a plant
+     * that lands on the draw tick is cleared before that draw only because the pass runs INSIDE the
+     * draw callback, in sequence (measured: the 3-tall seal plant at 122 was cleared by the drive pass
+     * at 123, the draw's own tick — a same-tick coin flip that this call removes).
+     */
+    private static final boolean CLAIM_DRIVE = true;
+
+    /** How many cells a claim line names before it stops listing (the count is the census). */
+    private static final int CLAIM_NAME_CAP = 8;
 
     private GolemCombatAiGameTest() {
     }
@@ -351,6 +399,24 @@ public final class GolemCombatAiGameTest {
      * so every phase reads liveness with the health and the cell, and a dead prop points at
      * itself instead of collapsing a later assertion.
      */
+    /**
+     * Park the golem 52 blocks out along +z from its home cell — on the floor the probe
+     * lays, so the state under test is the 48-block rule and not the void — and gate on
+     * the rule's own precondition: 2304.0 squared from the restrict centre
+     * ({@code EntityGolemBase.java:1362}). The probe drives the entity tick that follows
+     * in the SAME tick as this call, so no engine tick can fire the rule (and start the
+     * post-write drift) in between.
+     */
+    private static void parkBeyond48(final GameTestHelper helper, final EntityGolemBase golem,
+            final BlockPos home) {
+        golem.setPos(home.getX() + 0.5, home.getY(), home.getZ() + 52.5);
+        final double parked = golem.getRestrictCenter().distSqr(golem.blockPosition());
+        helper.assertTrue(parked >= TELEPORT_SQUARED,
+                "the golem is past the 48-block rule before the driven tick: squared distance "
+                        + parked + " against 2304.0, tick " + helper.getTick() + " at "
+                        + golem.blockPosition().toShortString());
+    }
+
     private static void alive(final GameTestHelper helper, final Entity entity, final String who) {
         final String health = entity instanceof LivingEntity living
                 ? living.getHealth() + "/" + living.getMaxHealth() : "n/a";
@@ -368,6 +434,17 @@ public final class GolemCombatAiGameTest {
                                                  final int x, final int y, final int z, final String who) {
         final ServerLevel level = helper.getLevel();
         final BlockPos cell = at(helper, x, y, z);
+        // The batch packs structures by the biggest template in it, so a neighbour pad can
+        // drop a full cube into the cell this probe asks for - measured on the
+        // -Ptc.noCurios leg once TC-M7-04-m3-b-followup's seven pech roll probes joined the
+        // batch: "the pig's cell ... is not a suffocating block: Block{minecraft:dirt}".
+        // The probe owns its geometry, so it establishes the cell it is asserting on:
+        if (level.getBlockState(cell).isSuffocating(level, cell)) {
+            helper.setBlock(cell, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        if (!level.getBlockState(cell.below()).isSolidRender(level, cell.below())) {
+            helper.setBlock(cell.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        }
         helper.assertTrue(mob.isAlive() && !mob.isRemoved() && mob.blockPosition().equals(cell),
                 who + " stands in cell " + cell.toShortString() + ", alive=" + mob.isAlive()
                 + " removed=" + mob.isRemoved() + " at " + mob.blockPosition().toShortString()
@@ -397,6 +474,72 @@ public final class GolemCombatAiGameTest {
             sb.append(' ').append(path.getNode(i).asBlockPos().toShortString());
         }
         return sb.toString();
+    }
+
+    /**
+     * The route claim, sized to the cells the gate reads (the constants' javadoc): clear every
+     * non-air block the packing grid hands over inside the corridor the route walks, and re-lay
+     * every floor cell of the walk row that went to AIR. The corridor arm clears because a foreign
+     * block there is not this probe's ground; the row arm never sweeps, so the ground the walk
+     * phase stands on is only ever added to.
+     *
+     * <p>It runs at setup AND on every tick of the drive window. A setup claim alone is not the
+     * lever: the stride-6 band plant (2-tall cobblestone rel x11..13, dy 0..1, z ∈ {13,19}) laid at
+     * tick 122, one tick before the route draw, reddens a setup-claim-only tree and goes GREEN with
+     * the per-tick pass live, which prints the 12 blocks it cleared —
+     * docs/testing.md#route-claim-covers-the-cells-the-route-gate-reads.</p>
+     *
+     * <p>Every pass that writes prints its own census, naming the blocks: {@code cleared=N} on a
+     * drive tick is the channel arriving in this pad, and {@code cleared=0 relaid=0} across the
+     * window is the clean-handoff read. {@code census} carries {passes, cleared, relaid}.</p>
+     */
+    private static void claimRouteCells(final GameTestHelper helper, final BlockPos home,
+                                        final String tag, final int[] census) {
+        final ServerLevel level = helper.getLevel();
+        int cleared = 0;
+        int relaid = 0;
+        final StringBuilder names = new StringBuilder();
+        for (int dz = CLAIM_DZ_FROM; dz <= CLAIM_DZ_TO; dz++) {
+            for (int dx = CLAIM_DX_FROM; dx <= CLAIM_DX_TO; dx++) {
+                for (int dy = CLAIM_DY_FROM; dy <= CLAIM_DY_TO; dy++) {
+                    final BlockPos cell = home.offset(dx, dy, dz);
+                    final var state = level.getBlockState(cell);
+                    if (state.isAir()) {
+                        continue;
+                    }
+                    if (cleared < CLAIM_NAME_CAP) {
+                        if (names.length() > 0) {
+                            names.append(", ");
+                        }
+                        names.append(state.getBlock()).append(" @ rel (").append(12 + dx).append(',')
+                                .append(dy).append(',').append(12 + dz).append(')');
+                    }
+                    level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+                    cleared++;
+                }
+            }
+        }
+        for (int dz = ROW_DZ_FROM; dz <= ROW_DZ_TO; dz++) {
+            final BlockPos cell = new BlockPos(home.getX(), home.getY() - 1, home.getZ() + dz);
+            if (level.getBlockState(cell).isAir()) {
+                if (relaid < CLAIM_NAME_CAP) {
+                    if (names.length() > 0) {
+                        names.append(", ");
+                    }
+                    names.append("air floor @ rel (12,-1,").append(12 + dz).append(')');
+                }
+                level.setBlock(cell, Blocks.STONE.defaultBlockState(), 3);
+                relaid++;
+            }
+        }
+        census[0]++;
+        census[1] += cleared;
+        census[2] += relaid;
+        if (cleared + relaid > 0) {
+            System.out.println("ROUTE-CLAIM " + tag + " tick=" + helper.getTick()
+                    + " cleared=" + cleared + " relaid=" + relaid + " [" + names
+                    + (cleared + relaid > CLAIM_NAME_CAP ? ", …" : "") + "]");
+        }
     }
 
     /**
@@ -1454,6 +1597,18 @@ public final class GolemCombatAiGameTest {
      * golem's height, and a golem dropped into the void reports as a dead golem, not as a
      * teleport. The same is true of the flee probe, whose goal runs to a spot 16 blocks from
      * the creeper: it lays a clearing ({@link #layClearing}) before it asks the goal to arm.</p>
+     *
+     * <p>The route arm at {@code pPath} asserts a path graph in ONE draw, so its red is a graph
+     * truncation, not a placement failure: read the node trail's LAST cell and its {@code reached}
+     * flag before attributing the red — docs/testing.md#route-arm-node-trail-names-the-channel.</p>
+     *
+     * <p>The probe claims the cells that draw reads: {@link #claimRouteCells} clears the corridor
+     * rel x11..13 × dy 0..1 × z 11..23 and re-lays the walk row rel (12,-1,12..70) at setup, on
+     * every tick of the drive window, and as the first statement of the {@code pPath} and {@code pWalk}
+     * draw callbacks, printing what it cleared. The live passes — not the setup claim — are the lever,
+     * and the claim's size is the gate's cell set — the wide region seal that
+     * swept the walk row is the measured failure —
+     * docs/testing.md#route-claim-covers-the-cells-the-route-gate-reads.</p>
      */
     @GameTest(template = "empty_24", timeoutTicks = 400)
     public static void combat_returnHomeUsesTheRadiusAndTeleportsFromBeyond48(final GameTestHelper helper) {
@@ -1474,6 +1629,19 @@ public final class GolemCombatAiGameTest {
         for (int z = 12; z <= 70; z++) {
             level.setBlock(new BlockPos(home.getX(), home.getY() - 1, z), Blocks.STONE.defaultBlockState(), 3);
         }
+        // The route claim, sized to the cells the pPath gate reads (CLAIM_* / ROW_DZ javadoc): the
+        // corridor rel x11..13 × dy 0..1 × z 11..23 cleared, and the row rel (12,-1,12..70) re-laid
+        // where it went to AIR. It lands AFTER the probe's own writes so the claim cannot eat them,
+        // and it runs on EVERY tick of the drive window, not only at setup: the band plant at tick
+        // 122 — one tick before the route draw — reddens a setup-claim-only tree and goes GREEN with
+        // the per-tick pass live (docs/testing.md#route-claim-covers-the-cells-the-route-gate-reads).
+        final int[] claim = new int[3];
+        claimRouteCells(helper, home, "setup", claim);
+        if (CLAIM_DRIVE) {
+            for (int t = 1; t <= pTeleport + TELEPORT_TRIALS; t++) {
+                helper.runAfterDelay(t, () -> claimRouteCells(helper, home, "drive", claim));
+            }
+        }
 
         helper.runAfterDelay(pSet, () -> {
             standingInAirCellOnFloor(helper, golem, 12, 0, 12, "the golem");
@@ -1485,6 +1653,9 @@ public final class GolemCombatAiGameTest {
         });
 
         helper.runAfterDelay(pPath, () -> {
+            if (CLAIM_DRIVE) {
+                claimRouteCells(helper, home, "route", claim);
+            }
             alive(helper, golem, "the golem");
             helper.assertTrue(golem.onGround(),
                     "the golem is back on the floor after the move, tick " + helper.getTick() + " at "
@@ -1497,49 +1668,87 @@ public final class GolemCombatAiGameTest {
             final Node end = path == null ? null : path.getEndNode();
             helper.assertTrue(path != null && path.getNodeCount() > 0 && path.canReach() && end != null
                             && end.asBlockPos().getCenter().distanceToSqr(centre) <= 1.5,
-                    "start() paths to the placer's centre and the route reaches that cell: " + nodeTrail(path));
+                    "start() paths to the placer's centre and the route reaches that cell: " + nodeTrail(path)
+                    + ", route claim passes=" + claim[0] + " cleared=" + claim[1] + " relaid=" + claim[2]
+                    + " (a cleared>0 on this leg names the blocks the grid handed over; see the"
+                    + " ROUTE-CLAIM lines)");
             helper.assertTrue(returnHome.canContinueToUse(),
                     "the goal lives: delay spent, the 20-tick stall budget armed, the route live, and the golem "
                     + "is still outside the radius (:43-49)");
         });
 
         helper.runAfterDelay(pWalk, () -> {
+            if (CLAIM_DRIVE) {
+                claimRouteCells(helper, home, "walk", claim);
+            }
             alive(helper, golem, "the golem");
+            System.out.println("ROUTE-CLAIM summary tick=" + helper.getTick() + " passes=" + claim[0]
+                    + " cleared=" + claim[1] + " relaid=" + claim[2]);
             final double walked = centre.distanceTo(golem.position());
             helper.assertTrue(walked < 5.0,
                     "the goal walked the golem from 10.0 blocks toward home, now " + walked
                     + " away at " + golem.blockPosition().toShortString() + ", tick " + helper.getTick()
-                    + " (the goal re-paths on its 20-tick stall budget, :43-49)");
+                    + " (the goal re-paths on its 20-tick stall budget, :43-49; route claim passes="
+                    + claim[0] + " cleared=" + claim[1] + " relaid=" + claim[2] + ")");
 
             // Beyond 48 blocks the entity tick's teleport rule takes over (2304.0 squared).
-            golem.setPos(home.getX() + 0.5, home.getY(), home.getZ() + 52.5);
+            parkBeyond48(helper, golem, home);
             helper.assertTrue(golem.getRestrictCenter().distSqr(golem.blockPosition()) >= TELEPORT_SQUARED,
                     "the golem is past the 48-block rule, squared distance "
                     + golem.getRestrictCenter().distSqr(golem.blockPosition()) + " against 2304.0, tick "
                     + helper.getTick());
         });
 
-        helper.runAfterDelay(pTeleport, () -> {
-            alive(helper, golem, "the golem");
-            // The 52-block cell sits outside the template's ticking area (GameTestServer keeps a
-            // ticking area over the template box), so the engine does not tick an entity parked
-            // there — measured: it had not moved 5 ticks on. The rule under test lives in
-            // EntityGolemBase.tick() itself, so the probe drives that tick by hand, exactly as it
-            // drives every other goal in this file, and the assert below stays a claim about the
-            // shipped 48-block teleport (2304.0 squared, EntityGolemBase.java:402-421).
-            golem.tick();
-            final double after = golem.distanceToSqr(centre);
-            final BlockPos landed = golem.blockPosition();
-            helper.assertTrue(Math.abs(landed.getX() - home.getX()) <= 1
-                            && Math.abs(landed.getY() - home.getY()) <= 1
-                            && Math.abs(landed.getZ() - home.getZ()) <= 1,
-                    "five ticks past the 48-block rule the golem stands in the home cell's 3x3 footprint: cell "
-                    + landed.toShortString() + " against home " + home.toShortString() + ", tick "
-                    + helper.getTick() + " — it cannot walk 52 blocks in five ticks");
-            helper.assertTrue(after < 3.0,
-                    "and it is inside the goal's home radius again: squared distance " + after
-                    + " at " + landed.toShortString() + ", tick " + helper.getTick());
-            helper.succeed();
-        });
+        // ---- the 48-block teleport, polled as self-contained trials -------------------
+        // The rule under test lives in EntityGolemBase.tick() itself, so the probe drives
+        // that tick by hand, exactly as it drives every other goal in this file. What the
+        // probe used to do was park the golem at SETTLE+40 and draw its position at
+        // SETTLE+45 — five ticks after the rule writes, which is a tick budget, and the
+        // state it drew was the rule's write PLUS the walk phase's residual velocity: the
+        // rule moves the golem into the home cell's 3x3 footprint (its first qualifying
+        // scan triple is (dy=0, dx=-1, dz=-1), a deterministic 2.25 squared from the
+        // placer's centre) and stops the navigation, but it does not zero the velocity, so
+        // the carried walk keeps moving the golem after the write. Measured red: the SAME
+        // (x-1,z-1) cell at squared distance 3.212850838329566, ~1 leg in 10, and which
+        // legs land outside the 3.0-squared radius is decided by the phase of the SHARED
+        // game-test level (the suite's RNG stream and the entity-id parity a joining probe
+        // moves), not by the shipped rule — docs/testing.md's "a tick-budget-coupled probe
+        // goes red when a HEAVIER probe joins the suite".
+        // So the probe now polls the envelope, and every poll takes the draw on the tick
+        // the subject's own clock writes the outcome: park past 2304.0 squared, drive ONE
+        // entity tick, assert what the rule wrote. Park and drive share one tick, so the
+        // engine cannot slip a tick of drift between them. Every trial asserts, so a
+        // product that stops teleporting, or lands outside the radius, reddens on trial 1
+        // of every leg. The 52-block cell sits outside the template's ticking area
+        // (GameTestServer keeps a ticking area over the template box); on a leg where the
+        // engine does reach it early, the trial's park re-arms the rule on the probe's own
+        // tick, which is the point of running the measurement as trials.
+        final int[] trial = {0};
+        for (int k = 0; k < TELEPORT_TRIALS; k++) {
+            helper.runAfterDelay(pTeleport + k, () -> {
+                if (trial[0] > 0) {
+                    return;   // the envelope closed on an earlier trial; the test is over
+                }
+                trial[0]++;
+                alive(helper, golem, "the golem");
+                parkBeyond48(helper, golem, home);
+                golem.tick();
+                final double after = golem.distanceToSqr(centre);
+                final BlockPos landed = golem.blockPosition();
+                helper.assertTrue(Math.abs(landed.getX() - home.getX()) <= 1
+                                && Math.abs(landed.getY() - home.getY()) <= 1
+                                && Math.abs(landed.getZ() - home.getZ()) <= 1,
+                        "trial " + trial[0] + "/" + TELEPORT_TRIALS + " of the 48-block rule: the golem"
+                        + " stands in the home cell's 3x3 footprint on the tick the rule wrote it: cell "
+                        + landed.toShortString() + " against home " + home.toShortString() + ", tick "
+                        + helper.getTick() + " — it cannot walk 52 blocks in one driven tick");
+                helper.assertTrue(after < 3.0,
+                        "and it is inside the goal's home radius again: squared distance " + after
+                        + " at " + landed.toShortString() + ", tick " + helper.getTick()
+                        + " — drawn on the tick the rule wrote, so the walk's carried velocity cannot"
+                        + " pad the reading (the shipped rule's own write lands at 2.25)");
+                helper.succeed();
+            });
+        }
     }
 }

@@ -62,6 +62,24 @@ neoForge {
             // TC-M2-01 registration harness: probe content + the id-contract CSV.
             systemProperty 'thaumcraft.testprobe', 'true'
             systemProperty 'tc.contentMappingFile', file('docs/content-mapping.csv').getAbsolutePath()
+            // t_764d1e8e: the pads sit in chunks whose coordinates run into the millions, and the
+            // deferred magic-chunkgen pass stamps those pads' cells — rings write
+            // thaumcraft:blockeldritch and carve air, the mound/hilltop pass writes dirt/grass/
+            // cobblestone — so a probe that asserts its own geometry draws worldgen every leg
+            // (docs/testing.md#deferred-chunkgen-gated-in-gametest). The game-test server has no use
+            // for millions-coordinate structures, so the harness gates the pass; -Ptc.chunkGenOn
+            // re-arms it for a measurement leg.
+            systemProperty 'tc.noChunkGen', project.hasProperty('tc.chunkGenOn') ? 'false' : 'true'
+            // t_f9fe6e81: every probe runs on a 1x1x1 "empty" template, so the harness force-loads ONLY
+            // the pad corner's chunk (StructureUtils#forceLoadChunks, framework:167-169) and the level's
+            // tick loop ticks entities only inside inEntityTickingRange (ServerLevel:411). The mob
+            // fixtures arm at pad(1, 3, 1) — one block off the corner — so in every grid slot whose corner
+            // lands at x mod 16 = 15 or z mod 16 = 15 the fixture mob stands in an unticketed chunk and
+            // runs ZERO entity ticks for its whole life; that is the guardian walkback lane's measured
+            // "got -20" (docs/testing.md#mob-tick-claim-covers-mob-chunk). The fixture claims the mob's
+            // chunk with MobChunkClaim; -Ptc.mobChunkClaimOff drops the claim for a measurement leg —
+            // the teeth arm of the probe's deterministic plant pair.
+            systemProperty 'tc.noMobChunkClaim', project.hasProperty('tc.mobChunkClaimOff') ? 'true' : 'false'
         }
 
         data {
@@ -287,6 +305,30 @@ def originalParticleCells = [
         // u = age%13/16, v = 0.1875 (FXWispEG.java:59-62) — row 3, columns
         // 0..12 = cells 48..60 of the sheet grid it indexes.
         'wisp_eg'     : (48..60).toList(),
+        // TC-M7-02-c-s-f5: the shared particle families. Every strip is read
+        // off the original class's own UV lines (D-017), the same way the rune
+        // family's cells 96..111 were (FXBlockRunes.java:51-54):
+        'scorch'        : (151..159).toList(),   // FXScorch.java:43,100-104 texture index 151..159
+        'smoke_spiral'  : (1..5).toList(),       // FXSmokeSpiral.java:31-33 part=1+age/lifetime*4, u=part%16/16, v=0
+        'smoke_trail'   : (1..5).toList(),       // FXSmokeTrail.java:52-55 the same row-0 strip
+        'vent'          : (1..5).toList(),       // FXVent.java:95-97 the same row-0 strip
+        'swarm'         : (71..78).toList(),     // FXSwarm.java:56-59 part=7+age%8 (u<1), v=0.25 -> row 4
+        'bore_sparkle'  : (64..67).toList(),     // FXBoreSparkle.java:56-59 part=age%4, v=0.25 -> row 4, cols 0..3
+        'vis_sparkle'   : (128..143).toList(),   // FXVisSparkle.java:49-52 part=age%16, v=0.5 -> row 8
+        'essentia_trail': [25],                  // FXEssentiaTrail.java:69-70 the trail's single cell
+        'drop'          : (112..114).toList(),   // FXDrop.java:27,52,58,73 texture index 112/113/114
+        // TC-M7-02-c-s-f3-a: the rune decal. FXBlockRunes draws u =
+        // runeIndex%16/16 at v = 0.375 (FXBlockRunes.java:51-54) — row 6,
+        // columns 0..15 = cells 96..111 of the sheet grid, all 16 frames,
+        // picked once per particle by the ctor's runeIndex roll (line 33).
+        'rune'        : (96..111).toList(),
+]
+// TC-M7-02-c-s-f5: the sonic ripple is a whole-file strip, not grid cells —
+// FXSonic draws the OBJ shell textured by models/ripple1..15.png
+// (FXSonic.java:38-45, the model's own pages), so those 15 files become the
+// 15 frames of thaumcraft:sonic, copied whole-file like the beam tiles.
+def originalWholeFileParticleFrames = [
+        'sonic': (1..15).collect { "models/ripple${it}.png".toString() },
 ]
 // TC-M7-02-b-s: the beam/bolt family draws whole sheet tiles, not grid cells
 // (FXBeam.java:77-81 /misc/beam*.png; FXLightningBolt.java:178-182
@@ -301,6 +343,23 @@ def originalBeamTiles = [
         'bolt_core': 'p_small.png',
 ]
 
+// TC-M7-02-c-s-f4: the ward/shield-rune family draws neither grid cells nor
+// misc tiles. FXBlockWard binds /models/hemis<frame>.png per render
+// (FXBlockWard.java:52-54, frames 0..15) and FXShieldRunes binds
+// /models/hemis<frame>.png, switching to /models/ripple<frame>.png on the mob
+// branch (FXShieldRunes.java:60-66, frames 1..15 — the ramp is
+// min(15, (int)(14F * fade) + 1), so hemis0 belongs to the ward alone). Those
+// are 128x128 whole-texture frames — the animation of the hemisphere the
+// original loaded as an OBJ (hemis.obj) — so they copy whole-file like the
+// beam tiles, from the models directory, into the particle texture folder.
+// ParticleSpriteSlicingTest pins the copy byte-for-byte.
+def originalModelFrames = [:].with {
+    (0..15).each { frame -> it["hemis${frame}"] = "hemis${frame}.png" }
+    (1..15).each { frame -> it["ripple${frame}"] = "ripple${frame}.png" }
+    it
+}
+def originalModelFramesDirName = 'models'
+
 def particleCellPx = 16
 
 def sliceOriginalParticleSprites = tasks.register("sliceOriginalParticleSprites") {
@@ -308,6 +367,8 @@ def sliceOriginalParticleSprites = tasks.register("sliceOriginalParticleSprites"
     inputs.file(originalParticleSheet)
     inputs.property('cells', originalParticleCells)
     inputs.property('beamTiles', originalBeamTiles)
+    inputs.property('modelFrames', originalModelFrames)
+    inputs.property('wholeFileFrames', originalWholeFileParticleFrames)
     outputs.dir(originalParticleSpritesDir)
     doLast {
         def out = originalParticleSpritesDir.get().asFile
@@ -366,6 +427,31 @@ def sliceOriginalParticleSprites = tasks.register("sliceOriginalParticleSprites"
             logger.lifecycle("particle sprites: ${written - stubbed} sliced from the sheet, " +
                     "${stubbed} stand-in cells (sheet is ${image.getWidth()}x${image.getHeight()})")
         }
+        originalWholeFileParticleFrames.each { name, sources ->
+            sources.eachWithIndex { source, frame ->
+                def tileFile = new File("${originalAssetsDir}/thaumcraft/textures", source)
+                def tile = tileFile.exists() ? javax.imageio.ImageIO.read(tileFile) : null
+                if (tile == null) {
+                    // A whole-file frame the tree (or the CI fixture) does not
+                    // carry becomes a stand-in sprite: the frame COUNT is the
+                    // contract the JSON and the particle's strip indexing check,
+                    // the pixels are D-004 overlay business.
+                    tile = new java.awt.image.BufferedImage(particleCellPx, particleCellPx,
+                            java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                    for (int px = 0; px < particleCellPx; px++) {
+                        for (int py = 0; py < particleCellPx; py++) {
+                            tile.setRGB(px, py, (int) 0x808080FF)
+                        }
+                    }
+                    stubbed++
+                }
+                def file = new File(spriteDir, "${name}_${frame}.png")
+                if (!javax.imageio.ImageIO.write(tile, 'png', file)) {
+                    throw new GradleException("no PNG writer for ${file}")
+                }
+                written++
+            }
+        }
         originalBeamTiles.each { name, source ->
             def tileFile = new File("${originalAssetsDir}/thaumcraft/textures/misc", source)
             if (!tileFile.exists()) { throw new GradleException("missing beam tile ${tileFile}") }
@@ -373,6 +459,18 @@ def sliceOriginalParticleSprites = tasks.register("sliceOriginalParticleSprites"
             if (tile == null) { throw new GradleException("cannot decode ${tileFile}") }
             def file = new File(spriteDir, "${name}.png")
             if (!javax.imageio.ImageIO.write(tile, 'png', file)) {
+                throw new GradleException("no PNG writer for ${file}")
+            }
+            written++
+        }
+        // TC-M7-02-c-s-f4: the ward/shield-rune frames (see the map above).
+        originalModelFrames.each { name, source ->
+            def frameFile = new File("${originalAssetsDir}/thaumcraft/textures/${originalModelFramesDirName}", source)
+            if (!frameFile.exists()) { throw new GradleException("missing model frame ${frameFile}") }
+            def frame = javax.imageio.ImageIO.read(frameFile)
+            if (frame == null) { throw new GradleException("cannot decode ${frameFile}") }
+            def file = new File(spriteDir, "${name}.png")
+            if (!javax.imageio.ImageIO.write(frame, 'png', file)) {
                 throw new GradleException("no PNG writer for ${file}")
             }
             written++
@@ -541,6 +639,10 @@ tasks.named('test', Test).configure {
             file('src/main/resources/assets').absolutePath
     systemProperty 'tc.originalMiscTexturesDir',
             file("${originalAssetsDir}/thaumcraft/textures/misc").absolutePath
+    // TC-M7-02-c-s-f4: the ward/shield-rune frames copy whole-file out of the
+    // models directory; ParticleSpriteSlicingTest pins each copy to that source.
+    systemProperty 'tc.originalModelTexturesDir',
+            file("${originalAssetsDir}/thaumcraft/textures/${originalModelFramesDirName}").absolutePath
     systemProperty 'tc.particleDefinitionDir',
             file('src/main/resources/assets/thaumcraft/particles').absolutePath
     systemProperty 'tc.originalParticleSpritesDir',
