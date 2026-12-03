@@ -994,17 +994,33 @@ public final class OuterLandsGameTest {
                         + outer.getBlockState(stairSite) + ", above " + outer.getBlockState(stairSite.above())
                         + "); the self-check exists so a green leg cannot mean the fixture stopped"
                         + " landing (docs/testing.md#attribute-not-filter)");
+        final BlockPos pyramidAirSite = stairSite.above();
+        final BlockState pyramidAirSiteState = outer.getBlockState(pyramidAirSite);
         helper.assertTrue(isFloor(outer.getBlockState(new BlockPos(x + 5, y + 2, z + 5))),
                 "the floor pyramid stops short of its top step (ref L71-73: g < q - 1 places y+1..y+q-1,"
                         + " q = 3 at (5,5) → top at y+2)");
-        helper.assertTrue(outer.isEmptyBlock(new BlockPos(x + 5, y + 3, z + 5)),
-                "the floor pyramid rises past its top step (ref L72: g < q - 1 → top y + q - 1 = y+2 for q = 3)");
+        helper.assertTrue(outer.isEmptyBlock(pyramidAirSite)
+                        || (pyramidAirSiteState.is(CatalogTrinketsLoot.BLOCK_LOOT_URN.get())
+                        && isUrnPedestalPair(outer, stairSite)),
+                "the floor pyramid rises past its top step (ref L72: g < q - 1 → top y + q - 1 = y+2 for"
+                        + " q = 3) — " + pyramidAirSite + " reads " + pyramidAirSiteState + ". The only"
+                        + " legal block there is the urn of the pedestal+urn pair the decoUrn queue"
+                        + " writes on the stair site below (GenCommon ref L86-119 draws"
+                        + " world.random.nextFloat() < 0.005F; the drain ref L270-277 puts the pedestal"
+                        + " AT the site and the urn ABOVE it) — a Level#random draw, not a pyramid that"
+                        + " rose (t_48a4ccf8)");
         helper.assertTrue(outer.isEmptyBlock(new BlockPos(x + 8, y + 4, z + 8)),
                 "the (8,8) column is not open, so the cap and the tablet are buried (q = 0, ref L69-83)");
-        // The four directional stair runs at y+2 (ref L87-92).
-        helper.assertTrue(outer.getBlockState(new BlockPos(x + 6, y + 2, z + 4))
-                        .is(CatalogDecorativeBlocks.BLOCK_STAIRS_ELDRITCH.get()),
-                "the key room's stair run (code 10, ref L88) is missing at (x+6,y+2,z+4)");
+        // The four directional stair runs at y+2 (ref L87-92). A code-3/4 site is a
+        // decoUrn site, so the pedestal+urn pair is a legal read here too (t_48a4ccf8):
+        // 1-in-200 on Level#random per stair site, and the pair REPLACES the stair.
+        final BlockPos stairRunSite = new BlockPos(x + 6, y + 2, z + 4);
+        helper.assertTrue(outer.getBlockState(stairRunSite).is(CatalogDecorativeBlocks.BLOCK_STAIRS_ELDRITCH.get())
+                        || isUrnPedestalPair(outer, stairRunSite),
+                "the key room's stair run (code 10, ref L88) is missing at " + stairRunSite + " (got "
+                        + outer.getBlockState(stairRunSite) + "); the only substitute the shipped"
+                        + " generator can put there is the decoUrn pedestal+urn pair (ref L86-119 +"
+                        + " drain ref L270-277), which is accepted by name");
 
         // The cap pedestal: ref L95 places blockEldritch meta 3 at (x+8,y+2,z+8).
         final BlockPos pedestal = new BlockPos(x + 8, y + 2, z + 8);
