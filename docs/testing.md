@@ -144,10 +144,11 @@ without the evidence for its stages.
   flush is per `generateEldritch`, so a non-empty queue means a sibling's queued positions drain
   under this cell's geometry), and the cell entity-ticking BEFORE any entity census.
   Falsified on the way to this row, so nobody re-buys it: the lane's earlier **grid-slot** reading.
-  One leg per shift slot on a 569-probe grid is ONE sample per slot; at the 586-probe census
-  K=0/25/50 all went green (t_48a4ccf8, `keep/t_48a4ccf8/pfx_summary.txt`) and the thing that moves
-  with the probe census and with load is the level-random **phase**, not the slot. Widening scan
-  windows and adding sleeps stay falsified (above).
+  One leg per shift slot on a 569-probe grid is ONE sample per slot; on this card the draw-shift
+  tooth was re-added on top of main (`96fc7a7c`) and K=0, 25, 50 and 100 each went GREEN at the
+  586-probe census (1 leg per slot, curios arm, load1 1.7-4.4 — `keep/t_48a4ccf8/pfx_summary.txt`),
+  and the thing that moves with the probe census and with load is the level-random **phase**, not
+  the slot. Widening scan windows and adding sleeps stay falsified (above).
 <a id="gate-floor-is-a-ledger-of-names"></a>
 - **A red game-test leg is a NAME, not a rate: the gate floor is a ledger of named lanes, and a
   "green ≥ k in a row" clause is arithmetic over that ledger, not over the delta.** Every red leg
