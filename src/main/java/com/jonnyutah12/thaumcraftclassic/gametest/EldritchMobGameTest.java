@@ -112,6 +112,36 @@ public final class EldritchMobGameTest {
     /** The claim follows the mob's live chunk, so the plant probe samples this often (ticks). */
     private static final int CLAIM_SAMPLE_STEP_TICKS = 5;
 
+    /**
+     * t_0043f89d — the sky-flush wait the walkback probe's dry chamber needs (the shipped
+     * {@code runAfterDelay(20)}): the flush is queued per chunk tick
+     * ({@code ServerChunkCache:573 lightEngine.tryScheduleUpdate}) and the engine's forced-flush
+     * entry point throws on a {@code ServerLevel} ({@code ThreadedLevelLightEngine:54-55}).
+     */
+    private static final int CHAMBER_FLUSH_TICKS = 20;
+
+    /**
+     * t_0043f89d — how long a mob-tick probe waits for its mob to enter the level's <b>live
+     * accessor</b> ({@code level.getEntity(mob.getId()) != null},
+     * docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket) before it fails NAMING that
+     * channel.
+     *
+     * <p>The read is not the add's return value. {@code addFreshEntity} returns true for a mob whose
+     * section was created {@code HIDDEN} (a section's status is the chunk's last recorded visibility,
+     * whose default is {@code HIDDEN}), and the add only tracks/ticks the mob when
+     * {@code getEffectiveStatus} is accessible/ticking — measured 80/80 adds landed invisible
+     * ({@code addOk=true inList=false byUuid=false}). The chunk's ONE visibility fanout
+     * ({@code ChunkMap#onFullChunkStatusChange} → {@code thenRunAsync(executor)} →
+     * {@code updateChunkStatus}) is the only channel that registers the mob, measured to land at
+     * t≈35 (once t≈55) after a probe's own {@code setChunkForced}, and a mob that misses it is
+     * unrecoverable (0/9 re-spawn, 0/48 + 0/4 force-toggle, 0/52 section-crossing move). So the
+     * deadline is a CENSUS deadline, not a budget: past it the probe says the channel never opened,
+     * it does not widen the tick window. It sits inside the walkback probe's 200-tick harness
+     * timeout with its ~20-tick chain behind it (120 + 20 &lt; 200); the plant probe rides
+     * {@link #CLAIM_DEADLINE_TICKS} 600 with the harness timeout behind it at 900.</p>
+     */
+    private static final int REGISTRATION_DEADLINE_TICKS = 120;
+
     private EldritchMobGameTest() {
     }
 
@@ -520,7 +550,18 @@ public final class EldritchMobGameTest {
         // mid-probe. The air reset moves to the ignite tick so the +4 walkback
         // (LivingEntity:455-457/596-597) is measured over exactly 4 ticks.
         dryChamber(level, mob.blockPosition());
-        helper.runAfterDelay(20, () -> {
+        // [t_0043f89d] THE WALKBACK READ IS A MOB-TICK READ, SO ITS CLOCK STARTS AT REGISTRATION, NOT
+        // AT SETUP (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket). This probe arms
+        // its guardian at pad(1, 3, 1) = y -57 = section -4, the BOTTOM section (sectionBottomY=-64,
+        // minBuild=-64), on the harness's own force tick, and the read it gates (air -20 -> -4 over 4
+        // mob ticks) needs the mob in ServerLevel#tickEntities. The add does not put it there:
+        // addFreshEntity returns true and the mob lands in a section created HIDDEN — 80/80 measured
+        // adds landed invisible (inList=false byUuid=false) — so measuring from the setup tick draws
+        // the same race the plant probe discloses (2 reds / 10 legs on origin/main 0c7ed62c, and the
+        // lane's historic frozen read is exactly this probe's `got -20`). The chamber's 20-tick sky
+        // flush is kept as a floor, so an already-registered mob ignites at the shipped tick 20.
+        awaitMobRegistration(helper, level, mob, level.getGameTime(), new int[] {0, -1},
+                CHAMBER_FLUSH_TICKS, () -> {
         mob.setAirSupply(-20);
         mob.igniteForSeconds(10.0F);
         helper.runAfterDelay(4, () -> {
@@ -719,6 +760,23 @@ public final class EldritchMobGameTest {
      * {@value #CLAIM_DEADLINE_TICKS} ticks (the harness timeout sits behind it at 900) it fails
      * EXPLICITLY with the census, never a quiet
      * harness timeout — with the claim dropped the run is 0, so that is the tooth's red, named.</p>
+     * <p><b>The run is measured from the mob's REGISTRATION tick, not from the claim tick</b>
+     * (t_0043f89d, docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket). The ticket
+     * census is NOT the arm set: in every red leg of the lane's 2/10 census on {@code origin/main
+     * 0c7ed62c} the plant chunk read {@code loaded=true chunkStatus=minecraft:full} from sample 0 and
+     * {@code entTick=true forcedHere=true} for all 121 samples, and the one dead read was
+     * {@code level.getEntity(mob.getId()) == null}. The add lands the mob in a section created
+     * {@code HIDDEN} and returns true, so the mob is in neither the live accessor nor the
+     * {@code entityTickList} that {@code ServerLevel#tickEntities} iterates; the chunk's single
+     * visibility fanout registers it, measured at t≈35 (once t≈55) after the probe's own force, and
+     * 80/80 measured adds landed invisible. So {@link #takeMobTickSample} reads
+     * {@link MobChunkClaim#registered} at every sample, carries {@code registered=}
+     * {@code registeredAtTick=} in the census, and extends the ticking run ONLY once that read has
+     * gone true — 40 consecutive ticks inside the 600-tick window with the run starting at t≈35 is a
+     * 15× margin, so this is not a deadline widening. A mob that never registers fails the window
+     * NAMING the registration channel with the ticket census beside it, which is also what
+     * {@code -Dtc.noMobChunkClaim} produces (that chunk carries no ticket at all, so the fanout never
+     * runs and the mob is never listed).</p>
      */
     @GameTest(template = "empty", setupTicks = 2L, timeoutTicks = 900)
     public static void theGuardianArmedOneChunkOffThePadCornerStillTicks(final GameTestHelper helper) {
@@ -740,9 +798,10 @@ public final class EldritchMobGameTest {
                         + cornerChunk.z + "), premise mob chunk x <= corner x - " + CLAIM_BAND_CHUNKS
                         + ", measured band = 8 chunks of x (pad-corner chunks 462695..462702 on"
                         + " fixcur3_leg_2) (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
-        // [elapsed at last sample, mob.tickCount at last sample, current ticking run, samples taken]
+        // [elapsed at last sample, mob.tickCount at last sample, current ticking run, samples taken,
+        //  tick the mob was first REGISTERED (-1 = never)]
         takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk,
-                level.getGameTime(), mob.tickCount, new int[] {0, mob.tickCount, 0, 0});
+                level.getGameTime(), mob.tickCount, new int[] {0, mob.tickCount, 0, 0, -1});
     }
 
     /**
@@ -773,32 +832,89 @@ public final class EldritchMobGameTest {
         MobChunkClaim.claim(level, live);
         final boolean entTick = MobChunkClaim.entTicking(level, live);
         final boolean forcedHere = MobChunkClaim.forcedHere(level, live);
+        // [t_0043f89d] THE ARM SET IS REGISTRATION, NOT THE TICKET. Record the tick the mob entered
+        // the level's live accessor (level.getEntity(id) != null — the visibleEntityStorage that
+        // startTracking fills, the same fanout that puts the mob in the entityTickList) and gate the
+        // run on it: 80/80 measured adds returned true with the mob in NO accessor, and every red leg
+        // of the lane's 2/10 census read entTick=true forcedHere=true loaded=true
+        // chunkStatus=minecraft:full for all 121 samples.
+        if (state[4] < 0 && MobChunkClaim.registered(level, mob)) {
+            state[4] = elapsed;
+            LOGGER.info("[t_0043f89d] plant: the mob is REGISTERED at tick {} — level.getEntity({}) is"
+                            + " live on mob chunk ({}, {}), so the {}-tick ticking run starts here"
+                            + " (the add landed at setup and read invisible; the chunk's visibility"
+                            + " fanout is what registered it"
+                            + " (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)",
+                    elapsed, mob.getId(), live.x, live.z, CLAIM_WINDOW_TICKS);
+        }
+        final boolean registered = state[4] >= 0;
+        final String registeredAt = state[4] < 0 ? "-" : String.valueOf(state[4]);
         final int ticked = mob.tickCount - state[1];
         final int span = elapsed - state[0];
         state[0] = elapsed;
         state[1] = mob.tickCount;
-        state[2] = (entTick && forcedHere && ticked >= span) ? state[2] + span : 0;
+        state[2] = (registered && entTick && forcedHere && ticked >= span) ? state[2] + span : 0;
         state[3]++;
         final boolean loaded = MobChunkClaim.loaded(level, live);
         final String status = MobChunkClaim.status(level, live);
         LOGGER.info("[t_f9fe6e81] plant sample {}: mob chunk ({}, {}) entTick={} forcedHere={}"
-                        + " loaded={} chunkStatus={} mobTick=+{} of +{} level ticks, ticking run {},"
+                        + " loaded={} chunkStatus={} registered={} registeredAtTick={}"
+                        + " mobTick=+{} of +{} level ticks, ticking run {},"
                         + " armed={} (pad corner chunk ({}, {}))"
                         + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)",
-                elapsed, live.x, live.z, entTick, forcedHere, loaded, status, ticked, span, state[2],
+                elapsed, live.x, live.z, entTick, forcedHere, loaded, status, registered, registeredAt,
+                ticked, span, state[2],
                 MobChunkClaim.armed(), cornerChunk.x, cornerChunk.z);
         if (state[2] >= CLAIM_WINDOW_TICKS) {
             LOGGER.info("[t_f9fe6e81] plant verdict GREEN: the mob's chunk ran {} entity ticks in a"
-                            + " {}-tick ticking run (samples={}, mob total +{} entity ticks in {} level"
+                            + " {}-tick ticking run measured from its registration tick (samples={},"
+                            + " registered={} registeredAtTick={}, mob total +{} entity ticks in {} level"
                             + " ticks, spawn chunk ({}, {}), pad corner chunk ({}, {}), armed={})"
                             + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)",
-                    state[2], CLAIM_WINDOW_TICKS, state[3], mob.tickCount - startMobTick, elapsed,
+                    state[2], CLAIM_WINDOW_TICKS, state[3], registered, registeredAt,
+                    mob.tickCount - startMobTick, elapsed,
                     spawnChunk.x, spawnChunk.z, cornerChunk.x, cornerChunk.z, MobChunkClaim.armed());
             mob.discard();
             helper.succeed();
             return;
         }
         if (elapsed >= CLAIM_DEADLINE_TICKS) {
+            if (!registered) {
+                // The channel, not the budget: the ticket census is healthy, the mob is invisible.
+                helper.assertTrue(false,
+                        "[t_f9fe6e81] the fixture registration channel is not recoverable: over " + elapsed
+                                + " level ticks the guardian armed on the plant chunk never entered the"
+                                + " level's live accessor — level.getEntity(" + mob.getId() + ") read null"
+                                + " on all " + state[3] + " samples (mob alive=" + mob.isAlive()
+                                + " removed=" + mob.isRemoved() + " inLevelList=false), so no measured"
+                                + " instance can be reached by ServerLevel#tickEntities at all and the"
+                                + " ticking run is " + state[2] + " of the required " + CLAIM_WINDOW_TICKS
+                                + " (last sample: mob chunk (" + live.x + ", " + live.z
+                                + ") registered=false registeredAtTick=- entTick=" + entTick
+                                + " forcedHere=" + forcedHere + " loaded=" + loaded + " chunkStatus="
+                                + status + " armed=" + MobChunkClaim.armed() + ", spawn chunk ("
+                                + spawnChunk.x + ", " + spawnChunk.z + "), pad corner chunk ("
+                                + cornerChunk.x + ", " + cornerChunk.z + ")) — addFreshEntity returned"
+                                + " true and the mob landed in a section created HIDDEN:"
+                                + " PersistentEntitySectionManager#addEntityWithoutEvent calls"
+                                + " startTracking (the live accessor) and startTicking (the entityTickList"
+                                + " the level's tick loop iterates) ONLY when getEffectiveStatus is"
+                                + " accessible/ticking, and a section's status at creation is the"
+                                + " chunk's last recorded visibility, whose default is HIDDEN (the"
+                                + " manager's chunkVisibility map is built with"
+                                + " defaultReturnValue(Visibility.HIDDEN)); measured 80/80 adds landed"
+                                + " invisible and 12/12 of a 12-mob cohort. The chunk's ONE visibility"
+                                + " fanout (ChunkMap#onFullChunkStatusChange → thenRunAsync(executor) →"
+                                + " updateChunkStatus) is the only channel that can register it —"
+                                + " measured to land t≈35 (once t≈55) after a probe's own setChunkForced"
+                                + " — and a mob that misses it is unrecoverable at runtime (0/9 re-spawn,"
+                                + " 0/48 + 0/4 force-toggle, 0/52 section-crossing move). The ticket"
+                                + " census sits next to the registration read because it is NOT the arm"
+                                + " set: entTick/forcedHere/loaded/chunkStatus=minecraft:full all read"
+                                + " healthy while the mob was invisible in every red leg of the 2/10"
+                                + " census on origin/main 0c7ed62c (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)");
+                return;
+            }
             helper.assertTrue(false,
                     "[t_f9fe6e81] the mob's chunk has to TICK its mob: over " + elapsed + " level ticks"
                             + " the guardian ran " + (mob.tickCount - startMobTick) + " entity ticks and"
@@ -806,15 +922,19 @@ public final class EldritchMobGameTest {
                             + state[2] + " of the required " + CLAIM_WINDOW_TICKS + " (last sample: mob"
                             + " chunk (" + live.x + ", " + live.z + ") entTick=" + entTick
                             + " forcedHere=" + forcedHere + " loaded=" + loaded
-                            + " chunkStatus=" + status + " armed=" + MobChunkClaim.armed()
+                            + " chunkStatus=" + status + " registered=" + registered
+                            + " registeredAtTick=" + registeredAt + " armed=" + MobChunkClaim.armed()
                             + ", spawn chunk (" + spawnChunk.x + ", " + spawnChunk.z + "), pad corner"
                             + " chunk (" + cornerChunk.x + ", " + cornerChunk.z + "), samples=" + state[3]
                             + ", mob alive=" + mob.isAlive() + " removed=" + mob.isRemoved()
                             + " inLevelList=" + (level.getEntity(mob.getId()) != null)
-                            + ") — with no ticking ticket on the mob's chunk the level's tick loop skips"
-                            + " the mob entirely (ServerLevel:411 inEntityTickingRange) and every"
-                            + " per-tick lane reads a frozen value, which is the guardian walkback"
-                            + " lane's got -20 (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
+                            + ") — the mob registered at tick " + registeredAt + " and its chunk is in the"
+                            + " ticking range, so this is a tick-budget red, not the registration channel"
+                            + " (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket); with"
+                            + " no ticking ticket on the mob's chunk the level's tick loop skips the mob"
+                            + " entirely (ServerLevel:411 inEntityTickingRange) and every per-tick lane"
+                            + " reads a frozen value, which is the guardian walkback lane's got -20"
+                            + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
             mob.discard();
             helper.succeed();
             return;
@@ -822,6 +942,94 @@ public final class EldritchMobGameTest {
         helper.runAfterDelay(CLAIM_SAMPLE_STEP_TICKS,
                 () -> takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk,
                         startGame, startMobTick, state));
+    }
+
+    /**
+     * [t_0043f89d] The REGISTRATION gate the family's mob-tick probes share
+     * (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket).
+     *
+     * <p><b>What it waits for.</b> {@link MobChunkClaim#registered} —
+     * {@code level.getEntity(mob.getId()) != null} — sampled every {@value #CLAIM_SAMPLE_STEP_TICKS}
+     * ticks. That read is the level's live accessor (the {@code visibleEntityStorage} that
+     * {@code PersistentEntitySectionManager#startTracking} fills, off the same fanout that calls
+     * {@code startTicking} into the {@code entityTickList} {@code ServerLevel#tickEntities} iterates),
+     * and it is NOT the add's return value: {@code addEntityWithoutEvent} tracks/ticks only when
+     * {@code getEffectiveStatus} is accessible/ticking and returns true either way, so an add on a
+     * chunk whose visibility has not been fanned out lands in a section created {@code HIDDEN} and
+     * registers the mob nowhere — measured 80/80 adds invisible, 12/12 of a 12-mob cohort, with
+     * {@code entTick}/{@code forcedHere}/{@code loaded}/{@code chunkStatus=minecraft:full} all
+     * healthy. The fanout ({@code ChunkMap#onFullChunkStatusChange} → {@code thenRunAsync(executor)})
+     * is one-shot per visibility change, measured to land t≈35 (once t≈55) after a probe's own
+     * {@code setChunkForced}; a mob that misses it is unrecoverable (0/9 re-spawn, 0/48 + 0/4
+     * force-toggle, 0/52 section-crossing move), so the gate WAITS for the event and never re-arms,
+     * releases the ticket, or moves the mob.</p>
+     *
+     * <p><b>This is not a deadline widening.</b> The fanout lands ~35 ticks in and the gated legs the
+     * probe measures are ~20 ticks long, inside a 200-tick harness timeout: 15× margin, and the
+     * deadline is a CENSUS deadline — past it the probe fails NAMING the registration channel with
+     * the ticket census beside it, which is the red the lane wants instead of a frozen read
+     * ({@code got -20}) blamed on the product. {@code flushFloorTicks} keeps the chamber's 20-tick sky
+     * flush as a floor, so a mob that was already registered at the add ignites on the shipped tick 20
+     * and the probe's timeline is byte-for-byte the shipped one.</p>
+     *
+     * <p>{@code state} = [gate samples taken, tick the mob was first REGISTERED (-1 = never)]. The
+     * re-arm allocates a fresh lambda for the reason {@link #takeMobTickSample} documents.</p>
+     */
+    private static void awaitMobRegistration(final GameTestHelper helper, final ServerLevel level,
+            final Mob mob, final long setupGame, final int[] state, final int flushFloorTicks,
+            final Runnable probeBody) {
+        final int elapsed = (int) (level.getGameTime() - setupGame);
+        final ChunkPos live = new ChunkPos(mob.blockPosition());
+        // Idempotent on the chunk; keeps the harness's own force on the mob's LIVE chunk while the
+        // gate runs (no release — docs/testing.md#mob-tick-claim-covers-mob-chunk).
+        MobChunkClaim.claim(level, live);
+        if (state[1] < 0 && MobChunkClaim.registered(level, mob)) {
+            state[1] = elapsed;
+        }
+        final boolean registered = state[1] >= 0;
+        final String registeredAt = state[1] < 0 ? "-" : String.valueOf(state[1]);
+        final boolean flush = elapsed >= flushFloorTicks;
+        state[0]++;
+        LOGGER.info("[t_0043f89d] registration gate sample {} at elapsed {}: mob chunk ({}, {})"
+                        + " registered={} registeredAtTick={} entTick={} forcedHere={} loaded={}"
+                        + " chunkStatus={} mobTick={} flushFloor={}"
+                        + " (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)",
+                state[0], elapsed, live.x, live.z, registered, registeredAt,
+                MobChunkClaim.entTicking(level, live), MobChunkClaim.forcedHere(level, live),
+                MobChunkClaim.loaded(level, live), MobChunkClaim.status(level, live), mob.tickCount,
+                flushFloorTicks);
+        if (registered && flush) {
+            probeBody.run();
+            return;
+        }
+        if (elapsed >= REGISTRATION_DEADLINE_TICKS) {
+            helper.assertTrue(false,
+                    "[t_f9fe6e81] the fixture registration channel is not recoverable: over " + elapsed
+                            + " level ticks (" + state[0] + " gate samples) the walkback probe's guardian"
+                            + " never entered the level's live accessor — level.getEntity(" + mob.getId()
+                            + ") read null on every sample (mob alive=" + mob.isAlive() + " removed="
+                            + mob.isRemoved() + " tickCount=" + mob.tickCount + "), so the mob is not in"
+                            + " the entityTickList ServerLevel#tickEntities iterates and the air read is a"
+                            + " MOB-TICK read on a mob nothing ticks: the lane's got -20. Last gate"
+                            + " sample: mob chunk (" + live.x + ", " + live.z + ") registered=false"
+                            + " registeredAtTick=- entTick=" + MobChunkClaim.entTicking(level, live)
+                            + " forcedHere=" + MobChunkClaim.forcedHere(level, live) + " loaded="
+                            + MobChunkClaim.loaded(level, live) + " chunkStatus="
+                            + MobChunkClaim.status(level, live) + " armed=" + MobChunkClaim.armed()
+                            + ") — addFreshEntity returned true and the mob landed in a section created"
+                            + " HIDDEN (a section's status is the chunk's last recorded visibility,"
+                            + " default HIDDEN; 80/80 measured adds landed invisible), and the chunk's"
+                            + " single visibility fanout is the only channel that can register it"
+                            + " (measured t≈35, once t≈55, after a probe's own setChunkForced). A mob"
+                            + " that misses it is unrecoverable at runtime (0/9 re-spawn, 0/48 + 0/4"
+                            + " force-toggle, 0/52 section-crossing move) and the fix is NOT to release"
+                            + " a force claim that carries a measured mob (0/17 mob-instances recovered"
+                            + " in 4 legs) (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)");
+            return;
+        }
+        helper.runAfterDelay(CLAIM_SAMPLE_STEP_TICKS,
+                () -> awaitMobRegistration(helper, level, mob, setupGame, state, flushFloorTicks,
+                        probeBody));
     }
 
     // ------------------------------------------------------------------ home

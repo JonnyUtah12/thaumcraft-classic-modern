@@ -845,7 +845,60 @@ restores both and `diff -q` reports byte-identical.
   (`fix5_leg_3`) that rule (4) fixes; v3's first armed sample **green 2 of 3 at 540/540** (`fix5_leg_1..2`) and the mutation-arm flag-name trap (`mut6_leg_1..3` read GREEN 3 of 3 because the driver passed `-Ptc.noMobChunkClaim`, the SYSTEM property name, where gradle reads the PROJECT property `tc.mobChunkClaimOff` — an OFF leg that is silently ON; `mut7` with the right flag is the measuring arm); and a
   CI-arm rate measured on this repo's **last 120 runs** — 22 run-level failures, with **3 shas green on one ref and
   red on another at the same sha** (`2eda098b`, `a069e53e`, `4229b84e`), i.e. an unchanged tree reddens, which is
-  the same floor t_c36620d6 measured as 40 green / 5 red over 45 runs.
+  the same floor t_c36620d6 measured as 40 green / 5 red over 45 runs. **Cross-link (t_0043f89d): the ticket
+  census THIS rule builds is not the arm set — the arm set is the mob's REGISTRATION, and a probe that measures
+  its tick run from the claim tick draws a race this rule never closed:
+  docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket** (80/80 measured adds landed invisible with
+  `entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full`; the fanout lands ~t35 after the probe's
+  own force; the 2/10 lane reds on `origin/main 0c7ed62c` are that race, and the sampler now starts the run at
+  `registeredAtTick` and names the channel when it never opens).
+
+<a id="mob-tick-fixture-arms-off-registration-not-ticket"></a>
+- **A mob-tick probe measures from the REGISTRATION tick, not from its claim tick: a ticket census is not
+  an arm set, and the add's return value is not a registration — `level.getEntity(mob.getId()) != null` is
+  the read, it is an ASYNC event, and it lands ~35 ticks after the probe's own force-claim.** The producer is
+  the entity-section bookkeeping, not the chunk ticket. `PersistentEntitySectionManager`'s ctor builds
+  `chunkVisibility` with `defaultReturnValue(Visibility.HIDDEN)` and `EntitySectionStorage#createSection` takes
+  a new section's status from that map, so a mob armed on a chunk whose visibility fanout has not landed enters
+  a section created **HIDDEN**; `addEntityWithoutEvent` calls `startTracking` (the live accessor
+  `ServerLevel#getEntity(int)` reads) and `startTicking` (the `entityTickList` `ServerLevel#tickEntities`
+  iterates, :403-411) **only** when `getEffectiveStatus(entity, section.getStatus())` is accessible/ticking —
+  and **returns `true` whatever happened**. The chunk's ONE visibility fanout (`ChunkMap#onFullChunkStatusChange`
+  → `thenRunAsync(…, executor)` → `updateChunkStatus`, which fans the status to that chunk's EXISTING sections;
+  `HIDDEN` REMOVES the map entry) is the only channel that can register the mob, and it is dispatched off the
+  server thread the probe's setup tick runs on. **Measured (t_b3c4f0b1, 50 legs on-device):** 80/80 adds landed
+  invisible (`addOk=true inList=false byUuid=false`), 12/12 of a 12-mob cohort (`added=12 listedAtAdd=0` in
+  16/16 legs); the fanout landed at t≈35 in 6 legs and t≈55 in 1; per-mob strand rate **4/16 = 25 %** per leg;
+  lane rate **2 reds / 10 legs on `origin/main 0c7ed62c`** (arms interleaved, `--no-daemon --rerun-tasks`,
+  `cachehits=0`) and 2/8 on a diag tree. Every red leg's own census reads `entTick=true forcedHere=true` for
+  all 121 samples and `loaded=true chunkStatus=minecraft:full` from sample 0 — **all four ticket/load reads
+  healthy while the mob is invisible** — with `mob alive=true removed=false inLevelList=false` and 0 entity
+  ticks, and **no vanilla add-refusal warn in red OR green logs** (`UUID of added entity already exists` 0,
+  `Tried to add entity` 0, `dropped entity` 0, `wasn't found in section` 0), so unload/reload swap and add
+  refusal are both excluded; the write lands, the registration bookkeeping drops.
+  **Shape (t_0043f89d, applied to both lane probes).** In the sampler, read the registration every sample
+  (`MobChunkClaim#registered`), carry `registered=` and `registeredAtTick=` in the per-sample census and in the
+  failure text, and extend the consecutive-ticks-on-a-ticketed-chunk run **only once that read has gone true**;
+  keep the claim at setup. The budget proves it is not a widening: the plant needs 40 consecutive ticks in a
+  600-tick window and the run starts at t≈35 → **15× margin**. The walkback probe
+  (`theGuardianBreathesForFiveHundredTicksAndBurns`, `[t_f9fe6e81]`) gates its ignite on the same read with the
+  chamber's 20-tick sky flush as a floor, inside its 200-tick timeout (120-tick census deadline + ~20-tick chain).
+  A mob that never registers **fails naming the channel**, with the ticket census next to it — that is also the
+  red `-Dtc.noMobChunkClaim` (gradle `-Ptc.mobChunkClaimOff`) must produce, because that plant chunk carries no
+  ticket, the fanout never runs, and `entTick=false`.
+  **Two measured prohibitions.** (1) **A mob that misses the fanout is unrecoverable — do not build a rescue:**
+  **0/91 attempts** (re-arm/re-spawn 0/9, all joining the same section record; release+re-force the ticket
+  0/48 cohort mobs + 0/4 main mobs in 4 legs; section-crossing `setPos` move 0/52 in 4 legs). (2) **Never release
+  a force claim that carries a measured mob:** the manufactured strand (release at t=20) made **every mob on the
+  chunk invisible permanently, 4/4 legs**, with `entTick=true` throughout, and **0/17 mob-instances recovered**.
+  Releasing also freezes SIBLINGS, because the forced set is shared (`docs/testing.md#mob-tick-claim-covers-mob-chunk`).
+  **Census for this card's shape:** teeth — mutation arm RED naming the registration channel, gate-revert
+  (setup-tick shape) RED at the lane rate, fix legs reading `registered=true registeredAtTick=` in the 20-60
+  band; see `EldritchMobGameTest#takeMobTickSample` / `#awaitMobRegistration` for the per-leg table.
+  Disclosed and out of scope here: the harness-shape lever (arm mob probes on a chunk the harness forced long
+  before the probe body, and/or out of the bottom section — `EldritchMobGameTest#spawn` arms every family mob at
+  `pad(1, 3, 1)` = y -57 = **section -4, the bottom section**, `sectionBottomY=-64`/`minBuild=-64`, on the
+  harness's own force tick).
 
 <a id="orb-claim-covers-asserted-cells"></a>
 - **A probe that asserts AIR on cells outside its own template box has to TAKE those cells at setup: a
@@ -1438,3 +1491,5 @@ item-entity bullet keeps main's `attribute-not-filter`, which this card's probe 
 `deferred-chunkgen-stamps-pad-cells`. Minted by t_764d1e8e (the harness gate on that
 producer): `deferred-chunkgen-gated-in-gametest`. Minted by t_c36620d6 (the golem route-arm node-trail rule): `route-arm-node-trail-names-the-channel`. Minted by t_d6a23f78 (the stride-cell rule): `stride-motion-moves-the-read-cell` (the footstep arm's read cell is the stride's cell, measured). Minted by t_f9fe6e81 (the mob-tick chunk-claim rule): `mob-tick-claim-covers-mob-chunk`. Minted by t_4c531ae6 (the golem route-arm claim, the fix that card handed over): `route-claim-covers-the-cells-the-route-gate-reads`.
 Minted by t_590193c0 (the research table window's draw-path rule): `research-table-window-draws-its-draw-path`.
+Minted by t_0043f89d (the mob-tick registration gate — the fix t_b3c4f0b1's triage filed):
+`mob-tick-fixture-arms-off-registration-not-ticket`.
