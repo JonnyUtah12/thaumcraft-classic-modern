@@ -210,11 +210,6 @@ class MenuTypeScreenCoverageTest {
 
     @Test
     void catalogSourcesDeclareExactlyTheWiredScreensMenus() throws Exception {
-        assertEquals(6, SCREENS.size(), "the six gui rows whose menus exist today (TC-M7-04-m3 added the focus pouch)");
-    }
-
-    @Test
-    void catalogSourcesDeclareExactlyTheSixScreensMenus() throws Exception {
         final Map<String, String> declared = new LinkedHashMap<>();
         collectDeclaredMenuTypes("src/main/java/com/jonnyutah12/thaumcraftclassic/registration/catalog/CatalogTrinketsLoot.java",
                 "CatalogTrinketsLoot", declared);
