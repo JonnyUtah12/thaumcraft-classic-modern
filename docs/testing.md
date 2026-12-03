@@ -917,6 +917,56 @@ restores both and `diff -q` reports byte-identical.
   before the probe body, and/or out of the bottom section — `EldritchMobGameTest#spawn` arms every family mob at
   `pad(1, 3, 1)` = y -57 = **section -4, the bottom section**, `sectionBottomY=-64`/`minBuild=-64`, on the
   harness's own force tick).
+  **The ARM measured (t_1fc85483, `wt/t_1fc85483` tip `145f5d8e`, base `d59872f4`; 12 warm-arm legs, 11
+  one-section-up legs, a shape-revert control of 8 legs, 1 mutation leg — same box, same window,
+  `--no-daemon --rerun-tasks`, `cachehits=0`, one `> Task :runGameTestServer` per green leg, load(1m)
+  1.93-9.77, 75-151 s per leg).** Shape: keep the setup force on the plant chunk, sample it every 5 ticks as
+  a premise census (`plant warm sample`, `warmAtTick=`), create the mob at tick **150** — behind the WHOLE
+  measured fanout window, because the ticket census goes true at **t=5 in all 20 legs that warmed** while a
+  setup-armed mob registers at 30, 30, 35, 45, 45, 55, 65, **80** — and measure the ticking run **from the
+  arm**, so the census target is `registeredAtTick=0` = registered ON the add. The `plant arm at elapsed`
+  line is the per-leg arm marker (31 warm samples + 1 arm line per leg); `armAtTick=`/`warmAtTick=`/
+  `registeredAtElapsed=` ride in every sample, verdict and failure line.
+  **The arm moves the census, not the rate.** The mob registered ON THE ADD (`registeredAtAdd=true
+  registeredAtTick=0`, arm at 150) in **11 of 12** warm-arm legs and **10 of 11** one-section-up legs, against
+  **1 red / 10 legs = 10 %** (arms 1/5 curios + 0/5 noCurios; 1/12 = 8 % pooled with the pilot pair) on the
+  lane probe, and the shape-revert control on the same box in the same window (`.worktrees/t_1fc85483-ctrl`
+  @`467770eb`, `EldritchMobGameTest.java` blob `836dbbaf` = the pre-shape base, **0** hits of
+  `plant warm sample`/`plant arm at elapsed` in all 8 control logs while the shipped `plant sample` census
+  appears 15-18× in each green leg) read **2 reds / 8 legs = 25 %** (arms 1/4 + 1/4). Two-sided Fisher exact
+  **p = 0.56** (0.54 pooled 1/12): this n does not separate 10 % from 25 %, and the acceptance target
+  **0 reds / 10 legs is NOT met**. The arm's remaining red is the SAME permanent strand, now named behind
+  the arm: armed at tick 150 on a chunk the warm chain read WARM at t=5
+  (`entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full`), `registeredAtAdd=false` on the arm
+  tick, `registered=false registeredAtTick=-` on all 121 samples, `mobTick=+0` of +5 level ticks, 0 entity
+  ticks in 600 level ticks, failing text naming the channel and the arm shape.
+  **The arm CELL is not the arm set either.** Arming the family mobs one section up — spawn cell
+  `pad(1, 3, 1)` → `pad(1, 19, 1)`; the pad corner measures y `-60` on this base, so the mob cell is
+  y **-57 → -41**, section **-4 → -3** (the card's "y -45" is arithmetic off `sectionBottomY`, not off the
+  measured corner) — read **1 red / 11 legs = 9 %** with the same arm tick 150, the red leg again the
+  permanent strand (`registeredAtAdd=false`, 121 samples, channel named). Fixture-side levers, all at the
+  lane rate: warm arm at t=150 **1/10**, one-section-up arm **1/11**, setup-tick arm **2/10** and **2/8**,
+  registration gate **2/10**, re-arm/re-spawn **0/9**, force toggle **0/48+0/4**, section-crossing move
+  **0/52**, releasing a claim **0/17**. The 0-strand arm stays the one the harness forces (the walkback
+  probe read `registeredAtTick=0` and **0 reds in the 31 legs that ran it** in this card's batches; its 1
+  red is the mutation arm below). So the arm shapes are shipped for the **census** — a mob armed behind the
+  fanout registers at the add, which is what a mob-tick probe needs to measure a run at all — and the lane's
+  strand needs the product-side arm (`Entity#isAlwaysTicking()` has no fixture-side setter).
+  **Teeth of this shape.** `-Dtc.noMobChunkClaim` (`-Ptc.mobChunkClaimOff`) on the tip: **RED**, `failed=[2]`
+  naming `theGuardianArmedOneChunkOffThePadCornerStillTicks` AND `theGuardianBreathesForFiveHundredTicksAndBurns`
+  with the channel text, and the arm census `warmAtTick=- entTick=false loaded=false chunkStatus=absent
+  registeredAtAdd=false` (31 warm samples, no ticket, so the chunk never warms and no fanout ever runs).
+  **Pitfall measured while shaping this (a warm chain that read 31 warm samples as cold):**
+  `MobChunkClaim#status` prints the chunk's **persisted** status (`minecraft:full`);
+  `String.valueOf(FullChunkStatus.FULL)` is not that string, so
+  `status.equals(String.valueOf(FullChunkStatus.FULL))` is silently always false — compare the census text
+  (`endsWith("full")`) and print the read next to it.
+  **Census for this shape:** per-leg table for both arms and both trees, with load(1m), on card
+  `t_1fc85483`; driver `keep/t_1fc85483/legs_t1fc8.py`, evidence `keep/t_1fc85483/evidence_t1fc8.py`, logs
+  kept under that prefix (5 discarded legs, 29-97 s, 0 census lines, `NoClassDefFoundError` at mod bootstrap
+  from a compile run in the same worktree — excluded from every rate above). The 20-60 registration band
+  above applies ONLY to a chunk the probe force-loads at its own setup tick; on the warm arm the target is
+  `registeredAtTick=0` counted from the arm tick.
 
 <a id="orb-claim-covers-asserted-cells"></a>
 - **A probe that asserts AIR on cells outside its own template box has to TAKE those cells at setup: a
@@ -1510,4 +1560,8 @@ item-entity bullet keeps main's `attribute-not-filter`, which this card's probe 
 producer): `deferred-chunkgen-gated-in-gametest`. Minted by t_c36620d6 (the golem route-arm node-trail rule): `route-arm-node-trail-names-the-channel`. Minted by t_d6a23f78 (the stride-cell rule): `stride-motion-moves-the-read-cell` (the footstep arm's read cell is the stride's cell, measured). Minted by t_f9fe6e81 (the mob-tick chunk-claim rule): `mob-tick-claim-covers-mob-chunk`. Minted by t_4c531ae6 (the golem route-arm claim, the fix that card handed over): `route-claim-covers-the-cells-the-route-gate-reads`.
 Minted by t_590193c0 (the research table window's draw-path rule): `research-table-window-draws-its-draw-path`.
 Minted by t_0043f89d (the mob-tick registration gate — the fix t_b3c4f0b1's triage filed):
-`mob-tick-fixture-arms-off-registration-not-ticket`.
+`mob-tick-fixture-arms-off-registration-not-ticket`. Extended by t_1fc85483 with the measured ARM rule: a mob
+armed at tick 150 — behind the whole measured fanout window, ticket census true at t=5 — registers ON the add
+(`registeredAtTick=0`) in 11/12 legs (10/11 one section up), and the lane rate is unchanged: **1 red / 10 legs
+= 10 %** vs a shape-revert control of **2/8 = 25 %** (two-sided Fisher exact p = 0.56), so 0 reds / 10 legs is
+NOT met and the remaining red is the same permanent strand, named behind the arm.
