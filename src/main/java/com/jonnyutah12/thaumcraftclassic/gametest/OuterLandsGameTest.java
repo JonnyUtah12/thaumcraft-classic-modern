@@ -563,13 +563,38 @@ public final class OuterLandsGameTest {
     private static final short OPEN_SIDES_BOSS_CELL = (short) ((2 << 8) | 15);
 
     /**
-     * The 2x2 boss-room shell over the envelope it covers, from a closed-sided feature-2 cell.
-     * Deterministic: identical in all 12 measurement legs of card t_ec250b53.
+     * The 2x2 boss-room SHELL over the envelope it covers, from a closed-sided feature-2 cell:
+     * eldritch stairs / blockEldritchNothing / non-air. These three are shell geometry and held
+     * exactly in every one of the 16 legs of card t_b4785e2c (12 local + 4 CI).
+     *
+     * <p>The fourth census component, blockEldritch, is NOT shell geometry, so it is not pinned
+     * over the sweep-driven fixture. The reference is explicit: {@code GenCommon} CRUST (id 21,
+     * ref L229-230) has no effect of its own — its whole effect is the tail at ref L237-251, which
+     * turns a crust write into {@code blockCosmeticSolid} and, on a 1-in-25 draw of
+     * {@code world.field_73012_v} — the LEVEL's shared random, not a per-call one — into
+     * {@code blockEldritch} (meta 4). Crust is laid by a nest room / passage (ref GenNestRoom
+     * L42-99, GenPassage L237), i.e. by a NEIGHBOUR cell of the boss room, never by the 2x2 room
+     * itself: Gen2x2 lays only ids 1/8/18/19/2/10/11 and the closed-sided doorway's ids 15/16 land
+     * at {@code (0, y, 0)}. Counted over a box that reaches a neighbour, that component is a draw
+     * on the shared stream: measured on card t_b4785e2c at 08116971, four CI legs carried
+     * 4, 0, 1 and 1 blockEldritch in the (40,40) envelope while the trio never moved. The
+     * blockEldritch contract therefore lives on the drive this probe owns — see
+     * {@link #SHELL_DRIVE_ELDRITCH}.</p>
      */
-    private static final int SHELL_ELDRITCH = 3;
     private static final int SHELL_STAIRS = 46;
     private static final int SHELL_NOTHING = 689;
     private static final int SHELL_NONAIR = 1871;
+
+    /**
+     * blockEldritch a closed-sided feature-2 cell lays INSIDE its own envelope, on a drive through
+     * the shipped {@code GenBossRoom.generateRoom} with a fresh Random over a cleared box: none.
+     * Derived from the reference, not from the port's constants — Gen2x2.generateUpperLeft lays ids
+     * 1 (bedrock), 8 (eldritchNothing), 18/19 (cosmetic solid), 2 (cosmetic solid), 10/11 (stairs)
+     * (ref Gen2x2 L12-61) and no id in that set resolves to blockEldritch; the doorway's
+     * blockEldritch ids 15/16 (ref GenBossRoom L66-79) go to {@code (0, y, 0)} while every side is
+     * closed, which this probe pins separately as the recorded leak.
+     */
+    private static final int SHELL_DRIVE_ELDRITCH = 0;
 
     /** A CLOSED-sided boss-room cell lays no doorway blockEldritch on its planes (the plane cells
      *  of a closed-sided cell also carry the room shell, so only blockEldritch is the doorway's
@@ -671,24 +696,77 @@ public final class OuterLandsGameTest {
                 + " and " + OPEN_SIDES_BOSS_CELL + " (side bits N=1 S=2 E=4 W=8, feature in bits 8-10)");
 
         // The 2x2 room overflows the cell it is built in (Gen2x2 places it at (x-8, y-2, z-8)), so
-        // the shell is counted over the envelope the room covers. The census is pinned EXACTLY:
-        // asking for ">= 1" of a shell that leaves 3 blockEldritch is a margin, not a contract,
-        // and a shell that lost cells is the block-support class of docs/testing.md, not a window.
+        // the shell is counted over the envelope the room covers. The three GEOMETRY components are
+        // pinned EXACTLY: asking for ">= 1" of a shell that leaves 46 stairs is a margin, not a
+        // contract, and a shell that lost cells is the block-support class of docs/testing.md, not a
+        // window. The blockEldritch component is NOT pinned here: this fixture is driven through
+        // MazeHandler.generateEldritch, whose sweep reaches the neighbours of (40,40), and a crust
+        // write turning into blockEldritch is a 1-in-25 draw of the level's shared random
+        // (GenCommon CRUST case, ref L229-230 + tail ref L237-251). Pinning it measured RED in 4 CI
+        // legs at 08116971 (4, 0, 1, 1 where the pin said 3) with the trio unchanged; the
+        // blockEldritch contract is asserted below on a drive this probe owns.
         final int[] shell = census(outer, cx * 16 - 8, cx * 16 + 23, OuterLands.ROOM_Y,
                 OuterLands.ROOM_Y + 15, cz * 16 - 8, cz * 16 + 23);
-        helper.assertTrue(shell[0] == SHELL_ELDRITCH && shell[1] == SHELL_STAIRS
-                        && shell[2] == SHELL_NOTHING && shell[3] == SHELL_NONAIR,
+        helper.assertTrue(shell[1] == SHELL_STAIRS && shell[2] == SHELL_NOTHING
+                        && shell[3] == SHELL_NONAIR,
                 "the boss-room SHELL census in the cell envelope is " + shell[0] + " blockEldritch + "
                         + shell[1] + " eldritch stairs + " + shell[2] + " blockEldritchNothing = "
                         + shell[3] + " non-air blocks (the box holds " + (shell[3] + shell[4])
                         + " cells, " + shell[4] + " of them air); the shape the shipped generator"
-                        + " leaves for a closed-sided feature-2 cell is " + SHELL_ELDRITCH + " + "
-                        + SHELL_STAIRS + " + " + SHELL_NOTHING + " = " + SHELL_NONAIR + " (a shell"
-                        + " missing cells is the block-support class of docs/testing.md: "
+                        + " leaves for a closed-sided feature-2 cell is " + SHELL_STAIRS + " stairs +"
+                        + " " + SHELL_NOTHING + " eldritchNothing = " + SHELL_NONAIR + " non-air (a"
+                        + " shell missing cells is the block-support class of docs/testing.md: "
                         + chunkFacts(outer, cx * 16 - 8, cz * 16 - 8) + "; ambient baseline before"
                         + " this probe laid a cell: " + base[0] + " blockEldritch + " + base[1]
                         + " eldritch stairs + " + base[2] + " blockEldritchNothing = " + base[3]
-                        + " non-air / " + base[4] + " air)");
+                        + " non-air / " + base[4] + " air; the blockEldritch count " + shell[0]
+                        + " - " + base[0] + " is the neighbour's crust decoration draw, pinned on"
+                        + " the probe-owned drive below)");
+
+        // The blockEldritch contract, on a drive this probe owns. Cell (58,58) is exclusive: no
+        // probe in the suite names it. The envelope is cleared to air first, so the delta over that
+        // cleared baseline is this drive's output and nothing else (docs/testing.md: a world scan is
+        // a DELTA over an ambient baseline, never an absolute total), and GenBossRoom.generateRoom
+        // is called directly with a FRESH Random(3) the maze sweep has not consumed, on a
+        // closed-sided cell whose sides lay no connection. The reference fixes the delta: Gen2x2
+        // lays no blockEldritch id (ref L12-61) and the closed-sided doorway's ids 15/16 go to
+        // (0, y, 0) (ref GenBossRoom L37-79, pinned by the leak assert below), so the drive adds
+        // SHELL_DRIVE_ELDRITCH blockEldritch inside the envelope and lays the shell trio.
+        final int ex = 58;
+        final int ez = 58;
+        clearBox(outer, ex * 16 - 8, ex * 16 + 23, OuterLands.ROOM_Y, OuterLands.ROOM_Y + 15,
+                ez * 16 - 8, ez * 16 + 23);
+        final int[] ebase = census(outer, ex * 16 - 8, ex * 16 + 23, OuterLands.ROOM_Y,
+                OuterLands.ROOM_Y + 15, ez * 16 - 8, ez * 16 + 23);
+        helper.assertTrue(ebase[0] == 0 && ebase[1] == 0 && ebase[2] == 0 && ebase[3] == 0
+                        && ebase[4] == 16384,
+                "the shell cell's (" + ex + "," + ez + ") envelope is not the cleared box the"
+                        + " closed-sided drive is measured over: it carries " + ebase[0]
+                        + " blockEldritch + " + ebase[1] + " eldritch stairs + " + ebase[2]
+                        + " eldritchNothing = " + ebase[3] + " non-air / " + ebase[4]
+                        + " air of 16384 after the clear ("
+                        + chunkFacts(outer, ex * 16 - 8, ez * 16 - 8) + ")");
+        GenBossRoom.generateRoom(outer, new Random(3), ex, ez, 0, OuterLands.ROOM_Y, 0,
+                new Cell(BOSS_CELL));
+        final int[] edrive = census(outer, ex * 16 - 8, ex * 16 + 23, OuterLands.ROOM_Y,
+                OuterLands.ROOM_Y + 15, ez * 16 - 8, ez * 16 + 23);
+        helper.assertTrue(edrive[0] - ebase[0] == SHELL_DRIVE_ELDRITCH
+                        && edrive[1] - ebase[1] == SHELL_STAIRS
+                        && edrive[2] - ebase[2] == SHELL_NOTHING
+                        && edrive[3] - ebase[3] == SHELL_NONAIR,
+                "the closed-sided feature-2 drive on the probe-exclusive cleared cell (" + ex + ","
+                        + ez + "), driven straight through GenBossRoom.generateRoom with a fresh"
+                        + " Random(3), DELTA-ed blockEldritch/eldritchStairs/eldritchNothing/nonAir ="
+                        + " " + (edrive[0] - ebase[0]) + "/" + (edrive[1] - ebase[1]) + "/"
+                        + (edrive[2] - ebase[2]) + "/" + (edrive[3] - ebase[3]) + " over a cleared"
+                        + " baseline of " + ebase[3] + " non-air; the shipped generator lays "
+                        + SHELL_DRIVE_ELDRITCH + "/" + SHELL_STAIRS + "/" + SHELL_NOTHING + "/"
+                        + SHELL_NONAIR + " there (ref Gen2x2 L12-61 lays no blockEldritch id, ref"
+                        + " GenBossRoom L37-79 sends a closed-sided doorway to (0, y, 0)). A"
+                        + " blockEldritch delta above " + SHELL_DRIVE_ELDRITCH + " means the drive"
+                        + " laid a doorway INSIDE the cell — the side bits are the precondition, and"
+                        + " the shell trio moving means the 2x2 room lost or gained cells ("
+                        + chunkFacts(outer, ex * 16 - 8, ez * 16 - 8) + ")");
         // A closed-sided cell lays NOTHING on its doorway planes: the whole 7x7 pattern went to the
         // cell's NW corner (the world-column assert below). This is the fact the old probe was
         // missing — its "doorway" assert was reading the room shell all along.
