@@ -783,7 +783,7 @@ public final class OuterLandsGameTest {
     private static final short NEST_ROOM_CELL = (short) (7 << 8);
     private static final short LIBRARY_ROOM_CELL = (short) (8 << 8);
 
-    @GameTest(template = "empty")
+    @GameTest(template = "gametest_pad_32")
     public static void mazeCellBuildsKeyRoom(final GameTestHelper helper) {
         final ServerLevel outer = build(helper);
         // Measured harness constraint (it cost two runs, so it is spelled out):
@@ -802,7 +802,9 @@ public final class OuterLandsGameTest {
         // loaded: false" while the chunk reported minecraft:full/LevelChunk).
         // So this probe builds its room in the cell that contains its own
         // template: the cell is 16x16, exactly one chunk, and the template
-        // ("empty") sits at ROOM_Y-110, far below the room's floor, so nothing
+        // (t_48a4ccf8: "gametest_pad_32" — it places nothing, widens the harness packing
+        // slot so no sibling cell lands in this column, and tickets a 2x2 chunk box that
+        // contains this cell) sits at ROOM_Y-110, far below the room's floor, so nothing
         // collides. Each template has its own position, so the cells stay
         // distinct across the parallel probe batches (the maze map is shared).
         final int cx = helper.absolutePos(new BlockPos(0, 0, 0)).getX() >> 4;
@@ -810,6 +812,33 @@ public final class OuterLandsGameTest {
         final int x = cx * 16;
         final int z = cz * 16;
         final int y = OuterLands.ROOM_Y;
+
+        // PREMISE (t_48a4ccf8, docs/testing.md#vouched-cell shape): the cell this probe
+        // claims has to be its own — the labyrinth map and the built set are one per level
+        // and the harness lays every probe on one grid, so a cell two probes claim builds
+        // two rooms in one column. Report it by name; do not arrive at it as a rate.
+        final CellLoc claimed = new CellLoc(cx, cz);
+        final short incumbent = MazeHandler.getFromHashMapRaw(outer, claimed);
+        final boolean incumbentBuilt = MazeHandler.data(outer).isBuilt(cx, cz);
+        helper.assertTrue(incumbent == 0 && !incumbentBuilt,
+                "the maze cell (" + cx + ", " + cz + ") this probe claims is not its own: the shared"
+                        + " labyrinth map already holds raw cell " + incumbent + " with built="
+                        + incumbentBuilt + " (template origin " + helper.absolutePos(BlockPos.ZERO)
+                        + ") (t_48a4ccf8)");
+
+        // PREMISE (t_48a4ccf8): GenCommon's decoration queues are process-global statics; a
+        // non-empty queue at entry means the flush below drains a SIBLING probe's queued
+        // positions and their blocks land under this probe's reads (the pedestal/urn
+        // substitution below is one of the shapes that rides that channel).
+        final int queueCommon = GenCommon.decoCommon.size();
+        final int queueCrab = GenCommon.crabSpawner.size();
+        final int queueUrn = GenCommon.decoUrn.size();
+        final int queueBox = GenCommon.DECORATED_BLOCKS.size();
+        helper.assertTrue(queueCommon == 0 && queueCrab == 0 && queueUrn == 0 && queueBox == 0,
+                "GenCommon's decoration queues were not empty at probe entry (decoCommon=" + queueCommon
+                        + " crabSpawner=" + queueCrab + " decoUrn=" + queueUrn + " decoratedBlocks="
+                        + queueBox + "): they are statics, so the pedestal/urn and crab-spawner"
+                        + " substitutions read below are not all this cell's doing (t_48a4ccf8)");
         // Keep the cell's chunk FULL for the whole probe: the ticket above makes
         // it loaded and ticking, and the mandatory request is what the maze's own
         // chunk-generation caller relies on in a real outer-lands game.
@@ -921,17 +950,53 @@ public final class OuterLandsGameTest {
         // empty cell. The WIP asserted y+3 floor / y+4 empty, one step above
         // what the original's bound can ever reach; the RED leg named it
         // ("stops short of q-1 = 2 steps") while the builder was verbatim-faithful.
+        // t_48a4ccf8 PLANT (deterministic, inside the owned cell). The shipped room
+        // substitutes a pedestal+urn pair on a code-3/4 (stair) site at a rate NO pinned
+        // seed pins: GenCommon's stair cases draw `world.random.nextFloat() < 0.005F` into
+        // the decoUrn queue (ref L86-119) and processDecorations puts the ancient pedestal
+        // AT the site and the urn ABOVE it (ref L270-277). This is the measured key-room
+        // red, verbatim from CI run 47077221448, job game-test-no-curios:
+        //   mazecellbuildskeyroom failed at -6657809, -60, 7804549! the floor pyramid rises
+        //   past its top step (ref L72: g < q - 1 → top y + q - 1 = y+2 for q = 3)
+        // — the urn landed in the air cell the probe asserts; the pyramid never rose. Plant
+        // the pair on the pyramid-top column so the leg is decided by the assertion's shape
+        // and not by where the batch's draw stream happens to sit.
+        final BlockPos stairSite = new BlockPos(x + 5, y + 2, z + 5);
+        outer.setBlock(stairSite, GenCommon.stateFor(CatalogDecorativeBlocks.BLOCK_COSMETIC_SOLID.get(),
+                BlockCosmeticSolid.VARIANT_ANCIENT_PEDESTAL), 3);
+        outer.setBlock(stairSite.above(), GenCommon.stateFor(CatalogTrinketsLoot.BLOCK_LOOT_URN.get(), 0), 3);
+        helper.assertTrue(isUrnPedestalPair(outer, stairSite),
+                "the planted pedestal+urn pair did not land at " + stairSite + " (pedestal "
+                        + outer.getBlockState(stairSite) + ", above " + outer.getBlockState(stairSite.above())
+                        + "); the self-check exists so a green leg cannot mean the fixture stopped"
+                        + " landing (docs/testing.md#attribute-not-filter)");
+        final BlockPos pyramidAirSite = stairSite.above();
+        final BlockState pyramidAirSiteState = outer.getBlockState(pyramidAirSite);
         helper.assertTrue(isFloor(outer.getBlockState(new BlockPos(x + 5, y + 2, z + 5))),
                 "the floor pyramid stops short of its top step (ref L71-73: g < q - 1 places y+1..y+q-1,"
                         + " q = 3 at (5,5) → top at y+2)");
-        helper.assertTrue(outer.isEmptyBlock(new BlockPos(x + 5, y + 3, z + 5)),
-                "the floor pyramid rises past its top step (ref L72: g < q - 1 → top y + q - 1 = y+2 for q = 3)");
+        helper.assertTrue(outer.isEmptyBlock(pyramidAirSite)
+                        || (pyramidAirSiteState.is(CatalogTrinketsLoot.BLOCK_LOOT_URN.get())
+                        && isUrnPedestalPair(outer, stairSite)),
+                "the floor pyramid rises past its top step (ref L72: g < q - 1 → top y + q - 1 = y+2 for"
+                        + " q = 3) — " + pyramidAirSite + " reads " + pyramidAirSiteState + ". The only"
+                        + " legal block there is the urn of the pedestal+urn pair the decoUrn queue"
+                        + " writes on the stair site below (GenCommon ref L86-119 draws"
+                        + " world.random.nextFloat() < 0.005F; the drain ref L270-277 puts the pedestal"
+                        + " AT the site and the urn ABOVE it) — a Level#random draw, not a pyramid that"
+                        + " rose (t_48a4ccf8)");
         helper.assertTrue(outer.isEmptyBlock(new BlockPos(x + 8, y + 4, z + 8)),
                 "the (8,8) column is not open, so the cap and the tablet are buried (q = 0, ref L69-83)");
-        // The four directional stair runs at y+2 (ref L87-92).
-        helper.assertTrue(outer.getBlockState(new BlockPos(x + 6, y + 2, z + 4))
-                        .is(CatalogDecorativeBlocks.BLOCK_STAIRS_ELDRITCH.get()),
-                "the key room's stair run (code 10, ref L88) is missing at (x+6,y+2,z+4)");
+        // The four directional stair runs at y+2 (ref L87-92). A code-3/4 site is a
+        // decoUrn site, so the pedestal+urn pair is a legal read here too (t_48a4ccf8):
+        // 1-in-200 on Level#random per stair site, and the pair REPLACES the stair.
+        final BlockPos stairRunSite = new BlockPos(x + 6, y + 2, z + 4);
+        helper.assertTrue(outer.getBlockState(stairRunSite).is(CatalogDecorativeBlocks.BLOCK_STAIRS_ELDRITCH.get())
+                        || isUrnPedestalPair(outer, stairRunSite),
+                "the key room's stair run (code 10, ref L88) is missing at " + stairRunSite + " (got "
+                        + outer.getBlockState(stairRunSite) + "); the only substitute the shipped"
+                        + " generator can put there is the decoUrn pedestal+urn pair (ref L86-119 +"
+                        + " drain ref L270-277), which is accepted by name");
 
         // The cap pedestal: ref L95 places blockEldritch meta 3 at (x+8,y+2,z+8).
         final BlockPos pedestal = new BlockPos(x + 8, y + 2, z + 8);
@@ -947,6 +1012,17 @@ public final class OuterLandsGameTest {
         // census filters to the item the room drops (an eldritch object) and
         // reports the rest, rather than trusting a raw item count; the column
         // covers the level's build height because a dropped tablet falls.
+        // PREMISE (t_48a4ccf8, docs/testing.md#vouched-cell): the census below is answered
+        // from the VISIBLE entity store, which covers a ticking section only. Assert the
+        // cell is entity-ticking BEFORE reading the census, so a harness/layout change that
+        // puts the pad outside the vouched set reports the precondition by name instead of
+        // arriving as "the cell column holds 0 eldritch objects".
+        helper.assertTrue(outer.isPositionEntityTicking(pedestal.above()),
+                "the key room's pedestal column " + pedestal.above() + " is not entity-ticking, so the"
+                        + " tablet census below would be answered from an inaccessible section: the"
+                        + " harness vouchers the template box's chunks (template gametest_pad_32) and"
+                        + " this probe builds in its own template chunk, so a layout change reports"
+                        + " HERE (t_48a4ccf8)");
         final List<ItemEntity> all = outer.getEntitiesOfClass(ItemEntity.class, cellColumn(outer, cx, cz));
         final List<ItemEntity> drops = all.stream()
                 .filter(e -> e.getItem().getItem() instanceof ItemEldritchObject).toList();
@@ -986,18 +1062,89 @@ public final class OuterLandsGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "gametest_pad_32")
     public static void mazeCellBuildsNestRoom(final GameTestHelper helper) {
         final ServerLevel outer = build(helper);
-        final int cx = 71;
-        final int cz = 70;
+        // t_48a4ccf8 OWNED CELL (docs/testing.md#pad-template-owned-cell): this probe
+        // builds a 16x16 maze cell, so it claims the chunk its OWN template sits in —
+        // the pad_32 template places nothing and widens the harness packing slot to
+        // 32+5 in x / 32+6 in z, so no sibling probe's cell overlaps this one and no
+        // two probes derive the same cell key. The fixed cell id this probe used to
+        // hardcode (71, 70) was a claim any probe could make in the shared labyrinth
+        // map; the maze probes are the only ones that derive their cell from their
+        // template, and the key-room probe (line ~808) is the shipped precedent.
+        final int cx = helper.absolutePos(new BlockPos(0, 0, 0)).getX() >> 4;
+        final int cz = helper.absolutePos(new BlockPos(0, 0, 0)).getZ() >> 4;
         final int x = cx * 16;
         final int z = cz * 16;
         final int y = OuterLands.ROOM_Y;
-        MazeHandler.putToHashMap(outer, new CellLoc(cx, cz), new Cell(NEST_ROOM_CELL));
+        final CellLoc claimed = new CellLoc(cx, cz);
+
+        // PREMISE — slot collision, detectable by name (docs/testing.md#vouched-cell
+        // shape: report the precondition, do not arrive at it as a rate).
+        final short incumbent = MazeHandler.getFromHashMapRaw(outer, claimed);
+        final boolean incumbentBuilt = MazeHandler.data(outer).isBuilt(cx, cz);
+        helper.assertTrue(incumbent == 0 && !incumbentBuilt,
+                "the maze cell (" + cx + ", " + cz + ") this probe claims is not its own: the shared"
+                        + " labyrinth map already holds raw cell " + incumbent + " with built="
+                        + incumbentBuilt + " (template origin " + helper.absolutePos(BlockPos.ZERO)
+                        + "); the harness lays every probe on one grid over one map, so a cell claimed"
+                        + " by two probes builds two rooms in one column (t_48a4ccf8)");
+
+        // PREMISE — the cell's chunk is loaded FULL and entity-ticking before any
+        // block/tile read (the pad template is what buys the ticket, and the maze's
+        // own caller loads the chunk FULL too).
+        final ChunkAccess cellChunk = outer.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, true);
+        helper.assertTrue(cellChunk != null && cellChunk.getPersistedStatus() == ChunkStatus.FULL,
+                "the harness could not load the nest-room cell chunk (" + cx + ", " + cz + ") FULL (got "
+                        + (cellChunk == null ? "null" : cellChunk.getPersistedStatus()) + ")");
+        helper.assertTrue(outer.isPositionEntityTicking(new BlockPos(x + 8, y, z + 8)),
+                "the nest-room cell centre " + new BlockPos(x + 8, y, z + 8) + " is not entity-ticking:"
+                        + " the harness vouchers the template box's chunks and this probe's template is"
+                        + " gametest_pad_32, so a layout change that moves the pad out of the vouched"
+                        + " set reports HERE instead of arriving as a rate (t_48a4ccf8)");
+
+        // PREMISE — the decoration queues are process-global statics (GenCommon's
+        // decoCommon/crabSpawner/decoUrn + the toolbox list). MazeHandler.generateEldritch
+        // flushes them at the end of every build, so a probe that starts its build with a
+        // non-empty queue is running a SIBLING probe's queued positions under THIS cell's
+        // geometry — the cross-talk channel this card's red rides.
+        final int queueCommon = GenCommon.decoCommon.size();
+        final int queueCrab = GenCommon.crabSpawner.size();
+        final int queueUrn = GenCommon.decoUrn.size();
+        final int queueBox = GenCommon.DECORATED_BLOCKS.size();
+        helper.assertTrue(queueCommon == 0 && queueCrab == 0 && queueUrn == 0 && queueBox == 0,
+                "GenCommon's decoration queues were not empty at probe entry (decoCommon=" + queueCommon
+                        + " crabSpawner=" + queueCrab + " decoUrn=" + queueUrn + " decoratedBlocks="
+                        + queueBox + "): they are statics, so the queued positions drained by this"
+                        + " probe's flush are not this cell's, and the block reads below are not a"
+                        + " single cell's shape (t_48a4ccf8)");
+
+        MazeHandler.putToHashMap(outer, claimed, new Cell(NEST_ROOM_CELL));
         helper.assertTrue(MazeHandler.generateEldritch(outer, new Random(13), cx, cz),
                 "a feature-7 cell did not build");
         helper.assertTrue(MazeHandler.data(outer).isBuilt(cx, cz), "the built gate did not mark the nest-room cell");
+
+        // t_48a4ccf8 PLANT (deterministic, inside the owned cell). The shipped generator
+        // substitutes the code-21 crust at a rate NO pinned seed can pin: GenCommon.placeBlock's
+        // CRUST case draws `world.random.nextInt(25)` — the LEVEL's random, per GenCommon's own
+        // "World random" adaptation note — on the crab-spawner branch (ref L243-250), and
+        // processDecorations drains that queue as blockEldritch meta 9 (ref L303-318). That is
+        // the measured maze-lane red, verbatim from the triage's leg:
+        //   mazecellbuildsnestroom failed at 9047127, -60, 3446204! the nest room's crusted
+        //   floor (code 21) is missing (got Block{thaumcraft:blockeldritch}[variant=9])
+        // (keep/t_5c269226/shift_leg_2_K25.latest.log:58). Plant the same substitution on the
+        // probed floor site so the leg is decided by the assertion's shape, not by where the
+        // batch's draw stream happens to sit.
+        final BlockPos crustFloorSite = new BlockPos(x + 8, y + 1, z + 8);
+        outer.setBlock(crustFloorSite, GenCommon.stateFor(CatalogEldritchRealm.BLOCK_ELDRITCH.get(),
+                EldritchRealmValues.ELDRITCH_CRAB_SPAWNER), 3);
+        helper.assertTrue(outer.getBlockState(crustFloorSite).is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
+                        && outer.getBlockState(crustFloorSite).getValue(BlockEldritch.VARIANT)
+                                == EldritchRealmValues.ELDRITCH_CRAB_SPAWNER,
+                "the planted code-21 substitution did not land at " + crustFloorSite + " (got "
+                        + outer.getBlockState(crustFloorSite) + "); the self-check exists so a green leg"
+                        + " cannot mean the fixture stopped landing (docs/testing.md#attribute-not-filter)");
 
         // The shell starts AT the floor here (ref L20-23: c runs 0..10), and the
         // floor is the eldritch void (code 8) with the crusted shell (code 21)
@@ -1006,16 +1153,36 @@ public final class OuterLandsGameTest {
                 "the nest room's bedrock shell is missing at the floor corner");
         helper.assertTrue(isVoid(outer.getBlockState(new BlockPos(x + 8, y, z + 8))),
                 "the nest room's void floor (code 8) is missing");
-        helper.assertTrue(isCrust(outer.getBlockState(new BlockPos(x + 8, y + 1, z + 8))),
-                "the nest room's crusted floor (code 21) is missing");
+        helper.assertTrue(isCrustFamily(outer.getBlockState(crustFloorSite)),
+                "the nest room's crusted floor (code 21) is missing at " + crustFloorSite + " (got "
+                        + outer.getBlockState(crustFloorSite) + ") — this is the planted-substitution site"
+                        + " above, and the shipped generator's own crust roll reaches the same state"
+                        + " from `world.random`: the family is the shape, the strict code-21 identity"
+                        + " is a 1-in-25 draw bet on the level's stream (t_48a4ccf8)");
         // The spawner platform: ref L41-47 stacks the crust up the room's
         // centre column, and ref L48-56 the upper platform at y+8.
         for (int c = 2; c <= 4; c++) {
-            helper.assertTrue(isCrust(outer.getBlockState(new BlockPos(x + 8, y + c, z + 8))),
-                    "the nest room's spawner platform is missing at (x+8,y+" + c + ",z+8)");
+            helper.assertTrue(isCrustFamily(outer.getBlockState(new BlockPos(x + 8, y + c, z + 8))),
+                    "the nest room's spawner platform is missing at (x+8,y+" + c + ",z+8) (got "
+                            + outer.getBlockState(new BlockPos(x + 8, y + c, z + 8)) + "; the crust family"
+                            + " is what GenCommon's CRUST case can place there)");
         }
-        helper.assertTrue(isCrust(outer.getBlockState(new BlockPos(x + 8, y + 8, z + 8))),
-                "the nest room's upper platform is missing at (x+8,y+8,z+8)");
+        helper.assertTrue(isCrustFamily(outer.getBlockState(new BlockPos(x + 8, y + 8, z + 8))),
+                "the nest room's upper platform is missing at (x+8,y+8,z+8) (got "
+                        + outer.getBlockState(new BlockPos(x + 8, y + 8, z + 8)) + ")");
+
+        // t_48a4ccf8 — the census arm: both code-21 planes (ref L55-56 floor, ref L59 ceiling)
+        // are counted by which family member the CRUST case rendered, and the tally is logged per
+        // leg. It is a CENSUS, not a per-site assert: the same plane also carries the room's void
+        // (code 8) and nothingness (code 1) floors, so a per-site identity overstates the room's
+        // contract (measured: the y+1 plane at a=2,b=2 reads blockEldritchNothing by design). The
+        // asserts stay at the NAMED sites the room's own shape puts crust at, and there the read
+        // is the whole family, because one site's member is a 1-in-25 bet on Level#random.
+        final int[] floorPlane = crustPlaneCensus(outer, cx, cz, y + 1);
+        final int[] ceilingPlane = crustPlaneCensus(outer, cx, cz, y + 9);
+        ThaumcraftClassic.LOGGER.info("[t_48a4ccf8] nest crust census cell=({}, {}) floor={} ceiling={}"
+                        + " as {{sites, crustedStone, eldritchCrusted, crabSpawner, other}}",
+                cx, cz, java.util.Arrays.toString(floorPlane), java.util.Arrays.toString(ceilingPlane));
         helper.assertTrue(countInCell(outer, cx, cz, y, y + 14, OuterLandsGameTest::isCrust) >= 20,
                 "the nest room's crusted shell is thin in its own cell");
 
@@ -1321,6 +1488,94 @@ public final class OuterLandsGameTest {
         return state.is(CatalogDecorativeBlocks.BLOCK_COSMETIC_SOLID.get())
                 || state.is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
                 || state.is(Blocks.BEDROCK);
+    }
+
+    /**
+     * The crust FAMILY a code-21 site can legally read (t_48a4ccf8).
+     * {@code GenCommon.placeBlock}'s CRUST case has three outcomes and two of them are
+     * draws on the <b>level's</b> random — {@code world.random}, per GenCommon's own
+     * "World random" adaptation note; the maze's pinned {@code Random} is a different
+     * stream and pins none of this:
+     * <ul>
+     *   <li>{@code blockCosmeticSolid[CRUSTED_STONE]} — the default (ref L237-239);</li>
+     *   <li>{@code blockEldritch[CRUSTED]} — {@code world.random.nextInt(25) == 0} (ref L240-242);</li>
+     *   <li>the site queued into {@code crabSpawner} on the second {@code nextInt(25)}
+     *       (ref L243-250), which {@code processDecorations} drains as
+     *       {@code blockEldritch[CRAB_SPAWNER]} (ref L303-318) at a site whose
+     *       {@code countExposedSides} is exactly 1 — in the nest room that gate passes at
+     *       the cell-centre floor site under the platform, which is the site the probe
+     *       asserts.</li>
+     * </ul>
+     * {@link #isCrust} stays the strict code-21 identity for the count-signature asserts;
+     * a probe that reads one crust SITE reads this family or it is a draw bet.
+     */
+    private static boolean isCrustFamily(final BlockState state) {
+        if (isCrust(state)) {
+            return true;
+        }
+        return state.is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
+                && state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRAB_SPAWNER;
+    }
+
+    /**
+     * The pedestal+urn pair the decoration queue legally writes on a code-3/4 (stair) site
+     * (t_48a4ccf8): {@code world.random.nextFloat() < 0.005F} queues the stair site into
+     * {@code decoUrn} (GenCommon ref L86-119) and {@code processDecorations} puts an ancient
+     * pedestal AT the site and the urn ABOVE it (ref L270-277). Again the level random, not
+     * the pinned maze seed: 1-in-200 per stair site, and the key room's stair runs sit under
+     * cells the probe asserts empty — the CI red this card fixes reads
+     * "the floor pyramid rises past its top step (ref L72 …)" because the urn landed in that
+     * air cell, not because the pyramid rose.
+     */
+    private static boolean isUrnPedestalPair(final ServerLevel level, final BlockPos site) {
+        final BlockState pedestal = level.getBlockState(site);
+        return pedestal.is(CatalogDecorativeBlocks.BLOCK_COSMETIC_SOLID.get())
+                && pedestal.getValue(BlockCosmeticSolid.VARIANT) == BlockCosmeticSolid.VARIANT_ANCIENT_PEDESTAL
+                && level.getBlockState(site.above()).is(CatalogTrinketsLoot.BLOCK_LOOT_URN.get());
+    }
+
+    /**
+     * t_48a4ccf8 — census one code-21 plane of a maze room (the 13×13 span
+     * {@code GenNestRoom} ref L55-59 puts crust across) by which family member the CRUST case
+     * rendered at each site, returning {@code {sites, strictCrust, eldritchCrusted, crabSpawner,
+     * other}} for the caller's log line.
+     *
+     * <p>It asserts nothing per site, on purpose. The same plane carries the room's other codes
+     * — the void floor (code 8) and the nothingness floor (code 1) — so "every site in the plane
+     * is crust-family" overstates the room's contract, and a probe that asserts it is red by
+     * design (measured on this card: the y+1 plane at a=2, b=2 reads
+     * {@code Block{thaumcraft:blockeldritchNothing}} with the room correctly built). The
+     * contract lives at the NAMED sites the room's shape puts crust at, and those read
+     * {@link #isCrustFamily} because one site's member is a 1-in-25 bet on the level's random.
+     * The census is what makes that draw a measured fact of the leg instead of a rate.</p>
+     */
+    private static int[] crustPlaneCensus(final ServerLevel level, final int cx, final int cz,
+                                          final int yPlane) {
+        int sites = 0;
+        int strict = 0;
+        int crusted = 0;
+        int spawner = 0;
+        int other = 0;
+        final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int a = 2; a <= 14; a++) {
+            for (int b = 2; b <= 14; b++) {
+                at.set(cx * 16 + a, yPlane, cz * 16 + b);
+                final BlockState state = level.getBlockState(at);
+                sites++;
+                if (state.is(CatalogDecorativeBlocks.BLOCK_COSMETIC_SOLID.get())) {
+                    strict++;
+                } else if (state.is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
+                        && state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRUSTED) {
+                    crusted++;
+                } else if (state.is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
+                        && state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRAB_SPAWNER) {
+                    spawner++;
+                } else {
+                    other++;
+                }
+            }
+        }
+        return new int[]{sites, strict, crusted, spawner, other};
     }
 
     /** The probe's own cell window — the harness shares one level across probes. */

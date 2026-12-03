@@ -99,6 +99,64 @@ without the evidence for its stages.
   widens the packing footprint), and a probe whose assertions depend on a world
   scan measures DELTAS over an ambient baseline scan, never absolute totals.
   Prefer both over reordering tests: the layout is not stable across runs.
+<a id="pad-template-owned-cell"></a>
+- **A probe that BUILDS a structure claims the cell it builds in, and a probe that reads a
+  decoration-queue outcome asserts the FAMILY the queue can write — never one site's identity.**
+  Two halves, measured on the maze-cell probes (`mazecellbuildsnestroom`,
+  `mazecellbuildskeyroom`) and shipped on t_48a4ccf8.
+  **(1) the owned cell.** A probe that hardcodes a maze cell id (`final int cx = 71`) is making a
+  claim in a map that is ONE per level while the harness lays every probe on one grid over that
+  map, so two probes can put a room in one column. Derive the cell from the probe's own template
+  (`helper.absolutePos(BlockPos.ZERO).getX() >> 4`) and give the probe
+  `template = "gametest_pad_32"`: it places nothing, widens the packing slot to
+  `template width + 5` = 37 in x and `depth + 6` = 38 in z so no sibling cell lands in the column,
+  and `forceLoadChunks` over the 32×32 box tickets the 2×2 chunk set that contains the cell.
+  Assert the claim as a premise — the map cell absent AND not already in the built set — so a
+  layout change names the collision instead of arriving as a rate.
+  **(2) the decoration-queue family.** `GenCommon.placeBlock`'s crust and stair cases draw
+  `world.random` — the **level's** random, not the maze's pinned seed (the class's own
+  "World random" adaptation note): 1-in-25 per crust site becomes `blockEldritch[CRUSTED]`
+  (ref L240-242) and 1-in-25 queues the site into `crabSpawner`, which `processDecorations`
+  drains as `blockEldritch[CRAB_SPAWNER]` at a site whose `countExposedSides == 1`
+  (ref L243-250, L303-318). In the nest room that gate passes at exactly one site — the
+  cell-centre crust floor under the platform, over the void floor — which is the site the probe
+  asserted, so the lane's red read `the nest room's crusted floor (code 21) is missing (got
+  Block{thaumcraft:blockeldritch}[variant=9])` (keep/t_5c269226/shift_leg_2_K25.latest.log:58, and
+  the same assert 3/3 at a probe-edited tip). 1-in-200 per code-3/4 (stair) site queues a
+  `decoUrn` whose drain writes the ancient pedestal AT the site and an **urn ABOVE it**
+  (ref L86-119, L270-277), which is why the key-room red read `the floor pyramid rises past its
+  top step` (CI run 47077221448, job `game-test-no-curios`) while the builder stayed
+  verbatim-faithful. So: assert the family at a queue-reachable site (crust family =
+  `blockCosmeticSolid[CRUSTED_STONE] | blockEldritch[CRUSTED] | blockEldritch[CRAB_SPAWNER]`),
+  sweep the WHOLE plane of code-21 sites and LOG the substitution census so the draw is a measured
+  fact of the leg rather than a bet on one site — the sweep is a census, never a per-site assert:
+  the same plane carries the room's other codes (void code 8, nothingness code 1), and a probe that
+  asserts family per site across it is red by design (measured on this card, at a=2, b=2, y=y+1,
+  with the room correctly built). The census pays for itself: a green leg logged
+  `floor=[169, 114, 3, 4, 48] ceiling=[169, 113, 7, 1, 48]` as
+  {sites, crustedStone, eldritchCrusted, crabSpawner, other}, **read per plane**: the ceiling plane
+  rendered the 1-in-25 eldritch twin at 7 of its 169 sites and the floor plane at 3 of its 169 —
+  10 of the 338 sites across both planes — and the crab spawner drained at 5 sites **summed over
+  both planes** (4 floor + 1 ceiling); 48 sites per plane are not crust at all, in the span the
+  reference puts code 21 across. Ranges over the 32 retained maze legs, per plane:
+  eldritchCrusted 0–10, crabSpawner 0–8. Scope the census numbers per plane when you quote them —
+  a per-plane count next to a two-plane sum reads as one denominator and is not. Plant the substitution **in-probe** with a
+  self-check that the fixture landed (the `breakForeignBlockInPad` precedent) so the tolerant arm
+  is exercised on every leg and reddens the day someone narrows it, and keep the strict identity
+  where the assert is a count signature. Pair each premise with its census: queues empty at probe
+  entry (`decoCommon`/`crabSpawner`/`decoUrn`/`DECORATED_BLOCKS` are process-global statics and the
+  flush is per `generateEldritch`, so a non-empty queue means a sibling's queued positions drain
+  under this cell's geometry), and the cell entity-ticking BEFORE any entity census.
+  Recorded on the way to this row, so nobody re-buys it: the lane's earlier **grid-slot** reading.
+  One leg per shift slot on a 569-probe grid is ONE sample per slot; on this card the draw-shift
+  tooth was re-added on top of main (`96fc7a7c`) and K=0, 25, 50 and 100 each went GREEN at the
+  586-probe census (1 leg per slot, curios arm, load1 1.7-4.4 — `keep/t_48a4ccf8/pfx_summary.txt`).
+  **Not falsified — not reproduced at this census**: 1 leg/slot at census 586 does not overturn a
+  red measured once at census 569, and probe censuses move the packing grid. What the located
+  mechanism explains is the whole shape: the thing that moves with the probe census and with load
+  is the level-random **phase**, not the slot, so the level-random reading supersedes the slot
+  reading and the slot hunt stays unpurchased. Widening scan windows and adding sleeps stay
+  falsified (above).
 <a id="gate-floor-is-a-ledger-of-names"></a>
 - **A red game-test leg is a NAME, not a rate: the gate floor is a ledger of named lanes, and a
   "green ≥ k in a row" clause is arithmetic over that ledger, not over the delta.** Every red leg
