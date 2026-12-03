@@ -99,6 +99,76 @@ without the evidence for its stages.
   widens the packing footprint), and a probe whose assertions depend on a world
   scan measures DELTAS over an ambient baseline scan, never absolute totals.
   Prefer both over reordering tests: the layout is not stable across runs.
+<a id="gate-floor-is-a-ledger-of-names"></a>
+- **A red game-test leg is a NAME, not a rate: the gate floor is a ledger of named lanes, and a
+  "green ≥ k in a row" clause is arithmetic over that ledger, not over the delta.** Every red leg
+  prints the probe (`LogTestReporter]: <probe> failed at …`, and the `GameTestServer]: - <probe>`
+  list plus `N required tests failed`), so the census that measures the floor is per **name**. A
+  leg-level rate is a property of the batch (its grid draw and its load), not of any probe, and
+  denominators taken on different grids are **not poolable**. Measured inside one week for this one
+  class: **3/15 = 18 %** (no-Curios, 283 tests, base `1430745`), **5/22 = 23 %** (full suite,
+  `554ac56`), **2/36 = 5.6 %** (single lane, the SAME commit `554ac56`). The probe census moved
+  283 → 351 → 568 in that window, so each denominator is a different grid and averaging the three is
+  an arithmetic error that has been quoted on cards as a single number.
+  The arithmetic a land runner needs: legs redraw the grid origin (`GameTestServer#startTests` draws
+  it from `Level#getRandom`), so the lanes are near-independent per leg and
+  `P(k greens) ≈ ∏_names (1 − p_name)^k`. One open lane at `p = 0.20` closes a `≥10 greens in a row`
+  clause at `0.8^10 = 10.7 %` — ~90 legs of expected waiting; two open lanes at 0.20 and 0.25 close
+  it at `0.6^10 = 0.06 %`. So a 10-in-a-row clause **measures the floor, not the delta**, and burns
+  hours doing it. The two honest moves: fix the named lane, or allowlist the name with its
+  denominator and a triage card, and gate the delta on the remaining ledger.
+  Ledger measured on `main 8880bbb7` (568 required tests, 20 legs, arms interleaved, `--no-daemon
+  --rerun-tasks`, `cachehits=0`, one `> Task :runGameTestServer` per leg, legs 76–133 s, load(1m)
+  2.0–7.7; per-leg logs `~/.hermes/cache/scratch/keep/t_44055375/floor_main_leg_*`):
+      `theguardianarmedonechunkoffthepadcornerstillticks`  4 reds / 20 legs — the mob-tick
+          registration lane, fix in flight on `t_0043f89d` (CI green at its tip)
+      every other probe in the suite                       0 reds / 20 legs (16 green legs × 568
+          tests, no second name in any of them)
+  So the class rate this rule opened with (18 %, 3/15 on a 283-probe grid) re-measures at **4/20 = 20 %
+  (95 % Wald 2–38 %) on the 568-probe grid, and it is now ONE name.** The four reds landed on the
+  with-Curios arm only (no-Curios 10/10 green, with-Curios 6/10; Fisher two-sided on 4/10 vs 0/10
+  p = 0.087, suggestive not significant) — keep that as this grid's sample, separate from the
+  arm-independent samples on `t_b3c4f0b1`, and let the lane card settle the arm question.
+  A second name is CI/edit-side, not local: `mazecellbuildskeyroom` and `mazecellbuildsnestroom` (the
+  GenMaze landing that is `8880bbb7`) went red in 3/3 legs at a probe-edited tip on this base (2
+  no-Curios + 1 with-Curios, kept in `keep/t_44055375/{t2_off,sm_nc,sm_cu}_leg_1.gradle.log`) and in
+  the CI `game-test-no-curios` job at that same tip (run `47077221448`), while sitting at **0/17** on
+  the plain-base legs above. A probe edit changes the suite's tick weight and the load profile, so it
+  moves that lane's odds without touching its code — attribute it by name, never to the delta.
+  The shapes that fill the ledger, each with the rule that owns it: a neighbour's `setBlock` in your
+  cell and a scan wider than your cell (`docs/testing.md#attribute-not-filter`,
+  `docs/testing.md#scan-claim-covers-box-cells`); a mob parked off the vouched box
+  (`docs/testing.md#vouched-cell`, `docs/testing.md#mob-tick-claim-covers-mob-chunk`) — the batch's
+  forced-chunk band is a producer in **both** directions, measured as a claim-OFF mutation leg that
+  read GREEN 3/4 because the plant landed INSIDE the 8-chunk band, and as a mob parked at a fixed pad
+  offset that lost its ticking when sibling geometry grew the band (`entTick=false`; longest ticking
+  run 9; 16 ticks then 0 across 300); a **pass-count threshold on an N-of-M uniform draw**, which is
+  a cliff that MOVES when the census grows (`pechTypeTracksTheMainhandItemIdThroughTheSpawnPass`
+  required ≥1 bow in 12 passes, bow = 5 of 20 `nextInt(20)` rolls, `PechAiLogic.equipmentFor` cases
+  2/4/10/11/13 → `0.75^12 = 3.2 %` per leg, and 10 probes joining the batch, 384 → 394, moved the
+  draw order; 60 passes puts the cliff at 3e-8) — recompute every such threshold when the probe
+  census moves and write the arithmetic into the assert message; **draw-stream shape** (the swarm
+  probes asserted `consumed == 2 + 6·Σ(landing attempt+1)`; measured, every spider lands on its FIRST
+  attempt, 6 draws each, so a spider's second attempt spends the NEXT spider's window — `consumed
+  302 vs sum 596` with every spider standing in a legal cell); **age/tick coupling** (the crab's
+  `falldistanceisclearedinthefirsttwentyticks` went red 1/4 no-Curios legs at health 19.0: the
+  `FALL_IMMUNE_AGE_TICKS == 20` window had aged out before the probe drove `crab.tick()`, and it is
+  the suite's weight, not the probe, that sets the age at the drive tick); and the **registration
+  race** of the mob-tick lane (the tracker decides tick-list membership AT THE ADD from the section's
+  visibility, whose default is `HIDDEN`: 80/80 measured adds landed invisible, the one-shot fanout
+  lands t≈35, and 0/91 rescue attempts recovered a stranded mob — the record is
+  `~/.hermes/cache/scratch/keep/t_b3c4f0b1/EVIDENCE.txt`).
+  Remedies this class has already falsified, so nobody re-buys them: widening a scan window (an
+  identity filter is blind to exactly the defect it guards — `docs/testing.md#attribute-not-filter`),
+  adding sleeps, re-arming or re-spawning a stranded mob (0/9 on the chunk, 0/52 on a fresh-section
+  move, 0/48 on a force-toggle), and, for a mob-tick premise, gating on `level.getEntity(id) != null`
+  — green legs print `inLevelList=false` while the mob's `tickCount` advances, and an assert on that
+  read reddened **both** CI game jobs (run `47048673974`, jobs `build` + `game-test-no-curios`). This
+  card's own shapes, measured the same way and NOT shipped: "add the mob on the chunk that ARRIVED"
+  **1/10** no-Curios + **0/10** with-Curios green; "add a FRESH mob per attempt" **0/20** adds with
+  `tickCount` advancing; "hand-drive the mob's `tick()` path" **0/200** drives in CI (run
+  `47077221448`, both game jobs) because `tickCount` is incremented by `ServerLevel#tickNonPassenger`,
+  not by `Entity#tick` (the shape the `mob-seed-stream-rate-arm` bullet already names).
 <a id="attribute-not-filter"></a>
 - **A probe whose verdict is about item entities must attribute them, not just
   filter them.** A scan over a box wider than the probe's cell reads the
