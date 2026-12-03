@@ -569,6 +569,34 @@ without the evidence for its stages.
   (`saveOptional`) while keeping the original's bytes (the empty compound, or no key at all) and to
   normalise the read back onto the sentinel; the mutation tooth is restoring the product hunk,
   which reddens the second-cycle probes by name.
+<a id="mob-add-needs-the-arrived-chunk"></a>
+- **An entity added to a chunk that is not entity-ticking YET is never handed to the tick loop
+  LATER: add the mob on the ARRIVED chunk.** The mob-tick claim (docs/testing.md#mob-tick-claim-covers-mob-chunk)
+  fixes the TICKET, and the ticket is not the door. `PersistentEntitySectionManager#addEntityWithoutEvent`
+  (`:83-104`) calls `startTicking` ONLY when the section's `Visibility` reads `isTicking()` **at the
+  add**, and `ServerLevel#tickEntities` (`:402-429`) is an `entityTickList.forEach` — an entity added
+  while its chunk's entity visibility is `NOT_LOADED`/`ENTITY_LOADING` sits in no tick list, and the
+  chunk's later transition to `TICKING` starts the entities of the chunk map's own `ChunkEntities`
+  set, not that one. The fingerprint is the healthy one, which is why a ticket census alone never
+  names it: `entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full armed=true`, mob
+  `alive=true removed=false`, `level.getEntity(id) == null`, and **0 entity ticks over the probe's
+  whole life**. Measured on main `0c7ed62c` (559 probes): **3 reds in 10 `-Ptc.noCurios`-off
+  (with-Curios) legs** (`base10_cu` legs 2, 7, 8 — all one name,
+  `theGuardianArmedOneChunkOffThePadCornerStillTicks`, the lane's own plant probe), **0 in 10** on
+  `-Ptc.noCurios`, and **45/45 green** across CI's three jobs on 15 main pushes — the window is the
+  batch's shared chunk-load queue, so a leg taken while siblings run gradle (load 3.08-11.9, 0-9
+  java procs) pays a rate CI never sees. That is the published denominator for this card's class:
+  the old ~18 % figure was measured on a loaded box at 283 probes; at 559 probes on the same box the
+  floor sits in ONE name on ONE arm, and CI is not a sample of it. The shape that closes it, shipped
+  in `EldritchMobGameTest.theGuardianArmedOneChunkOffThePadCornerStillTicks`: claim the chunk,
+  **sample until the chunk arrives** (`entTick && forcedHere && loaded && chunkStatus ==
+  "minecraft:full"`, with a load deadline so the wait ends in a named census), **then** create and
+  add the mob, and **assert the add landed** (`level.getEntity(mob.getId()) != null`, alive,
+  unremoved) before reading one per-tick counter — the probe's own tooth gets sharper, not weaker:
+  `-Ptc.mobChunkClaimOff` leaves the chunk unticketed, it never arrives, and the load arm reddens
+  naming the census without ever spawning a mob the tick loop would ignore. `addFreshEntity`'s
+  boolean is a verdict the suite has been discarding: the probes that gate on mob ticks have to read
+  it, because `false` is exactly this state, reported for free.
 
 ## Standing acceptance gates
 **`PlayableAcceptanceGameTest` is the PLAYABLE gate** (TC-M9-01-s, `t_8ea70fda`). The 2026-10-30 intake asked

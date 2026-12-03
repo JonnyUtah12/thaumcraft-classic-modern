@@ -105,6 +105,15 @@ public final class EldritchMobGameTest {
      */
     private static final int CLAIM_DEADLINE_TICKS = 600;
 
+    /**
+     * t_44055375 — how long the claim's LOAD may take before the plant probe calls the claim
+     * broken. It is a LOAD deadline measured from the claim, not a ticking window:
+     * {@code setChunkForced} writes the ticket census immediately and the FULL load queues behind
+     * the batch's 559 pads, measured at ~77 ticks for a chunk 4 out and over 285 ticks at load 6.5.
+     * The harness timeout sits behind this at {@code timeoutTicks = 1800}.
+     */
+    private static final int CLAIM_LOAD_DEADLINE_TICKS = 700;
+
     /** The batch's forced set spans eight chunks of x (measured 462695..462702 on
      * fixcur3_leg_2); the plant arms the mob this many chunks in -x so that no sibling
      * pad's corner force covers the plant's chunk in any slot. */
@@ -719,27 +728,132 @@ public final class EldritchMobGameTest {
      * {@value #CLAIM_DEADLINE_TICKS} ticks (the harness timeout sits behind it at 900) it fails
      * EXPLICITLY with the census, never a quiet
      * harness timeout — with the claim dropped the run is 0, so that is the tooth's red, named.</p>
+     *
+     * <p><b>t_44055375 — the mob is added on the ARRIVED chunk, because the ADD is the race.</b>
+     * Claiming at setup and spawning at setup leaves the add inside the load window the claim
+     * opens, and the entity tracker's door closes there:
+     * {@code PersistentEntitySectionManager#addEntityWithoutEvent} ({@code :83-104}) calls
+     * {@code startTicking} ONLY when the section's {@code Visibility} reads {@code isTicking()}
+     * at the ADD, and {@code ServerLevel#tickEntities} ({@code :402-429}) walks
+     * {@code entityTickList.forEach} — a mob added while its chunk's entity visibility is
+     * {@code NOT_LOADED}/{@code ENTITY_LOADING} is in no tick list, and the chunk's later
+     * transition to TICKING starts the entities of the chunk map's own {@code ChunkEntities} set,
+     * not this one. Measured on main {@code 0c7ed62c}: <b>3 reds in 10 with-Curios legs</b>
+     * ({@code base10_cu} legs 2, 7, 8), each the byte-same census — {@code entTick=true
+     * forcedHere=true loaded=true chunkStatus=minecraft:full armed=true, inLevelList=false, 0
+     * entity ticks over 600 level ticks, mob alive=true removed=false} — and <b>0 in 10</b> on the
+     * {@code -Ptc.noCurios} arm, while CI's three jobs over 15 main pushes read 45/45 green: the
+     * window is the batch's shared load queue, and sibling gradle load is what widens it
+     * (docs/testing.md#mob-add-needs-the-arrived-chunk).</p>
+     *
+     * <p>The armed arm therefore samples for the claim's LOAD first
+     * ({@link #awaitMobChunkArrival}, {@link #CLAIM_LOAD_DEADLINE_TICKS}), adds the mob only when
+     * the chunk reads {@code entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full}
+     * ({@link #addGuardianOnArrivedChunk}), and asserts the add landed
+     * ({@code level.getEntity(mob.getId()) != null}) so a tracker change reports the premise by
+     * name instead of arriving as a rate. The tooth survives and sharpens: with
+     * {@code -Ptc.mobChunkClaimOff} the chunk carries no ticket, never loads, and the load arm
+     * reddens naming the census at {@value #CLAIM_LOAD_DEADLINE_TICKS} ticks — no mob is ever
+     * created to be ignored by the tick loop.</p>
      */
-    @GameTest(template = "empty", setupTicks = 2L, timeoutTicks = 900)
+    @GameTest(template = "empty", setupTicks = 2L, timeoutTicks = 1800)
     public static void theGuardianArmedOneChunkOffThePadCornerStillTicks(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        // The claim goes in BEFORE the mob exists: a force is a LOAD request, and the load has to
-        // queue for the probe's whole life (measured fix5_leg_3: 285 ticks, ticket reads true, the
-        // chunk never reached FULL, and the mob — alive, unremoved, in the level's entity list —
-        // ran 0 ticks because the tick loop visits entities of LOADED chunks only). A claim taken
-        // after the spawn starts that clock late. Idempotent with the fixture's own claim.
-        MobChunkClaim.claim(level, new ChunkPos(pad(helper).offset(-512, 0, 0)));
-        final EntityEldritchGuardian mob = guardian(helper, -512, 0);
-        final ChunkPos spawnChunk = new ChunkPos(mob.blockPosition());
+        final ChunkPos plantChunk = new ChunkPos(pad(helper).offset(-512, 0, 0));
         final ChunkPos cornerChunk = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
-        helper.assertTrue(spawnChunk.x <= cornerChunk.x - CLAIM_BAND_CHUNKS,
+        helper.assertTrue(plantChunk.x <= cornerChunk.x - CLAIM_BAND_CHUNKS,
                 "[t_f9fe6e81] the plant has to arm the mob OUTSIDE the batch's forced set, or a sibling pad's"
                         + " corner force covers the plant's chunk and the probe measures nothing (measured:"
                         + " the in-band (+64,+64) plant read claim-OFF GREEN 3 of 4 legs): mob chunk ("
-                        + spawnChunk.x + ", " + spawnChunk.z + "), pad corner chunk (" + cornerChunk.x + ", "
+                        + plantChunk.x + ", " + plantChunk.z + "), pad corner chunk (" + cornerChunk.x + ", "
                         + cornerChunk.z + "), premise mob chunk x <= corner x - " + CLAIM_BAND_CHUNKS
                         + ", measured band = 8 chunks of x (pad-corner chunks 462695..462702 on"
                         + " fixcur3_leg_2) (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
+        // The claim goes in BEFORE the mob exists, and the mob now waits for the load the claim
+        // requests: a force is a LOAD request whose ticket census lands at once while the FULL
+        // load queues, and an entity added inside that window is never handed to the tick loop.
+        MobChunkClaim.claim(level, plantChunk);
+        // [elapsed at last sample, samples taken]
+        awaitMobChunkArrival(helper, level, plantChunk, cornerChunk,
+                level.getGameTime(), new int[] {0, 0});
+    }
+
+    /**
+     * t_44055375 — one sample of the load arm: the claim's chunk has to be ticketed AND loaded
+     * AND {@code FULL} before the mob is added. Fresh capturing lambda per re-arm, for the
+     * {@code Object2LongMap<Runnable>} keying documented on {@link #takeMobTickSample}.
+     */
+    private static void awaitMobChunkArrival(final GameTestHelper helper, final ServerLevel level,
+            final ChunkPos plantChunk, final ChunkPos cornerChunk, final long startGame,
+            final int[] state) {
+        final int elapsed = (int) (level.getGameTime() - startGame);
+        state[0] = elapsed;
+        state[1]++;
+        final boolean entTick = MobChunkClaim.entTicking(level, plantChunk);
+        final boolean forcedHere = MobChunkClaim.forcedHere(level, plantChunk);
+        final boolean loaded = MobChunkClaim.loaded(level, plantChunk);
+        final String status = MobChunkClaim.status(level, plantChunk);
+        LOGGER.info("[t_44055375] plant load sample {} at {} level ticks: chunk ({}, {})"
+                        + " entTick={} forcedHere={} loaded={} chunkStatus={} armed={} (pad corner"
+                        + " chunk ({}, {})) (docs/testing.md#mob-add-needs-the-arrived-chunk)",
+                state[1], elapsed, plantChunk.x, plantChunk.z, entTick, forcedHere, loaded, status,
+                MobChunkClaim.armed(), cornerChunk.x, cornerChunk.z);
+        if (entTick && forcedHere && loaded && "minecraft:full".equals(status)) {
+            addGuardianOnArrivedChunk(helper, level, plantChunk, cornerChunk, startGame);
+            return;
+        }
+        if (elapsed >= CLAIM_LOAD_DEADLINE_TICKS) {
+            helper.assertTrue(false,
+                    "[t_44055375] the claim's LOAD has to ARRIVE before the mob is added: after "
+                            + elapsed + " level ticks and " + state[1] + " samples the plant chunk ("
+                            + plantChunk.x + ", " + plantChunk.z + ") reads entTick=" + entTick
+                            + " forcedHere=" + forcedHere + " loaded=" + loaded + " chunkStatus="
+                            + status + " armed=" + MobChunkClaim.armed() + " (pad corner chunk ("
+                            + cornerChunk.x + ", " + cornerChunk.z + ")). A force writes the ticket"
+                            + " census at once and queues the FULL load behind the batch's pads, and"
+                            + " the level's tick loop hands the tick list only to entities whose"
+                            + " chunk was entity-ticking AT THE ADD"
+                            + " (PersistentEntitySectionManager:83-104, ServerLevel:402-429) — so"
+                            + " this arm ends here, mobless, rather than spawning a mob the tick"
+                            + " loop will never visit. With -Dtc.noMobChunkClaim the chunk carries"
+                            + " no ticket and never loads, which is this arm's named red"
+                            + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
+            return;
+        }
+        helper.runAfterDelay(CLAIM_SAMPLE_STEP_TICKS,
+                () -> awaitMobChunkArrival(helper, level, plantChunk, cornerChunk, startGame, state));
+    }
+
+    /**
+     * t_44055375 — the mob is created and added ONLY on the arrived chunk, and the add is
+     * asserted: {@code level.getEntity(id) == null} with the mob alive and unremoved is the
+     * limbo state the 3 reds of {@code base10_cu} measured, and it has to report itself.
+     */
+    private static void addGuardianOnArrivedChunk(final GameTestHelper helper,
+            final ServerLevel level, final ChunkPos plantChunk, final ChunkPos cornerChunk,
+            final long startGame) {
+        final int loadTicks = (int) (level.getGameTime() - startGame);
+        final EntityEldritchGuardian mob = guardian(helper, -512, 0);
+        final ChunkPos spawnChunk = new ChunkPos(mob.blockPosition());
+        helper.assertTrue(spawnChunk.equals(plantChunk),
+                "[t_44055375] the mob has to stand in the chunk this probe claimed and waited on:"
+                        + " mob chunk (" + spawnChunk.x + ", " + spawnChunk.z + "), claimed chunk ("
+                        + plantChunk.x + ", " + plantChunk.z + ") — a mob shoved into a neighbour"
+                        + " inherits no ticket the sampler re-takes"
+                        + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
+        helper.assertTrue(level.getEntity(mob.getId()) != null,
+                "[t_44055375] the add has to hand the mob to the level's entity lists: the chunk read"
+                        + " entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full"
+                        + " " + loadTicks + " ticks after the claim, and the mob is alive="
+                        + mob.isAlive() + " removed=" + mob.isRemoved() + " at "
+                        + mob.blockPosition().toShortString() + " chunk (" + spawnChunk.x + ", "
+                        + spawnChunk.z + ") — an add whose chunk was not entity-ticking AT THE ADD"
+                        + " leaves the entity in no tick list, which is the rate this arm exists to"
+                        + " remove (docs/testing.md#mob-add-needs-the-arrived-chunk)");
+        LOGGER.info("[t_44055375] plant mob added on the arrived chunk ({}, {}) at {} level ticks"
+                        + " (load took {} ticks, pad corner chunk ({}, {})) — the ticking run starts"
+                        + " now (docs/testing.md#mob-add-needs-the-arrived-chunk)",
+                spawnChunk.x, spawnChunk.z, loadTicks, loadTicks, cornerChunk.x, cornerChunk.z);
         // [elapsed at last sample, mob.tickCount at last sample, current ticking run, samples taken]
         takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk,
                 level.getGameTime(), mob.tickCount, new int[] {0, mob.tickCount, 0, 0});
