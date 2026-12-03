@@ -777,6 +777,16 @@ public final class EldritchMobGameTest {
      * NAMING the registration channel with the ticket census beside it, which is also what
      * {@code -Dtc.noMobChunkClaim} produces (that chunk carries no ticket at all, so the fanout never
      * runs and the mob is never listed).</p>
+     *
+     * <p><b>Measured boundary (t_0043f89d, 10 legs at {@code 9486c80b}): this gate is a diagnostic, not a
+     * cure — 2 reds / 10 legs, the same 20 % as the shipped setup-tick shape.</b> Both red legs are
+     * PERMANENT strands: {@code registered=false registeredAtTick=-} on all 121 samples with
+     * {@code entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full}, so there is no
+     * registration tick to start the run from; they now fail naming the channel instead of a 0-of-40 tick
+     * budget. The 8 green legs registered at t=30, 30, 35, 45, 45, 55, 65, 80. The walkback probe's mob,
+     * armed on the chunk the HARNESS forced, read {@code registeredAtTick=0} and passed 11/11 legs (0/11
+     * strands) — the cure is the ARM (a chunk the harness forced long before the probe body, and/or out of
+     * the bottom section), filed as its own card.</p>
      */
     @GameTest(template = "empty", setupTicks = 2L, timeoutTicks = 900)
     public static void theGuardianArmedOneChunkOffThePadCornerStillTicks(final GameTestHelper helper) {

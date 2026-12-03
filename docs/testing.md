@@ -895,6 +895,23 @@ restores both and `diff -q` reports byte-identical.
   **Census for this card's shape:** teeth — mutation arm RED naming the registration channel, gate-revert
   (setup-tick shape) RED at the lane rate, fix legs reading `registered=true registeredAtTick=` in the 20-60
   band; see `EldritchMobGameTest#takeMobTickSample` / `#awaitMobRegistration` for the per-leg table.
+  **Measured boundary on this card (10 legs at the pushed sha `9486c80b`, 5 interleaved arm pairs,
+  `--no-daemon --rerun-tasks`, `cachehits=0`, one `> Task :runGameTestServer` per leg): the gate is a
+  DIAGNOSTIC, not a cure — 2 reds / 10 legs (arms 1/5 curios + 1/5 noCurios), the SAME 20 % as the shipped
+  setup-tick shape measured on the same box in the same window (gate-revert control, the two probe files
+  byte-identical to `origin/main`: **2 reds / 8 legs = 25 %**, arms 1/4 + 1/4, both reds naming ONLY this
+  probe with the 0-of-40 tick budget and no channel text), and the parent's 2/10 on `0c7ed62c`. The lane's
+  red is a PERMANENT strand and a strand has no registration tick to measure from: both gate reds read
+  `registered=false registeredAtTick=-` on all 121 samples with `entTick=true forcedHere=true loaded=true
+  chunkStatus=minecraft:full`, and they now fail naming the channel instead of a tick budget. The 8 green
+  legs read `registered=true registeredAtTick=` 30, 30, 35, 45, 45, 55, 65, 80 (6 of 8 inside 20-60; the two
+  above it are the parent's t≈55 shape), and the walkback probe's gate read `registeredAtTick=0` and passed
+  **11/11 legs — 0/11 strands**: the pad-corner mob, armed on the chunk the HARNESS forced, registers AT the
+  add, against 25 % per mob per leg on a chunk the probe force-loads at its own setup tick. So the cure is
+  the ARM, not the clock: arm mob probes on a chunk the harness forced long before the probe body (and/or out
+  of the bottom section), which is the filed follow-up card. There is no fixture-side always-ticking lever to
+  take instead: 21.1.259 `Entity#isAlwaysTicking()` is a plain `return false` override point with no setter
+  (the 1.16-era `Entity#startRunning()` is gone), so an always-ticking arm needs the PRODUCT class.
   Disclosed and out of scope here: the harness-shape lever (arm mob probes on a chunk the harness forced long
   before the probe body, and/or out of the bottom section — `EldritchMobGameTest#spawn` arms every family mob at
   `pad(1, 3, 1)` = y -57 = **section -4, the bottom section**, `sectionBottomY=-64`/`minBuild=-64`, on the
