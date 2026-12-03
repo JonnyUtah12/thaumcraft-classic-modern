@@ -828,9 +828,19 @@ public final class OuterLandsGameTest {
         // GenKeyRoom's escort runs through the EldritchMobHost seam (the
         // guardians are TC-M6-06). The probe claims the seam for the duration
         // and records only spots inside its own cell window, so a sibling probe
-        // summoning a guardian at its own structure cannot land in this count;
-        // the seam goes back to the unregistered no-op afterwards.
+        // summoning a guardian at its own structure cannot land in this count.
+        // The seam goes back to whatever the mob card claimed — NOT to a
+        // synthetic no-op: at this lane's base nothing owned the id, so the
+        // first shape ended with register(-> false, () -> false), and on today's
+        // main CatalogEldritchGuardian.init (:146) owns it with
+        // available = () -> ELDRITCH_GUARDIAN.isBound(). Leaving the fake behind
+        // clobbered the real claim for the rest of the batch and reddened
+        // WarpEventsGameTest#theMistBandFiresTheFxAndTheGuardianSeamAsDocumentedNoOps
+        // (it asserts the guardian seam is available) on 4/4 legs in both arms,
+        // while the same leg on the landing base ran 5/5 green. claim/release is
+        // the probe-hygiene seam for exactly this.
         final List<BlockPos> guardians = new ArrayList<>();
+        final EldritchMobHost.Claim guardianClaim = EldritchMobHost.claim(EldritchMobHost.GUARDIAN);
         EldritchMobHost.register(EldritchMobHost.GUARDIAN, (level, pos) -> {
             if (pos.getX() >= x && pos.getX() < x + 16 && pos.getZ() >= z && pos.getZ() < z + 16) {
                 guardians.add(pos.immutable());
@@ -841,7 +851,7 @@ public final class OuterLandsGameTest {
         try {
             built = MazeHandler.generateEldritch(outer, new Random(11), cx, cz);
         } finally {
-            EldritchMobHost.register(EldritchMobHost.GUARDIAN, (level, pos) -> false, () -> false);
+            EldritchMobHost.release(guardianClaim);
         }
         helper.assertTrue(built, "a feature-6 cell did not build");
         helper.assertTrue(MazeHandler.data(outer).isBuilt(cx, cz), "the built gate did not mark the key-room cell");
@@ -1146,12 +1156,41 @@ public final class OuterLandsGameTest {
                         "feature 12 (the crusted passage) left no crusted stone");
             }
             if (feature == 13) {
-                // Ref L251-255: feature 13 writes the taint biome into the
-                // column through the shipped BiomeAura seam. No taint biome is
-                // registered on this card, so the write is a no-op (the seam's
-                // own contract) and the passage is the assertion.
-                helper.assertTrue(com.jonnyutah12.thaumcraftclassic.worldgen.BiomeAura.firstTaintBiome() == null,
-                        "feature 13's taint-biome leg needs its assertion re-measured: a taint biome is now registered");
+                // Ref L244-255: feature 13 stamps the taint biome over the
+                // column through the shipped BiomeAura seam
+                // (GenPassage.java:473 → setBiomeAt, ref L253 Utils.setBiomeAt).
+                // This lane pinned the shipped ABSENCE (`firstTaintBiome() ==
+                // null`, a no-op write) because no taint biome existed at its
+                // base; the taint slice is on main now (CatalogTaint.java:142 →
+                // BiomeAura.registerTaintBiome(TaintBiomes.TAINT_BIOME) =
+                // thaumcraft:biome.biomegentaint), so the pin reddened on the
+                // landing (4/4 legs, both arms) exactly the way a negative pin
+                // does when the content lands. The arm follows the shipped tree:
+                // the seam resolves the taint id AND the leg's write reads back
+                // out of the cell's biome palette.
+                final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> taint =
+                        com.jonnyutah12.thaumcraftclassic.worldgen.BiomeAura.firstTaintBiome();
+                helper.assertTrue(com.jonnyutah12.thaumcraftclassic.taint.TaintBiomes.TAINT_BIOME.equals(taint),
+                        "feature 13's BiomeAura seam resolves " + taint + ", expected "
+                                + com.jonnyutah12.thaumcraftclassic.taint.TaintBiomes.TAINT_BIOME.location());
+                int stamped = 0;
+                int read = 0;
+                for (int w = -4; w <= 4; w++) {
+                    for (int bh = -3; bh <= 3; bh++) {
+                        for (int jx = -4; jx <= 4; jx++) {
+                            final BlockPos cell = new BlockPos(x + 8 + w, y + 4 + bh, z + 8 + jx);
+                            read++;
+                            if (taint != null
+                                    && com.jonnyutah12.thaumcraftclassic.worldgen.BiomeAura
+                                            .isTaintBiome(outer.getBiome(cell))) {
+                                stamped++;
+                            }
+                        }
+                    }
+                }
+                helper.assertTrue(stamped >= 1,
+                        "feature 13's setBiomeAt leg stamped the taint biome into 0 of " + read
+                                + " column cells in its cell (ref L253)");
             }
             if (feature == 14) {
                 // Ref L260-276: the spawner box — the mob spawner at the centre
