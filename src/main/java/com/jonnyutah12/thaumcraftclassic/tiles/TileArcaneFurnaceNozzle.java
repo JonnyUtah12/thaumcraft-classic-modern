@@ -2,7 +2,10 @@ package com.jonnyutah12.thaumcraftclassic.tiles;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaTransport;
+import com.jonnyutah12.thaumcraftclassic.blocks.ArcaneFurnaceStructure;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
+import com.jonnyutah12.thaumcraftclassic.blocks.DeviceDynamicState;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,6 +76,18 @@ public class TileArcaneFurnaceNozzle extends BlockEntity
         if (this.level == null) {
             return;
         }
+        // TC-M4-06-m (t_fa981d1a): the original hands this tile to the shell
+        // metas 2, 4, 5, 6 and 8 as well (createTileEntity :355-362), so a
+        // formed 3×3×3 runs five nozzle tiles beside the registered nozzle and
+        // feeds the plate through its faces — the multi-side feed of the
+        // original, which this slice ships (the recorded TC-M4-06-s delta BD-58
+        // carried is closed here). The <em>rate</em> stays the per-furnace rate
+        // TC-M4-06-s pinned, and that is not a compromise: the draw gate is the
+        // furnace's own {@code speedyTime} (under 60, ArcaneFurnaceLogic) and
+        // every draw tops it up to 600, so all six feed points share one window
+        // and the machine draws one unit per window, not six. Proven by
+        // ArcaneFurnaceBehaviourGameTest.thebuiltmachinefeedsoneunitperwindowthroughtheplateface
+        // and theshellnozzletilefeedsitsfurnaceattheperfurnacerate.
         if (this.facing == null && this.furnace == null) {
             this.facing = null;
             for (final Direction dir : Direction.values()) {
@@ -89,6 +104,61 @@ public class TileArcaneFurnaceNozzle extends BlockEntity
         if (this.furnace != null && ArcaneFurnaceLogic.nozzleCanDraw(this.furnace.speedyTime) && drawEssentia()) {
             this.furnace.speedyTime = ArcaneFurnaceLogic.speedyAfterDraw(this.furnace.speedyTime);
         }
+        publishAppearance();
+    }
+
+    /**
+     * BD-58 slice 1 (t_fd5265f3): publish this nozzle's face-machine inputs
+     * (D-023) — the run level, and the side its art lands on. Same shape as
+     * {@link TileArcaneFurnace#publishAppearance()}.
+     *
+     * <p>On a shell meta (TC-M4-06-m, t_5eb27d02) the cell is not the nozzle:
+     * its art is the grid's, the {@code add} gate asks for a metadata-10
+     * neighbour, and its grid position comes from the plate anchor, so
+     * {@link ArcaneFurnaceStructure#publish} answers all three.</p>
+     */
+    public void publishAppearance() {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        final BlockState state = this.level.getBlockState(worldPosition);
+        if (BlockArcaneFurnace.isShell(state)) {
+            ArcaneFurnaceStructure.publish(this.level, worldPosition);
+            return;
+        }
+        DeviceDynamicState.sync(this, BlockArcaneFurnace.STACK,
+                BlockArcaneFurnace.stackFor(
+                        BlockArcaneFurnace.calculateLevel(this.level, worldPosition, state)));
+        DeviceDynamicState.sync(this, BlockArcaneFurnace.ATTACHED, artSide());
+    }
+
+    /**
+     * The side of the base plate the ISMR draws its three art quads on: a 4-way
+     * branch — plate to the west, else east, else north, <em>else the
+     * unconditional +Z (south)</em> ({@code BlockArcaneFurnaceRenderer.java:26-56},
+     * which never tests the fourth branch). A plate above or below matches none
+     * of the three checks, so it publishes {@link BlockArcaneFurnace#ATTACHED_NONE},
+     * and the shipped blockstate gives that value the same +Z (south) model as
+     * {@code attached=south}: the original draws the identical art in both
+     * cases.
+     */
+    private int artSide() {
+        for (final Direction side : ART_BRANCH_ORDER) {
+            if (isBaseAt(worldPosition.relative(side))) {
+                return side.ordinal();
+            }
+        }
+        return BlockArcaneFurnace.ATTACHED_NONE;
+    }
+
+    /** The ISMR's branch order: west, east, north, then the +Z fallback. */
+    private static final Direction[] ART_BRANCH_ORDER = {
+            Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH};
+
+    private boolean isBaseAt(final BlockPos pos) {
+        final BlockState state = this.level.getBlockState(pos);
+        return state.is(CatalogEssentiaStorage.BLOCK_ARCANE_FURNACE.get())
+                && state.getValue(BlockArcaneFurnace.VARIANT) == BlockArcaneFurnace.VARIANT_BASE;
     }
 
     /** Original {@code drawEssentia}: one FIRE unit from the connectable in front. */
