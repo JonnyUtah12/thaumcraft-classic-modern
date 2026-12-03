@@ -132,7 +132,11 @@ without the evidence for its stages.
   fact of the leg rather than a bet on one site — the sweep is a census, never a per-site assert:
   the same plane carries the room's other codes (void code 8, nothingness code 1), and a probe that
   asserts family per site across it is red by design (measured on this card, at a=2, b=2, y=y+1,
-  with the room correctly built), plant the substitution **in-probe** with a
+  with the room correctly built). The census pays for itself: a green leg logged
+  `floor=[169, 114, 3, 4, 48] ceiling=[169, 113, 7, 1, 48]` as
+  {sites, crustedStone, eldritchCrusted, crabSpawner, other} — 7 of 169 sites rendered the
+  1-in-25 eldritch twin, 5 drained as the crab spawner, and 48 sites per plane are not crust at
+  all, in the span the reference puts code 21 across, plant the substitution **in-probe** with a
   self-check that the fixture landed (the `breakForeignBlockInPad` precedent) so the tolerant arm
   is exercised on every leg and reddens the day someone narrows it, and keep the strict identity
   where the assert is a count signature. Pair each premise with its census: queues empty at probe
