@@ -1,5 +1,6 @@
 package com.jonnyutah12.thaumcraftclassic.registration;
 
+import com.jonnyutah12.thaumcraftclassic.casting.EffectPerformers;
 import com.jonnyutah12.thaumcraftclassic.casting.FocusSpells;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArcaneWorkbench;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArmor;
@@ -88,6 +89,7 @@ public final class ModRegistration {
         CatalogWands.init(modEventBus); // TC-M6-01 wand items + thaumcraft:wand_component registry
         CatalogFoci.init(modEventBus); // TC-M6-02 focus items + the focus pouch; TC-M7-04-m3 adds its menu type
         FocusSpells.registerAll(); // TC-M6-03-s: the ten per-focus spell bodies on the casting seam
+        EffectPerformers.registerAll(); // TC-M6-03-p: the effect performers behind every SpellEffects key
 
         ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
         ModLootNumberProviders.register(modEventBus); // SPINE-1 fortuned_uniform rolls
