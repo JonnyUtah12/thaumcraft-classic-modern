@@ -121,6 +121,13 @@ public final class EldritchMobGameTest {
     /** The claim follows the mob's live chunk, so the plant probe samples this often (ticks). */
     private static final int CLAIM_SAMPLE_STEP_TICKS = 5;
 
+    /**
+     * t_44055375 — the LOAD arm samples coarser than the ticking arm on purpose: the measured load
+     * takes 77-285 ticks, so a 20-tick step keeps the leg's log at ~15-35 census lines instead of
+     * ~140, and 35 samples are enough resolution for a load-time claim.
+     */
+    private static final int CLAIM_LOAD_SAMPLE_STEP_TICKS = 20;
+
     private EldritchMobGameTest() {
     }
 
@@ -820,7 +827,7 @@ public final class EldritchMobGameTest {
                             + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
             return;
         }
-        helper.runAfterDelay(CLAIM_SAMPLE_STEP_TICKS,
+        helper.runAfterDelay(CLAIM_LOAD_SAMPLE_STEP_TICKS,
                 () -> awaitMobChunkArrival(helper, level, plantChunk, cornerChunk, startGame, state));
     }
 
