@@ -681,12 +681,12 @@ Thaumcraft:recipe.67.infusion,thaumcraft:recipe.67.infusion,recipe,"ItemGolemPla
 Thaumcraft:recipe.68.infusion,thaumcraft:recipe.68.infusion,recipe,HoverHarness,not_started,not_tested,,type=infusion research=HOVERHARNESS
 Thaumcraft:recipe.69.infusion,thaumcraft:recipe.69.infusion,recipe,ItemGirdleHover,done,tested,,type=infusion research=HOVERGIRDLE
 Thaumcraft:recipe.70.infusion,thaumcraft:recipe.70.infusion,recipe,"ItemAmuletVis, 1, 1",done,tested,,type=infusion research=VISAMULET
-Thaumcraft:recipe.71.infusion,thaumcraft:recipe.71.infusion,recipe,"ItemAmuletRunic, 1, 0",not_started,not_tested,,type=infusion research=RUNICARMOR
+Thaumcraft:recipe.71.infusion,thaumcraft:recipe.71.infusion,recipe,"ItemAmuletRunic, 1, 0",done,tested,,type=infusion research=RUNICARMOR
 Thaumcraft:recipe.72.infusion,thaumcraft:recipe.72.infusion,recipe,"ItemAmuletRunic, 1, 1",done,tested,,type=infusion research=RUNICEMERGENCY
-Thaumcraft:recipe.73.infusion,thaumcraft:recipe.73.infusion,recipe,"ItemRingRunic, 1, 1",not_started,not_tested,,type=infusion research=RUNICARMOR
+Thaumcraft:recipe.73.infusion,thaumcraft:recipe.73.infusion,recipe,"ItemRingRunic, 1, 1",done,tested,,type=infusion research=RUNICARMOR
 Thaumcraft:recipe.74.infusion,thaumcraft:recipe.74.infusion,recipe,"ItemRingRunic, 1, 2",done,tested,,type=infusion research=RUNICCHARGED
 Thaumcraft:recipe.75.infusion,thaumcraft:recipe.75.infusion,recipe,"ItemRingRunic, 1, 3",done,tested,,type=infusion research=RUNICHEALING
-Thaumcraft:recipe.76.infusion,thaumcraft:recipe.76.infusion,recipe,"ItemGirdleRunic, 1, 0",not_started,not_tested,,type=infusion research=RUNICARMOR
+Thaumcraft:recipe.76.infusion,thaumcraft:recipe.76.infusion,recipe,"ItemGirdleRunic, 1, 0",done,tested,,type=infusion research=RUNICARMOR
 Thaumcraft:recipe.77.infusion,thaumcraft:recipe.77.infusion,recipe,"ItemGirdleRunic, 1, 1",done,tested,,type=infusion research=RUNICKINETIC
 Thaumcraft:recipe.78.infusion,thaumcraft:recipe.78.infusion,recipe,"ItemGirdleRunic, 1, 1",done,tested,,type=infusion research=RUNICKINETIC
 Thaumcraft:recipe.79.infusion,thaumcraft:recipe.79.infusion,recipe,"blockMirror, 1, 0",done,tested,,type=infusion research=MIRROR
@@ -698,11 +698,11 @@ Thaumcraft:recipe.84.infusion,thaumcraft:recipe.84.infusion,recipe,ItemSwordElem
 Thaumcraft:recipe.85.infusion,thaumcraft:recipe.85.infusion,recipe,ItemShovelElemental,not_started,not_tested,,type=infusion research=ELEMENTALSHOVEL
 Thaumcraft:recipe.86.infusion,thaumcraft:recipe.86.infusion,recipe,ItemHoeElemental,not_started,not_tested,,type=infusion research=ELEMENTALHOE
 Thaumcraft:recipe.87.infusion,thaumcraft:recipe.87.infusion,recipe,BootsTraveller,not_started,not_tested,,type=infusion research=BOOTSTRAVELLER
-Thaumcraft:recipe.88.infusion,thaumcraft:recipe.88.infusion,recipe,"ItemGolemCore, 1, 6",not_started,not_tested,,type=infusion research=COREALCHEMY
+Thaumcraft:recipe.88.infusion,thaumcraft:recipe.88.infusion,recipe,"ItemGolemCore, 1, 6",done,tested,,type=infusion research=COREALCHEMY
 Thaumcraft:recipe.89.infusion,thaumcraft:recipe.89.infusion,recipe,"ItemGolemCore, 1, 10",not_started,not_tested,,type=infusion research=CORESORTING
 Thaumcraft:recipe.90.infusion,thaumcraft:recipe.90.infusion,recipe,"ItemGolemCore, 1, 7",not_started,not_tested,,type=infusion research=CORELUMBER
-Thaumcraft:recipe.91.infusion,thaumcraft:recipe.91.infusion,recipe,"ItemGolemCore, 1, 11",not_started,not_tested,,type=infusion research=COREFISHING
-Thaumcraft:recipe.92.infusion,thaumcraft:recipe.92.infusion,recipe,"ItemGolemCore, 1, 8",not_started,not_tested,,type=infusion research=COREUSE
+Thaumcraft:recipe.91.infusion,thaumcraft:recipe.91.infusion,recipe,"ItemGolemCore, 1, 11",done,tested,,type=infusion research=COREFISHING
+Thaumcraft:recipe.92.infusion,thaumcraft:recipe.92.infusion,recipe,"ItemGolemCore, 1, 8",done,tested,,type=infusion research=COREUSE
 Thaumcraft:recipe.93.infusion,thaumcraft:recipe.93.infusion,recipe,"blockWoodenDevice, 1, 5",done,tested,,type=infusion research=ARCANEBORE
 Thaumcraft:recipe.94.infusion,thaumcraft:recipe.94.infusion,recipe,TrunkSpawner,not_started,not_tested,,type=infusion research=TRAVELTRUNK
 Thaumcraft:recipe.95.infusion,thaumcraft:recipe.95.infusion,recipe,"blockMetalDevice, 1, 8",done,tested,,type=infusion research=LAMPGROWTH
@@ -721,7 +721,7 @@ Thaumcraft:recipe.107.infusion,thaumcraft:recipe.107.infusion,recipe,ItemSanityC
 Thaumcraft:recipe.108.infusion,thaumcraft:recipe.108.infusion,recipe,blockEssentiaReservoir,not_started,not_tested,,type=infusion research=ESSENTIARESERVOIR
 Thaumcraft:recipe.109.infusion,thaumcraft:recipe.109.infusion,recipe,ItemCompassStone,done,tested,,type=infusion research=SINSTONE
 Thaumcraft:recipe.110.infusion,thaumcraft:recipe.110.infusion,recipe,ItemPrimalCrusher,not_started,not_tested,,type=infusion research=PRIMALCRUSHER
-Thaumcraft:recipe.111.infusion,thaumcraft:recipe.111.infusion,recipe,ItemEldritchObject,not_started,not_tested,,type=infusion research=OCULUS
+Thaumcraft:recipe.111.infusion,thaumcraft:recipe.111.infusion,recipe,ItemEldritchObject,done,tested,,type=infusion research=OCULUS
 Thaumcraft:recipe.112.arcane_shaped,thaumcraft:recipe.112.arcane_shaped,recipe,"Blocks.field_150325_L, 1, a",done,tested,,type=arcane_shaped research=BANNERS
 Thaumcraft:recipe.113.arcane_shaped,thaumcraft:recipe.113.arcane_shaped,recipe,"ItemResource, 1, 15",done,tested,,type=arcane_shaped research=BASICARTIFACE
 Thaumcraft:recipe.114.arcane_shaped,thaumcraft:recipe.114.arcane_shaped,recipe,ItemArcaneDoor,done,tested,,type=arcane_shaped research=WARDEDARCANA
