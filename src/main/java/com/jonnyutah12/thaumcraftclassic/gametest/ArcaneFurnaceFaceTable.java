@@ -24,7 +24,7 @@ import java.util.Set;
 
 /**
  * The alchemical furnace's face machine, read out of the <b>shipped</b> JSON
- * (BD-18, t_fd5265f3).
+ * (BD-58, t_fd5265f3).
  *
  * <p>4.2.3.5 picked the furnace's faces inside its render hooks, from live tile
  * data, every frame:</p>
@@ -58,7 +58,7 @@ import java.util.Set;
  * <p>The port ships all eleven of the original's metadata (0 = the base plate,
  * 10 = the nozzle, and the shell metas 1-9 as {@code variant} 2..10 —
  * TC-M4-06-m, registered by t_42864caf and driven by t_fa981d1a), so every
- * branch this helper encodes is reachable. Per D-020 the tile
+ * branch this helper encodes is reachable. Per D-023 the tile
  * publishes the original's condition into block state properties
  * ({@code stack} = {@code calculateLevel}, {@code attached} = the touching
  * partner half) and the blockstate names a port-authored model per value.</p>
@@ -345,7 +345,7 @@ final class ArcaneFurnaceFaceTable {
             }
             return JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException | RuntimeException e) {
-            ThaumcraftClassic.LOGGER.warn("[BD-18] unreadable asset {}", full, e);
+            ThaumcraftClassic.LOGGER.warn("[BD-58] unreadable asset {}", full, e);
             return null;
         }
     }

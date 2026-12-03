@@ -80,7 +80,7 @@ public class TileArcaneFurnaceNozzle extends BlockEntity
         // metas 2, 4, 5, 6 and 8 as well (createTileEntity :355-362), so a
         // formed 3×3×3 runs five nozzle tiles beside the registered nozzle and
         // feeds the plate through its faces — the multi-side feed of the
-        // original, which this slice ships (the recorded TC-M4-06-s delta BD-18
+        // original, which this slice ships (the recorded TC-M4-06-s delta BD-58
         // carried is closed here). The <em>rate</em> stays the per-furnace rate
         // TC-M4-06-s pinned, and that is not a compromise: the draw gate is the
         // furnace's own {@code speedyTime} (under 60, ArcaneFurnaceLogic) and
@@ -108,8 +108,8 @@ public class TileArcaneFurnaceNozzle extends BlockEntity
     }
 
     /**
-     * BD-18 slice 1 (t_fd5265f3): publish this nozzle's face-machine inputs
-     * (D-020) — the run level, and the side its art lands on. Same shape as
+     * BD-58 slice 1 (t_fd5265f3): publish this nozzle's face-machine inputs
+     * (D-023) — the run level, and the side its art lands on. Same shape as
      * {@link TileArcaneFurnace#publishAppearance()}.
      *
      * <p>On a shell meta (TC-M4-06-m, t_5eb27d02) the cell is not the nozzle:

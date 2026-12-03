@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * BD-18 (t_065502ba): the candle/levitator tints are the original's values,
+ * BD-58 (t_065502ba): the candle/levitator tints are the original's values,
  * the shipped models carry the faces to tint, and the client handlers that
  * supply the colour are wired where NeoForge 21.1 will actually call them.
  *

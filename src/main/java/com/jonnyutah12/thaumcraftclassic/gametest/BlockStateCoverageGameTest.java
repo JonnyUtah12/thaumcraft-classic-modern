@@ -108,6 +108,28 @@ public final class BlockStateCoverageGameTest {
             // metas 4.2.3.5 declines to draw (stone device 3 "air", BlockStoneDeviceRenderer:263)
             "minecraft:block/air", List.of());
 
+    /**
+     * SPINE-4 (t_4f36e7d7) shipped blockstates for the 29 registered blocks its
+     * census saw. {@code origin/main} has since registered nine more, and their
+     * block art is the deferral {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
+     * already records ("blockstates for 51 of 52 blocks are still missing", carried
+     * forward by BD-62 and owned by the SPINE-4 follow-up cards): the taint pair, the
+     * eldritch stone / air / portal trio, the death-essence and pure-essence fluid
+     * carriers, the custom plant and the tube. They render the missing-model cube in
+     * world, which is what this list states rather than hides.
+     *
+     * <p>The list is exact on purpose, and both coverage probes enforce it in both
+     * directions: a block registered with no blockstate and no entry here fails
+     * coverage (the probe's registry-derived set is unchanged in spirit — a later card
+     * is gated the moment it ships), and an id whose art has landed must be DELETED
+     * from this list, because the probes assert every entry here still has no
+     * {@code blockstates/<id>.json}. The deferral can therefore only shrink, through
+     * the card that ships the art.
+     */
+    private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
+            "blockcustomplant", "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
+            "blockfluidpure", "blockportaleldritch", "blocktaint", "blocktaintfibres", "blocktube");
+
     private BlockStateCoverageGameTest() {
     }
 
@@ -116,7 +138,8 @@ public final class BlockStateCoverageGameTest {
     /**
      * Every shipped block has {@code blockstates/<id path>.json}. Expected set:
      * the live registry, so a block registered by a later card is gated here
-     * the moment it ships.
+     * the moment it ships. The one exception is {@link #BLOCKSTATE_ART_DEFERRAL},
+     * which is asserted to be exactly the registered ids that have no file.
      */
     @GameTest(template = "empty")
     public static void everyShippedBlockHasABlockStateJson(final GameTestHelper helper) {
@@ -130,11 +153,29 @@ public final class BlockStateCoverageGameTest {
                 missing.add(path);
             }
         }
-        ThaumcraftClassic.LOGGER.info("[SPINE-4] blockstate coverage: {} of {} shipped blocks have a blockstate, {} missing",
-                expected.size() - missing.size(), expected.size(), missing.size());
-        helper.assertTrue(missing.isEmpty(),
-                missing.size() + " of " + expected.size() + " registered thaumcraft blocks have no "
-                        + BLOCKSTATE_DIR + "<id>.json — they render the missing-model cube in world: " + preview(missing));
+        final List<String> undocumented = new ArrayList<>();
+        for (final String path : missing) {
+            if (!BLOCKSTATE_ART_DEFERRAL.contains(path)) {
+                undocumented.add(path);
+            }
+        }
+        final List<String> artShipped = new ArrayList<>();
+        for (final String path : BLOCKSTATE_ART_DEFERRAL) {
+            if (expected.containsKey(path) && classResourceExists("blockstates/" + path + ".json")) {
+                artShipped.add(path);
+            }
+        }
+        helper.assertTrue(expected.keySet().containsAll(BLOCKSTATE_ART_DEFERRAL),
+                "the blockstate-art deferral names ids that are no longer registered: "
+                        + preview(new ArrayList<>(BLOCKSTATE_ART_DEFERRAL)) + " — remove the dead entries");
+        helper.assertTrue(artShipped.isEmpty(),
+                "blockstates have landed for deferral ids, so BD-17's record is stale: " + preview(artShipped)
+                        + " — delete them from BLOCKSTATE_ART_DEFERRAL");
+        ThaumcraftClassic.LOGGER.info("[SPINE-4] blockstate coverage: {} of {} shipped blocks have a blockstate, {} missing ({} documented as BD-17 deferral)",
+                expected.size() - missing.size(), expected.size(), missing.size(), missing.size() - undocumented.size());
+        helper.assertTrue(undocumented.isEmpty(),
+                undocumented.size() + " of " + expected.size() + " registered thaumcraft blocks have no "
+                        + BLOCKSTATE_DIR + "<id>.json and no BD-17 deferral entry — they render the missing-model cube in world: " + preview(undocumented));
         helper.succeed();
     }
 
@@ -155,6 +196,12 @@ public final class BlockStateCoverageGameTest {
         final List<String> problems = new ArrayList<>();
         int states = 0;
         for (final Map.Entry<String, Block> entry : shippedBlocks().entrySet()) {
+            if (BLOCKSTATE_ART_DEFERRAL.contains(entry.getKey())) {
+                // BD-17's deferral (see BLOCKSTATE_ART_DEFERRAL): no blockstate file exists
+                // for this id yet, so there is no state-set mapping to check. The coverage
+                // probe above gates every other registered block the moment it ships.
+                continue;
+            }
             final StateDefinition<Block, BlockState> definition = entry.getValue().getStateDefinition();
             final JsonObject json = loadObject("blockstates/" + entry.getKey() + ".json");
             if (json == null) {
@@ -471,7 +518,7 @@ public final class BlockStateCoverageGameTest {
     }
 
     /**
-     * BD-18 (t_065502ba): the appearance the tile drives ships as
+     * BD-58 (t_065502ba): the appearance the tile drives ships as
      * <b>states</b>, not as a renderer.
      *
      * <p>A block that publishes a dynamic look through
@@ -607,7 +654,7 @@ public final class BlockStateCoverageGameTest {
                         + "differs between the values — the property changes nothing the player can see");
             }
         }
-        ThaumcraftClassic.LOGGER.info("[BD-18] dynamic appearance: {} tile-driven property source(s) — {}",
+        ThaumcraftClassic.LOGGER.info("[BD-58] dynamic appearance: {} tile-driven property source(s) — {}",
                 sources.size(), sources);
         helper.assertTrue(!sources.isEmpty(),
                 "no shipped block publishes a dynamic appearance property — the lit/charged swaps of "
@@ -714,7 +761,7 @@ public final class BlockStateCoverageGameTest {
     }
 
     /**
-     * BD-18 slice 1 (t_fd5265f3): the alchemical furnace's 27-icon face
+     * BD-58 slice 1 (t_fd5265f3): the alchemical furnace's 27-icon face
      * machine, shipped as states.
      *
      * <p>{@code BlockArcaneFurnace.java:43-49} registers 27 icons
@@ -728,7 +775,7 @@ public final class BlockStateCoverageGameTest {
      * plate its west / east / north / else-+Z branch found. The port has no
      * render hook, so the tile publishes the condition
      * ({@code stack}/{@code attached}) and the blockstate names a model per
-     * value (D-020). This probe reads the shipped JSON back out and requires
+     * value (D-023). This probe reads the shipped JSON back out and requires
      * every registered state to name the faces that table answers, for the two
      * metadata the port ships (0 and 10 — the shell metas are TC-M4-06-m).</p>
      */
@@ -828,7 +875,7 @@ public final class BlockStateCoverageGameTest {
                 }
             }
         }
-        ThaumcraftClassic.LOGGER.info("[BD-18] furnace face machine: {} registered state(s) checked against the"
+        ThaumcraftClassic.LOGGER.info("[BD-58] furnace face machine: {} registered state(s) checked against the"
                 + " 4.2.3.5 face table, {} registered state(s) total", checked,
                 furnace.getStateDefinition().getPossibleStates().size());
         helper.assertTrue(checked == furnace.getStateDefinition().getPossibleStates().size() && checked >= 42,

@@ -27,7 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * BD-18 (t_065502ba): the appearance a static blockstate cannot express is
+ * BD-58 (t_065502ba): the appearance a static blockstate cannot express is
  * driven by <b>live tile data</b>, and the tile publishes it.
  *
  * <p>SPINE-4 shipped the state→model mapping; this probe pins the half that
@@ -52,7 +52,7 @@ public final class DynamicBlockAppearanceGameTest {
     /**
      * The growth lamp's face pair swaps on the live condition. The original
      * armed on vis charges; the port's lamps run on essentia, so the live
-     * condition is {@code use > 0} (armed and burning) — BD-18 records that
+     * condition is {@code use > 0} (armed and burning) — BD-58 records that
      * mapping rather than inventing a charge field.
      */
     @GameTest(template = "empty")
@@ -136,7 +136,7 @@ public final class DynamicBlockAppearanceGameTest {
     }
 
     /**
-     * The candle's colour is <b>state-addressable</b> in the port (BD-18 cell
+     * The candle's colour is <b>state-addressable</b> in the port (BD-58 cell
      * 3). The original tinted the whole block from its metadata
      * ({@code BlockCandle.java:76-78} → {@code Utils.colors[md]}, and the same
      * value for the particles at {@code :52-54}); the port carries that
@@ -161,7 +161,7 @@ public final class DynamicBlockAppearanceGameTest {
         for (final BlockState state : candle.getStateDefinition().getPossibleStates()) {
             tints.add(DeviceTints.colourForVariant(state.getValue(variant)));
         }
-        ThaumcraftClassic.LOGGER.info("[BD-18] candle tint: {} registered variants, {} distinct colours",
+        ThaumcraftClassic.LOGGER.info("[BD-58] candle tint: {} registered variants, {} distinct colours",
                 candle.getStateDefinition().getPossibleStates().size(), tints.size());
         helper.assertTrue(tints.size() == 16,
                 "Utils.java:50-52 declares 16 colours and BlockCandle.java:76-78 indexes them by metadata, so"

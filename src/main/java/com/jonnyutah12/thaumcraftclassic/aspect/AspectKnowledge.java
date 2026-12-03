@@ -21,7 +21,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * {@code aspect_total_cap} further gains are square-root compressed, and at
  * 1.25x the cap multi-aspect gains collapse to 1. The research-page unlock
  * the original chains through {@code ResearchManager.completeAspect} belongs
- * to the research-table milestone (TODO below).</p>
+ * to the research-completion lane, which no shipped card owns (BD-149;
+ * TODO below).</p>
  */
 public final class AspectKnowledge {
 
@@ -61,9 +62,11 @@ public final class AspectKnowledge {
             save = effective;
         }
 
-        // TODO(research-table milestone): ResearchManager.completeAspect —
-        // unlock research pages triggered by this aspect once the scan-entry
-        // and research-completion lanes exist.
+        // TODO(research-completion lane, BD-149): ResearchManager.completeAspect
+        // — unlock the research pages this aspect triggers, once the scan-entry
+        // and research-completion lanes exist. The research table's Write arm and
+        // its sound landed in t_590193c0; this server-side unlock is deliberately
+        // NOT part of that card (it is a graph + warp state change).
         return save;
     }
 

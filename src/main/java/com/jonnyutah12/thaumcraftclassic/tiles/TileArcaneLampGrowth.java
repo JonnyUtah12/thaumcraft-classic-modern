@@ -42,7 +42,14 @@ public class TileArcaneLampGrowth extends TileArcaneLamp {
                             && state.isRandomlyTicking()) {
                         final AspectList tags = EssentiaTags.getObjectTags(
                                 new net.minecraft.world.item.ItemStack(state.getBlock()));
-                        if (tags.size() > 0) {
+                        // EssentiaTags.getObjectTags answers **null** when the tag table has no
+                        // entry for the item (EssentiaTags.java:142-146: the original's fallback
+                        // chain runs out and returns null), so a growable, randomly-ticking cell
+                        // whose block item is untagged — thaumcraft:blockcustomplant is one,
+                        // registered after this lamp was last driven — is simply not a target.
+                        // Reading .size() off the null crashed the lamp's ticker with
+                        // `ReportedException: Ticking block entity` on the merged tree.
+                        if (tags != null && tags.size() > 0) {
                             return tags;
                         }
                     }

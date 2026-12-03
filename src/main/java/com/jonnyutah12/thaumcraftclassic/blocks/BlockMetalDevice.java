@@ -21,7 +21,7 @@ import net.minecraft.world.level.material.MapColor;
  *
  * <p>Light per the original: meta 3 static 11, meta 7 (arcane lamp) 15. The
  * growth/fertility lamps (8, 13) lit 15 with charges and 8 without
- * ({@code BlockMetalDevice.java:792-815}) — BD-18 ships that half through the
+ * ({@code BlockMetalDevice.java:792-815}) — BD-58 ships that half through the
  * {@link #CHARGED} property, which the lamp tiles publish from their running
  * state (see {@link DeviceDynamicState}). Meta 14's vis-relay glow is
  * TC-M5-02's.</p>
@@ -38,7 +38,7 @@ public class BlockMetalDevice extends BlockDeviceBase implements DeviceDynamicSt
     private static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, MAX_VARIANT);
 
     /**
-     * BD-18: the lamp face pair the blockstate picks. Only variants 8 and 13
+     * BD-58: the lamp face pair the blockstate picks. Only variants 8 and 13
      * read it. The original's swap is the growth/fertility lamps'
      * {@code charges > 0} branch inside its connected-texture hook
      * ({@code BlockMetalDevice.java:117-155}: growth lit =

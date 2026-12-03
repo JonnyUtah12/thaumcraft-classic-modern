@@ -4,12 +4,16 @@ import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaSto
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -22,6 +26,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -52,7 +57,7 @@ import javax.annotation.Nullable;
  *
  * <p>The grid position is <b>published</b>, not placed: a placed part is the
  * plate, and {@link ArcaneFurnaceStructure} writes the grid into the state from
- * the plate-centred anchor (D-020's publish shape — the original's grid came
+ * the plate-centred anchor (D-023's publish shape — the original's grid came
  * from the wand builder rewriting every cell's metadata, and the port has no
  * builder). The tile map is the original's: the plate tile for metadata 0, the
  * nozzle tile for the metas the original's {@code createTileEntity}
@@ -86,7 +91,7 @@ import javax.annotation.Nullable;
  * {@code ArcaneFurnaceBehaviourGameTest.abrokenpiececollapsesthemachinetotherawmaterials}
  * and {@code ...thebaseplatespawnstheboundblazeabovetheplate}.</p>
  *
- * <p>Recorded deltas (BD-18 / TC-M4-06-m): the structure check needs a
+ * <p>Recorded deltas (BD-58 / TC-M4-06-m): the structure check needs a
  * <b>built</b> gate the original did not have — it built the machine in one
  * silent pass ({@code WandManager.replaceArcaneFurnace}, {@code :457-480},
  * {@code setBlock} flag 2, no neighbour notifications), so its restore never
@@ -119,7 +124,7 @@ public class BlockArcaneFurnace extends Block implements EntityBlock, DeviceDyna
      * The vertical-run level the original read out of the blocks above and
      * below: {@code calculateLevel} ({@code BlockArcaneFurnace.java:158-177})
      * answers 9 for the mid of a run, 18 for the top of one and 0 standalone.
-     * Published as a state (D-020) because for the metadata-10 nozzle that
+     * Published as a state (D-023) because for the metadata-10 nozzle that
      * value picks the side face — {@code level != 9 ? icon[7] : icon[6]}
      * ({@code :104-155}) — and 1.21.1 has no per-frame render hook to recompute
      * it in.
@@ -174,7 +179,7 @@ public class BlockArcaneFurnace extends Block implements EntityBlock, DeviceDyna
         // stateDefinition.any() takes the FIRST value of every property, and
         // for an IntegerProperty that is its minimum — STACK_STANDALONE and
         // ATTACHED_DOWN, i.e. a fresh furnace would default to a lit face
-        // machine. Name the resting values explicitly (D-020; the same trap bit
+        // machine. Name the resting values explicitly (D-023; the same trap bit
         // the parent card's BooleanProperty).
         registerDefaultState(stateDefinition.any()
                 .setValue(VARIANT, VARIANT_BASE)
@@ -570,5 +575,28 @@ public class BlockArcaneFurnace extends Block implements EntityBlock, DeviceDyna
     protected int getSignal(final BlockState state, final BlockGetter level, final BlockPos pos,
                             final Direction direction) {
         return direction == Direction.UP ? 1 : 0;
+    }
+
+    /**
+     * The alchemical furnace screen (original {@code gui_id} 9, TC-M7-04-m1):
+     * a right-click on the base plate opens its tile's menu — the
+     * {@link MenuProvider} seam the crate's furniture blocks ship
+     * (BlockMagicBox:50). The original opened the same window from
+     * {@code TileAlchemyFurnace}, the body this tile models; the nozzle (the
+     * original's metadata 10) has no window, so the seam exists on the base
+     * variant only.
+     */
+    @Override
+    protected InteractionResult useWithoutItem(final BlockState state, final Level level,
+                                               final BlockPos pos, final Player player,
+                                               final BlockHitResult hitResult) {
+        if (level.isClientSide) {
+            return InteractionResult.CONSUME;
+        }
+        if (level.getBlockEntity(pos) instanceof MenuProvider provider) {
+            player.openMenu(provider, pos);
+            return InteractionResult.CONSUME;
+        }
+        return InteractionResult.PASS;
     }
 }

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
  * <p>{@code bus = EventBusSubscriber.Bus.MOD} is not decoration:
  * {@code RegisterColorHandlersEvent} fires on the mod bus during client setup,
  * and FML's default is the game bus, where this handler would never run and
- * the overlay would silently draw untinted (BD-18, t_065502ba — pinned by
+ * the overlay would silently draw untinted (BD-58, t_065502ba — pinned by
  * {@code DeviceTintRegistrationTest.everyColourHandlerSubscriberDeclaresTheModBus}).</p>
  */
 @EventBusSubscriber(modid = ThaumcraftClassic.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

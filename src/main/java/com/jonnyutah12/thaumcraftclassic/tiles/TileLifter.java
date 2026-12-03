@@ -80,7 +80,7 @@ public class TileLifter extends BlockEntity implements com.jonnyutah12.thaumcraf
     }
 
     /**
-     * BD-18: publish the levitator's look. The original's ISMR draws the
+     * BD-58: publish the levitator's look. The original's ISMR draws the
      * {@code animatedglow} shell bright while the tile is unpowered
      * ({@code BlockLifterRenderer.java:47-84}); the port puts the shell on the
      * {@code powered=false} model, so the tile writes the property the

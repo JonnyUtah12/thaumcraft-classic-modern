@@ -62,11 +62,11 @@ public class TileArcaneLamp extends BlockEntity
     }
 
     /**
-     * BD-18: publish the lamp's lit look. The original swapped the face pair
+     * BD-58: publish the lamp's lit look. The original swapped the face pair
      * inside its connected-texture hook on {@code charges > 0}
      * ({@code BlockMetalDevice.java:120-160}); the port has no vis charge on
      * these tiles, so the live analogue is {@code use > 0} — the lamp is armed
-     * and burning essentia (BD-18 records the mapping).
+     * and burning essentia (BD-58 records the mapping).
      *
      * <p>Public as the tile's appearance-publish hook, the same shape as
      * {@link TileLifter#publishPowered()}: {@link #serverTick()} calls it every

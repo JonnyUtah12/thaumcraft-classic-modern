@@ -52,7 +52,7 @@ import java.util.List;
  * metadata 5).</p>
  *
  * <p>The port has no wand builder, so the grid is <b>published</b> the way
- * D-020 publishes every other live condition: the base plate is the anchor, and
+ * D-023 publishes every other live condition: the base plate is the anchor, and
  * this class writes the grid — with the vertical-run level
  * ({@code calculateLevel}, {@code :158-177}) and the side a metadata-10 nozzle
  * touches the cell (the {@code add} gate, {@code :61-63}) — into the shell
@@ -151,7 +151,7 @@ public final class ArcaneFurnaceStructure {
      * <p>With no plate anchor the cell keeps the grid position it was placed
      * with — the original had no such case, because its builder wrote the grid in
      * the same pass that placed the plate. The write keeps the block, so the tile
-     * survives it ({@code UPDATE_CLIENTS} only, D-020's shape); a cell whose grid
+     * survives it ({@code UPDATE_CLIENTS} only, D-023's shape); a cell whose grid
      * moves between the tile-carrying metas and the corner metas changes tile
      * with it, because the metadata picks the tile class
      * ({@code createTileEntity}, {@code :355-362}).</p>

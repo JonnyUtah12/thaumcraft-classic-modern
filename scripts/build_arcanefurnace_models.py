@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The alchemical furnace's face machine, shipped as block states (BD-18, t_fd5265f3).
+"""The alchemical furnace's face machine, shipped as block states (BD-58, t_fd5265f3).
 
 4.2.3.5 picked the furnace's faces inside its render hooks, from live tile data,
 every frame. 1.21.1 has no such hook, so the tile publishes the original's
 condition into block state properties (``stack`` = the vertical-run level,
 ``attached`` = the side the machine's other half touches) and this script writes
-the models the shipped blockstate names per value (D-020 in
+the models the shipped blockstate names per value (D-023 in
 docs/porting-decisions.md). D-004: the models are port-authored from the
 original's *geometry*, committed here; no model file or PNG is copied out of
 reference/assets.
@@ -29,7 +29,7 @@ Where each number comes from (reference/decompiled/thaumcraft/thaumcraft/):
     top/bottom for metadata 10 answer ``icon[27]`` on a 27-slot array: an
     out-of-range read, i.e. there is no legitimate sprite for those faces. The
     model names the side sprite the block already ships (``furnace7``), the
-    face-table probe pins that choice, and BD-18 records the delta.
+    face-table probe pins that choice, and BD-58 records the delta.
 
 ``common/blocks/BlockArcaneFurnace.java:158-177`` (``calculateLevel``)
     9 = mid of a vertical run of same-metadata furnaces, 18 = top of a run,

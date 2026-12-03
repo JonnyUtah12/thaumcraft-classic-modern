@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 /**
  * The colour handlers for the appearances 1.7.10 computed from live data
- * (BD-18, t_065502ba).
+ * (BD-58, t_065502ba).
  *
  * <h2>Candle (16 dye colours)</h2>
  * {@code BlockCandle.java:76-78} returned {@code Utils.colors[metadata]} from
@@ -40,7 +40,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
  * and {@code tintindex 1}, and this handler resolves both. The levitator ships
  * as a block with no {@code BlockItem} (see {@code CatalogFurniture}), so the
  * original's 3D inventory shells ({@code renderInventoryBlock}, lines 17-47)
- * have no port-side counterpart to tint — recorded in BD-18, not faked here.
+ * have no port-side counterpart to tint — recorded in BD-58, not faked here.
  *
  * <h2>Why the bus is spelled out</h2>
  * {@code RegisterColorHandlersEvent} fires on the <b>mod</b> bus during client

@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
  * <p>Original: {@code thaumcraft.common.blocks.BlockLifter} — a plain
  * block; the lift column logic lives in {@link TileLifter}.</p>
  *
- * <h2>The glow shell (BD-18)</h2>
+ * <h2>The glow shell (BD-58)</h2>
  * The original's ISMR draws an {@code animatedglow} shell on five faces: the
  * bottom face (gated on the block above being solid) and the four sides (each
  * gated on that neighbour being solid), 0.01 out from the block surface, at
@@ -39,7 +39,7 @@ import javax.annotation.Nullable;
  * <p>In the port the shell is the {@code powered=false} model: its faces carry
  * {@code tintindex}, {@link DeviceBlockColors} supplies the two colours, and
  * {@code cullface} is the JSON spelling of the original's "only draw this glow
- * when that neighbour is solid" gate. Two deltas stay open and BD-18 records
+ * when that neighbour is solid" gate. Two deltas stay open and BD-58 records
  * them: the full-bright lightmap value ({@code bb = 180}) is not expressible
  * in a model, and the bottom glow's gate reads the block ABOVE, which a model
  * cannot query — so the port's bottom glow ships ungated.</p>
@@ -51,7 +51,7 @@ import javax.annotation.Nullable;
 public class BlockLifter extends Block implements EntityBlock, DeviceDynamicState {
 
     /**
-     * BD-18: the appearance property. Vanilla's {@code powered} name is the
+     * BD-58: the appearance property. Vanilla's {@code powered} name is the
      * 1.21.1 spelling of the original's {@code TileLifter.gettingPower()}
      * query, and unpowered is the state that glows — the levitator pushes
      * while it has no signal.

@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 /**
- * A device block whose <b>appearance</b> depends on live tile data (BD-18,
+ * A device block whose <b>appearance</b> depends on live tile data (BD-58,
  * t_065502ba).
  *
  * <h2>Why the look is a block state property</h2>
@@ -40,7 +40,7 @@ import net.minecraft.world.level.block.state.properties.Property;
  * the port's lamp tiles run off essentia and have no vis charge field
  * (the vis drain is documented as deferred in {@link TileArcaneLamp}), so the
  * port's live analogue of {@code charges > 0} is {@code use > 0} — the lamp is
- * armed and burning. That mapping is a BD-18 cell, not a silent substitution.
+ * armed and burning. That mapping is a BD-58 cell, not a silent substitution.
  *
  * <p>Implementing blocks are enumerated by the coverage probe through the live
  * registry, so a block that gains a dynamic look is gated without touching the

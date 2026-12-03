@@ -1,7 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.blocks;
 
 /**
- * The sixteen candle colours, server-safe (BD-18, t_065502ba).
+ * The sixteen candle colours, server-safe (BD-58, t_065502ba).
  *
  * <p>Ground truth, both from the 1.7.10 sources:</p>
  * <ul>
@@ -28,7 +28,7 @@ package com.jonnyutah12.thaumcraftclassic.blocks;
  * ({@code grep -rn "32 + 6"} over {@code reference/decompiled} is empty) and
  * the array has 16 entries, so it could not index it. The real hook is
  * {@code Utils.colors[meta]} at the lines quoted above — implemented here, and
- * the correction is a BD-18 cell.</p>
+ * the correction is a BD-58 cell.</p>
  *
  * <p>Because a 1.7.10 candle's metadata <em>is</em> its dye colour
  * ({@code BlockCandle.java} header: metas 0-15 = the sixteen colours) and the

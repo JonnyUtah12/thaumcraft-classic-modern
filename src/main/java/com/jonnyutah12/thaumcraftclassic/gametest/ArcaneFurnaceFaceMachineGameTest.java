@@ -27,8 +27,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * BD-18 slice 1 (t_fd5265f3): the alchemical furnace's 27-icon face machine,
- * driven from live tile data through <b>published block states</b> (D-020).
+ * BD-58 slice 1 (t_fd5265f3): the alchemical furnace's 27-icon face machine,
+ * driven from live tile data through <b>published block states</b> (D-023).
  *
  * <p>4.2.3.5 recomputed the furnace's faces inside its render hooks every frame
  * from (metadata, vertical-run level, neighbour state) —
