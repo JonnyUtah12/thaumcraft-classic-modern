@@ -128,8 +128,11 @@ without the evidence for its stages.
   top step` (CI run 47077221448, job `game-test-no-curios`) while the builder stayed
   verbatim-faithful. So: assert the family at a queue-reachable site (crust family =
   `blockCosmeticSolid[CRUSTED_STONE] | blockEldritch[CRUSTED] | blockEldritch[CRAB_SPAWNER]`),
-  sweep the WHOLE plane of code-21 sites and log the substitution census so the draw is a measured
-  fact of the leg rather than a bet on one site, plant the substitution **in-probe** with a
+  sweep the WHOLE plane of code-21 sites and LOG the substitution census so the draw is a measured
+  fact of the leg rather than a bet on one site — the sweep is a census, never a per-site assert:
+  the same plane carries the room's other codes (void code 8, nothingness code 1), and a probe that
+  asserts family per site across it is red by design (measured on this card, at a=2, b=2, y=y+1,
+  with the room correctly built), plant the substitution **in-probe** with a
   self-check that the fixture landed (the `breakForeignBlockInPad` precedent) so the tolerant arm
   is exercised on every leg and reddens the day someone narrows it, and keep the strict identity
   where the assert is a count signature. Pair each premise with its census: queues empty at probe

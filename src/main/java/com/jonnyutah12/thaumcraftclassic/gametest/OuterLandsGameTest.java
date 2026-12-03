@@ -1171,14 +1171,15 @@ public final class OuterLandsGameTest {
                 "the nest room's upper platform is missing at (x+8,y+8,z+8) (got "
                         + outer.getBlockState(new BlockPos(x + 8, y + 8, z + 8)) + ")");
 
-        // t_48a4ccf8 — the census arm: both whole code-21 planes (ref L55-56 floor,
-        // ref L59 ceiling: 169 sites each) read the crust family, and the log names which
-        // member the batch's draw stream rendered this leg. One site's identity is a
-        // 1-in-25 bet on Level#random; the family over 338 sites is the room's shape and
-        // it holds at every draw phase, so the draw becomes a measured fact of the leg
-        // instead of a rate the next card has to triage.
-        final int[] floorPlane = assertCrustPlaneFamily(outer, cx, cz, y + 1, helper);
-        final int[] ceilingPlane = assertCrustPlaneFamily(outer, cx, cz, y + 9, helper);
+        // t_48a4ccf8 — the census arm: both code-21 planes (ref L55-56 floor, ref L59 ceiling)
+        // are counted by which family member the CRUST case rendered, and the tally is logged per
+        // leg. It is a CENSUS, not a per-site assert: the same plane also carries the room's void
+        // (code 8) and nothingness (code 1) floors, so a per-site identity overstates the room's
+        // contract (measured: the y+1 plane at a=2,b=2 reads blockEldritchNothing by design). The
+        // asserts stay at the NAMED sites the room's own shape puts crust at, and there the read
+        // is the whole family, because one site's member is a 1-in-25 bet on Level#random.
+        final int[] floorPlane = crustPlaneCensus(outer, cx, cz, y + 1);
+        final int[] ceilingPlane = crustPlaneCensus(outer, cx, cz, y + 9);
         ThaumcraftClassic.LOGGER.info("[t_48a4ccf8] nest crust census cell=({}, {}) floor={} ceiling={}"
                         + " as {{sites, crustedStone, eldritchCrusted, crabSpawner, other}}",
                 cx, cz, java.util.Arrays.toString(floorPlane), java.util.Arrays.toString(ceilingPlane));
@@ -1534,18 +1535,22 @@ public final class OuterLandsGameTest {
     }
 
     /**
-     * t_48a4ccf8 — assert {@link #isCrustFamily} across one whole code-21 plane of a maze
-     * room (the 13×13 span {@code GenNestRoom} ref L55-59 places crust at) and return the
-     * census of which family member the batch's draw stream rendered:
-     * {@code {sites, strictCrust, eldritchCrusted, crabSpawner, other}}.
+     * t_48a4ccf8 — census one code-21 plane of a maze room (the 13×13 span
+     * {@code GenNestRoom} ref L55-59 puts crust across) by which family member the CRUST case
+     * rendered at each site, returning {@code {sites, strictCrust, eldritchCrusted, crabSpawner,
+     * other}} for the caller's log line.
      *
-     * <p>This is the arm that makes the draw visible instead of betting on it: 169 sites per
-     * plane, every one of them a site the shipped generator placed code 21 at, so the
-     * substitution census is a measured fact of the leg (it is logged by the caller) and the
-     * assert holds at every draw phase.</p>
+     * <p>It asserts nothing per site, on purpose. The same plane carries the room's other codes
+     * — the void floor (code 8) and the nothingness floor (code 1) — so "every site in the plane
+     * is crust-family" overstates the room's contract, and a probe that asserts it is red by
+     * design (measured on this card: the y+1 plane at a=2, b=2 reads
+     * {@code Block{thaumcraft:blockeldritchNothing}} with the room correctly built). The
+     * contract lives at the NAMED sites the room's shape puts crust at, and those read
+     * {@link #isCrustFamily} because one site's member is a 1-in-25 bet on the level's random.
+     * The census is what makes that draw a measured fact of the leg instead of a rate.</p>
      */
-    private static int[] assertCrustPlaneFamily(final ServerLevel level, final int cx, final int cz,
-                                                final int yPlane, final GameTestHelper helper) {
+    private static int[] crustPlaneCensus(final ServerLevel level, final int cx, final int cz,
+                                          final int yPlane) {
         int sites = 0;
         int strict = 0;
         int crusted = 0;
@@ -1557,20 +1562,13 @@ public final class OuterLandsGameTest {
                 at.set(cx * 16 + a, yPlane, cz * 16 + b);
                 final BlockState state = level.getBlockState(at);
                 sites++;
-                helper.assertTrue(isCrustFamily(state),
-                        "the code-21 crust site (a=" + a + ", b=" + b + ", y=" + yPlane + ") of maze cell ("
-                                + cx + ", " + cz + ") reads " + state + ", outside the crust family"
-                                + " {blockCosmeticSolid[CRUSTED_STONE] | blockEldritch[CRUSTED] |"
-                                + " blockEldritch[CRAB_SPAWNER]}. That family is exactly what"
-                                + " GenCommon's CRUST case can place: the default plus the two"
-                                + " 1-in-25 draws that ride Level#random (ref L237-250) and the"
-                                + " crab-spawner queue drained by processDecorations (ref L303-318)."
-                                + " No pinned maze seed fixes which member lands (t_48a4ccf8)");
                 if (state.is(CatalogDecorativeBlocks.BLOCK_COSMETIC_SOLID.get())) {
                     strict++;
-                } else if (state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRUSTED) {
+                } else if (state.is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
+                        && state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRUSTED) {
                     crusted++;
-                } else if (state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRAB_SPAWNER) {
+                } else if (state.is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())
+                        && state.getValue(BlockEldritch.VARIANT) == EldritchRealmValues.ELDRITCH_CRAB_SPAWNER) {
                     spawner++;
                 } else {
                     other++;
