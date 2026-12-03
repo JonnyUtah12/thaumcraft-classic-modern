@@ -1335,6 +1335,37 @@ restores both and `diff -q` reports byte-identical.
   measures nothing. Census for that probe: **0/5** base vs **0/5** landing (both arms carry t_6119f491's
   claim), pooled with the historical base legs **3/37 vs 0/5, p=0.68**.
 
+<a id="research-table-window-draws-its-draw-path"></a>
+- **A screen whose art shipped as a stand-in is pinned by its DRAW PATH, not by a seeded pixel
+  stream.** The research table window (`client/ResearchTableScreen.java`, 460 lines before this card
+  against the original's `GuiResearchTable.java` 927) drew every aspect cell as `fillArea` in the
+  aspect's own colour, so a probe that asserted colours on one seeded render would have gone green on
+  the stand-in. `client/ResearchTableScreenParityTest` (10 arms) pins the path instead: the model's
+  blit rects (`everyOriginalBlitIsANamedRectangle`), the orb's frame cycle and UV spans
+  (`theOrbsFramesAndSpansAreTheOnesTheReferenceCarries`, `:860-900`), the component preview
+  (`:335-360`), the six arm sounds and each arm's sound list against `NoteScreenModel.UiSound`
+  (`:770-858`), the drag boxes (`:138`, `:153-171`, `:177-191`) and the pool/bonus payable gate
+  (`:292-302`); and `theWindowDrawsTheOriginalSPathNotTheStandIn` sweeps the screen's own source —
+  the sheet constants, `AspectTagRenderer.drawTag(`, `SheetRunes`, the hex/connection calls, the
+  menu-fed pool/bonus — and **bans** the stand-in (`assertFalse(source.contains("aspect.getColor()"))`)
+  while requiring the word `stand-in`, because the project rule is that an adaptation is named. The
+  rune clock is proven one layer down where CI can run it for real: `research/SheetRunesTest` (9 arms)
+  over the pure `research/SheetRunes` — the ledger's constants, the ramp/plateau/fade/silence envelope,
+  the expiry removal, the occupied/note-hex refusal, the empty-note clear, the spread of the spawn roll
+  and the 1/16 frame window (`drawSheet` :452-568, `drawRune` :599-622). The copy plate is pinned to
+  the reference's hover panel (`:104-130`) and its gate `RESEARCHDUPE && note.isComplete()`
+  (`:254-256`). RED measured on this card's tree: restore the pre-fix screen
+  (`git checkout be8771f0 -- src/main/java/com/jonnyutah12/thaumcraftclassic/client/ResearchTableScreen.java`)
+  with the new suites kept, `test --tests '*ResearchTableScreenParityTest*' --tests '*SheetRunesTest*'`
+  → **19 tests / 2 failed**, exit **1** — `theWindowDrawsTheOriginalSPathNotTheStandIn`,
+  `theCopyPlateGateIsTheReferenceS`. The 9 `SheetRunesTest` arms are a new pure class and were green at
+  once, so they claim no RED. Restored, the pair runs **19 / 0**, exit 0. Gates on this commit:
+  `compileJava compileTestJava` exit 0; `build` exit 0 with **1273 unit tests / 0 failures / 0 errors /
+  2 pre-existing skips** (131 suites); `runGameTestServer` **"All 559 required tests passed :)"** exit 0
+  and `-Ptc.noCurios runGameTestServer` **"All 559 required tests passed :)"** exit 0. What is NOT proved
+  here: rendered pixels (the harness is a dedicated server) — the D-004 overlay's sheets, sprites and
+  rune glyphs and every audio byte are the named stands-ins (BD-149).
+
 ## Cite audit
 
 Every cite of a Rules bullet — in `src` probes, in this file, anywhere — is an **anchor**:
@@ -1390,3 +1421,4 @@ item-entity bullet keeps main's `attribute-not-filter`, which this card's probe 
 `orb-claim-covers-asserted-cells`. Minted by t_9687e91a (the deferred-chunkgen producer rule):
 `deferred-chunkgen-stamps-pad-cells`. Minted by t_764d1e8e (the harness gate on that
 producer): `deferred-chunkgen-gated-in-gametest`. Minted by t_c36620d6 (the golem route-arm node-trail rule): `route-arm-node-trail-names-the-channel`. Minted by t_d6a23f78 (the stride-cell rule): `stride-motion-moves-the-read-cell` (the footstep arm's read cell is the stride's cell, measured). Minted by t_f9fe6e81 (the mob-tick chunk-claim rule): `mob-tick-claim-covers-mob-chunk`. Minted by t_4c531ae6 (the golem route-arm claim, the fix that card handed over): `route-claim-covers-the-cells-the-route-gate-reads`.
+Minted by t_590193c0 (the research table window's draw-path rule): `research-table-window-draws-its-draw-path`.
