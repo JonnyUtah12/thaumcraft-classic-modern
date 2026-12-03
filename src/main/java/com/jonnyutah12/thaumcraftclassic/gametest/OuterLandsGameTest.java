@@ -199,6 +199,30 @@ public final class OuterLandsGameTest {
         return stem;
     }
 
+    /**
+     * t_48a4ccf8 THROWAWAY tooth (plant trees only, stripped before landing):
+     * burns N draws from the level RandomSource at probe-schedule time, N from
+     * TC_DRAW_SHIFT, to move the shared level-random phase the maze generators
+     * ride. Copied from the t_5c269226 triage tooth so the plant reproduces the
+     * triage method (keep/t_5c269226/phases2.py).
+     */
+    @GameTest(template = "empty")
+    public static void aaDrawStreamShift(final GameTestHelper helper) {
+        int draws = 0;
+        try {
+            draws = Integer.parseInt(System.getenv().getOrDefault("TC_DRAW_SHIFT", "0"));
+        } catch (NumberFormatException e) {
+            draws = 0;
+        }
+        final int n = draws;
+        final ServerLevel level = helper.getLevel();
+        for (int i = 0; i < n; i++) {
+            level.random.nextInt();
+        }
+        ThaumcraftClassic.LOGGER.info("[t_48a4ccf8] draw-shift burned {} level-random draws", n);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void dimensionFamilyShipsFromData(final GameTestHelper helper) {
         final var registries = helper.getLevel().registryAccess();
