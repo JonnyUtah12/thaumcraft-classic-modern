@@ -1002,8 +1002,13 @@ public final class BossMobGameTest {
      * any other mob. The scanner is dropped by entity id ({@code :216}); here it is also
      * dropped by class, so the probe reads the size back through the countdown the scan
      * feeds: {@code getTiming()} is the scan size times 20 ({@code :217}).
+     *
+     * <p>The scan walks the entity-section accessibility gate, so an add on a chunk
+     * that is not FULL lands in a HIDDEN section and is invisible to it: the probe
+     * claims its fixtures' chunks and polls the outcome, per
+     * docs/testing.md#fixture-add-lands-only-in-an-accessible-section (t_57f26295).
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSummonScanUsesTheThirtyTwoWindowAndTheCultistBaseOnly(
             final GameTestHelper helper) {
         final BlockPos at = portalCell(helper);
@@ -1015,58 +1020,135 @@ public final class BossMobGameTest {
         final EntityCultistLeader praetorFar = leaderAt(helper, at.offset(0, 0, 40));
         final EntityCultistLeader praetorNear = leaderAt(helper, at.offset(2, 0, 2));
         final Entity cow = animalAt(helper, EntityType.COW, at.offset(3, 0, 3));
-        final java.util.Set<Integer> mine = new java.util.HashSet<>();
+        final java.util.Set<Integer> setup = new java.util.HashSet<>();
         for (final Entity fixture : List.of(atEdge, pastEdge, kin, praetorFar, praetorNear,
                 cow)) {
-            mine.add(fixture.getId());
+            setup.add(fixture.getId());
         }
-        final List<EntityCultist> scan = mob.summonScan();
-        final StringBuilder seen = new StringBuilder("scan size " + scan.size() + ":");
-        for (final EntityCultist found : scan) {
-            seen.append(' ').append(BuiltInRegistries.ENTITY_TYPE.getKey(found.getType()).getPath())
-                    .append('@').append(found.blockPosition().toString());
+        final java.util.Set<Integer> mine = new java.util.HashSet<>(setup);
+        // t_57f26295 FIX, the claim: claim the CHUNK of every cell a fixture rides.
+        // The scan's producer is the entity-section ACCESSIBILITY gate: Level#getEntitiesOfClass
+        // walks EntitySectionStorage#forEachAccessibleNonEmptySection and visits a section only when
+        // its Visibility isAccessible(), and Visibility#fromFullChunkStatus answers HIDDEN for every
+        // chunk below FullChunkStatus.FULL. EntitySectionStorage#createSection seeds a NEW section
+        // from the chunk's CURRENT visibility and PersistentEntitySectionManager#addEntity writes
+        // into it synchronously, so a cleric added in a chunk that is not FULL sits in the level's
+        // entity lists AND IS INVISIBLE TO THE SCAN; the only promotion is
+        // PersistentEntitySectionManager#updateChunkStatus, which runs on the chunk's load — the
+        // batch's shared load queue's clock, not the probe's. The harness vouches the PAD CORNER's
+        // chunk only (template = "empty", StructureUtils#forceLoadChunks), and these fixtures ride
+        // +32x, +33x, +31z, +40z, (2,0,2), (3,0,3) and a late -30x: 2-3 chunks out on x and z, each
+        // one reading forced=false entTick=false on a cold handoff (measured t_8099e89f, 24 fixture
+        // reads). MobChunkClaim is the harness's own lever (ServerLevel#setChunkForced,
+        // docs/testing.md#mob-tick-claim-covers-mob-chunk) and it REQUESTS the load; the poll below
+        // is what WAITS for the promotion. The probe needs both: the claim alone leaves the
+        // add->visibility race, and a poll alone cannot wait out a load nobody requested — measured
+        // deterministic (far arm + -Ptc.mobChunkClaimOff = RED at the :215 assert, `scan size 0`).
+        // docs/testing.md#fixture-add-lands-only-in-an-accessible-section.
+        final ServerLevel scanLevel = helper.getLevel();
+        final List<String> fixtureLabels =
+                List.of("cleric@+32x", "cleric@+33x", "knight@+31z", "praetor@+40z",
+                        "praetor@(2,0,2)", "cow@(3,0,3)", "cleric@-30x");
+        final List<net.minecraft.world.level.ChunkPos> fixtureChunks = new ArrayList<>();
+        for (final Entity fixture : List.of(atEdge, pastEdge, kin, praetorFar, praetorNear, cow)) {
+            fixtureChunks.add(MobChunkClaim.claim(scanLevel, fixture.blockPosition()));
         }
-        helper.assertTrue(scan.stream().anyMatch(f -> f.getId() == atEdge.getId()),
-                ":215 — a cultist at exactly 32.0 (the boundary cell, centre to centre) is"
+        fixtureChunks.add(MobChunkClaim.claim(scanLevel, at.offset(-30, 0, 0)));
+        // t_57f26295 FIX, the poll: every fidelity assert lives in the probe's ONE final clause and
+        // re-scans inside it (docs/testing.md#outcome-not-tick-budget) — the promotion is the load
+        // fanout, so pinning the outcome to the setup tick is a tick budget on a queue this probe
+        // does not own. Non-final clauses THROW: a criterion that returns consumes the event and
+        // passes the probe with its asserts unrun (docs/testing.md#entity-clock-poll). The
+        // 300-tick watchdog has margin and is not the contract.
+        final java.util.concurrent.atomic.AtomicInteger polls =
+                new java.util.concurrent.atomic.AtomicInteger();
+        final int[] sizeBefore = {0};
+        final EntityCultist[] third = {null};
+        helper.succeedWhen(() -> {
+            final int n = polls.incrementAndGet();
+            final List<EntityCultist> scan = mob.summonScan();
+            final StringBuilder seen = new StringBuilder("scan size " + scan.size() + ":");
+            for (final EntityCultist found : scan) {
+                seen.append(' ').append(BuiltInRegistries.ENTITY_TYPE.getKey(found.getType()).getPath())
+                        .append('@').append(found.blockPosition().toString());
+            }
+            helper.assertTrue(scan.stream().anyMatch(f -> f.getId() == atEdge.getId()),
+                    ":215 — a cultist at exactly 32.0 (the boundary cell, centre to centre) is"
                         + " inside the window: " + seen);
-        helper.assertTrue(scan.stream().anyMatch(f -> f.getId() == kin.getId()),
-                ":215 — the knight 31 blocks out is inside it too: the admitted class is the"
+            helper.assertTrue(scan.stream().anyMatch(f -> f.getId() == kin.getId()),
+                    ":215 — the knight 31 blocks out is inside it too: the admitted class is the"
                         + " EntityCultist BASE and the knight extends it: " + seen);
-        helper.assertTrue(scan.stream().noneMatch(f -> f.getId() == pastEdge.getId()),
-                ":215 — a cultist at 33.0 is outside the 32.0 window: " + seen);
-        helper.assertTrue(scan.stream().noneMatch(f -> f.getId() == praetorFar.getId())
+            helper.assertTrue(scan.stream().noneMatch(f -> f.getId() == pastEdge.getId()),
+                    ":215 — a cultist at 33.0 is outside the 32.0 window: " + seen);
+            helper.assertTrue(scan.stream().noneMatch(f -> f.getId() == praetorFar.getId())
                         && scan.stream().noneMatch(f -> f.getId() == praetorNear.getId()),
-                ":216 — the admitted class is EntityCultist: the Crimson Praetor is an"
+                    ":216 — the admitted class is EntityCultist: the Crimson Praetor is an"
                         + " EntityThaumcraftBoss, so it never counts, near or far: " + seen);
-        helper.assertTrue(scan.stream().filter(f -> mine.contains(f.getId())).count() == 2,
-                ":215, :216 — of my seven fixtures exactly the 32.0 cleric and the 31-block"
+            helper.assertTrue(scan.stream().filter(f -> setup.contains(f.getId())).count() == 2,
+                    ":215, :216 — of my seven fixtures exactly the 32.0 cleric and the 31-block"
                         + " knight sit in the set (the 33.0 cleric and both praetors do not;"
                         + " the cow is not an EntityCultist, so the scanner's class filter"
                         + " cannot return it): " + seen);
-        // The scan window (32.0, a 65-cell cube) is wider than this pad: the stride-6 grid
-        // packs a neighbour probe's pad inside it, so its mobs are in the window while the
-        // batch runs. The boundary and class rules above are the fidelity claims and are
-        // identity-exact; the SIZE is pinned as a delta and as the formula, never as a raw
-        // fixture count (docs/testing.md#sweep-hazard-set-is-scan-set).
-        helper.assertTrue(mob.getTiming() == 20 * scan.size(),
-                ":213, :217 — the countdown's timing term is the scan size times 20: size "
+            // The scan window (32.0, a 65-cell cube) is wider than this pad: the stride-6 grid
+            // packs a neighbour probe's pad inside it, so its mobs are in the window while the
+            // batch runs. The boundary and class rules above are the fidelity claims and are
+            // identity-exact; the SIZE is pinned as a delta and as the formula, never as a raw
+            // fixture count (docs/testing.md#sweep-hazard-set-is-scan-set).
+            helper.assertTrue(mob.getTiming() == 20 * scan.size(),
+                    ":213, :217 — the countdown's timing term is the scan size times 20: size "
                         + scan.size() + " must give " + (20 * scan.size()) + ", got "
                         + mob.getTiming());
-        final int sizeBefore = scan.size();
-        final EntityCultist third = cleric(helper, at.offset(-30, 0, 0));
-        mine.add(third.getId());
-        final int grown = mob.summonScan().size();
-        helper.assertTrue(grown == sizeBefore + 1 && mob.getTiming() == 20 * grown,
-                ":217 — a third cultist inside the window (30 blocks) moves the size by one"
-                        + " and the timing by 20: " + sizeBefore + " -> " + grown + " timing "
-                        + mob.getTiming() + " — " + seen);
-        for (final Entity fixture : List.of(atEdge, pastEdge, kin, praetorFar, praetorNear, cow,
-                third)) {
-            fixture.discard();
+            // The census every leg: polls=1 is a clean handoff (the batch handed this probe a warm
+            // box), polls>1 is the visibility wall caught live and absorbed by the poll, and a
+            // criterion that never passes is the named 300-tick watchdog, i.e. a real regression.
+            LOGGER.info("[TC-M6-06-boss] [t_57f26295] summon-scan poll n={} tick={} scanSize={}{}",
+                    n, helper.getTick(), scan.size(),
+                    fixtureChunkCensus(scanLevel, fixtureLabels, fixtureChunks));
+            if (third[0] == null) {
+                // The delta arm, latched the tick the fidelity facts first hold: the third cleric
+                // rides its OWN chunk, so its +1 is that chunk's section becoming accessible — a
+                // poll, not same-tick arithmetic (docs/testing.md#outcome-not-tick-budget).
+                sizeBefore[0] = scan.size();
+                third[0] = cleric(helper, at.offset(-30, 0, 0));
+                mine.add(third[0].getId());
+            }
+            final int grown = mob.summonScan().size();
+            helper.assertTrue(grown == sizeBefore[0] + 1 && mob.getTiming() == 20 * grown,
+                    ":217 — a third cultist inside the window (30 blocks) moves the size by one"
+                            + " and the timing by 20: " + sizeBefore[0] + " -> " + grown
+                            + " timing " + mob.getTiming() + " polls=" + n + " — " + seen);
+            for (final Entity fixture : List.of(atEdge, pastEdge, kin, praetorFar, praetorNear,
+                    cow, third[0])) {
+                fixture.discard();
+            }
+            mob.discard();
+            census(helper, "summon scan");
+        });
+    }
+
+    /**
+     * The visibility census the summon-scan probe carries every poll (t_57f26295, see the
+     * fixture-add rule cited by the probe: a section seeded HIDDEN is invisible to the scan):
+     * for each fixture CHUNK the probe claims, the four reads that separate a clean handoff from
+     * the wall — {@code entTick}/{@code forced} (the ticket census a force gives you at once) and
+     * {@code loaded}/{@code status} (the FULL load the force only REQUESTS, and the half that
+     * decides the section's Visibility). The scan is gated by section accessibility, so a fixture
+     * missing from it while all four reads are healthy is a product defect, and one reading
+     * {@code loaded=false} / {@code status=absent} is the load queue, not the window.
+     */
+    private static String fixtureChunkCensus(final ServerLevel level, final List<String> labels,
+            final List<net.minecraft.world.level.ChunkPos> chunks) {
+        final StringBuilder census = new StringBuilder(" fixtures=").append(labels.size());
+        for (int i = 0; i < chunks.size(); i++) {
+            final net.minecraft.world.level.ChunkPos pos = chunks.get(i);
+            census.append(" | ").append(labels.get(i))
+                    .append(" chunk(").append(pos.x).append(',').append(pos.z).append(')')
+                    .append(" entTick=").append(MobChunkClaim.entTicking(level, pos))
+                    .append(" forced=").append(MobChunkClaim.forcedHere(level, pos))
+                    .append(" loaded=").append(MobChunkClaim.loaded(level, pos))
+                    .append(" status=").append(MobChunkClaim.status(level, pos));
         }
-        mob.discard();
-        census(helper, "summon scan");
-        helper.succeed();
+        return census.toString();
     }
 
     // ------------------------------------------------------------------ the summon arms
