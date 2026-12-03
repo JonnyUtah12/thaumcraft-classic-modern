@@ -1,8 +1,10 @@
 package com.jonnyutah12.thaumcraftclassic.tiles;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.blocks.ArcaneFurnaceStructure;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
+import com.jonnyutah12.thaumcraftclassic.blocks.DeviceDynamicState;
 import com.jonnyutah12.thaumcraftclassic.recipes.SmeltingBonuses;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import net.minecraft.core.BlockPos;
@@ -59,13 +61,21 @@ import java.util.Optional;
  *
  * <h2>Not in this slice (named, with their cards)</h2>
  * <ul>
- *   <li>the original is a <b>3×3×3 multiblock</b> (metadata 1-9 are the shell
- *   blocks, dropped as nether brick / quartz, and a complete shell spawns the
- *   bound blaze with its 5-minute invisibility and 10-minute fire
- *   resistance). This slice ships the base (variant 0) and the nozzle
- *   (variant 10 → {@code variant} 1) as ordinary single blocks: the shell's
- *   ten metadata variants, the structure check with its
- *   {@code restoreBlocks} rollback and the blaze summon are TC-M4-06-m;</li>
+ *   <li>the original's {@code getDrops} for the shell metas (nether brick,
+ *   quartz, and a vanilla furnace for the nozzle) belongs to the shell, so the
+ *   base and the nozzle drop themselves.</li>
+ * </ul>
+ *
+ * <p>The multiblock (TC-M4-06-m, t_fa981d1a): the shell metas ship as
+ * {@code variant} 2..10, the plate's neighbour hook runs the structure check
+ * and the {@code restoreBlocks} rollback, and the plate's placement summons
+ * the bound blaze with its 5-minute invisibility and 10-minute fire
+ * resistance ({@link
+ * com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace#BLAZE_EFFECT_1_TICKS}).
+ * The plate tile carries the one piece of bookkeeping the original did not
+ * need — {@link #isMachineBuilt()} — because the port has no silent builder;
+ * see the plate's neighbour hook in
+ * {@link com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace}.</p>
  *   <li>the FIRE vis drain: {@code VisNetHandler} is TC-M5 and has no ported
  *   counterpart, so {@link #drainVisFire()} returns 0 today; the seam is the
  *   same one {@code TileArcaneBore} uses. The fast-cook path is reachable
@@ -73,9 +83,6 @@ import java.util.Optional;
  *   <li>the client lava animation, the {@code liquid.lavapop} loop and the
  *   {@code random.fizz} on destroy ride with TC-M7-01 — the sounds that do
  *   exist in 1.21.1 are played;</li>
- *   <li>the original's {@code getDrops} for the shell metas (nether brick,
- *   quartz, and a vanilla furnace for the nozzle) belongs to the shell, so the
- *   base and the nozzle drop themselves.</li>
  * </ul>
  */
 public class TileArcaneFurnace extends BlockEntity
@@ -89,6 +96,34 @@ public class TileArcaneFurnace extends BlockEntity
     /** Original {@code facingX}/{@code facingZ}: the eject direction, from the nozzle. */
     public int facingX = -5;
     public int facingZ = -5;
+
+    /**
+     * The plate's 3×3×3 was whole the last time its neighbour hook ran
+     * ({@code BlockArcaneFurnace.java:267-287}), so a cell going missing now is
+     * the built -&gt; broken transition the original's
+     * {@code restoreBlocks} ({@code :250-264}) answered. The original never
+     * needed the flag: it built the machine in one silent pass
+     * ({@code WandManager.replaceArcaneFurnace}, {@code :457-480},
+     * {@code setBlock} flag 2, no neighbour notifications), so its hook only
+     * ever saw a whole machine or a broken one. The port's player places with
+     * notifications on, and without the gate the hook of a plate placed into an
+     * unfinished window would read that window as a broken machine and restore
+     * the materials on top of the parts being placed.
+     */
+    private boolean machineBuilt = false;
+
+    /** The built flag of {@link #machineBuilt}. */
+    public boolean isMachineBuilt() {
+        return this.machineBuilt;
+    }
+
+    /** The plate records that its machine is whole (or no longer is). */
+    public void setMachineBuilt(final boolean built) {
+        if (this.machineBuilt != built) {
+            this.machineBuilt = built;
+            setChanged();
+        }
+    }
 
     public TileArcaneFurnace(final BlockPos pos, final BlockState state) {
         super(CatalogEssentiaStorage.TILE_ARCANE_FURNACE.get(), pos, state);
@@ -267,6 +302,15 @@ public class TileArcaneFurnace extends BlockEntity
         if (this.level == null || this.level.isClientSide) {
             return;
         }
+        // TC-M4-06-m: a cell the grid publish moved into the shell is not a base
+        // plate. The original's createTileEntity (:355-362) hands those metas the
+        // nozzle tile (2,4,5,6,8) or no tile at all (1,3,7,9), and
+        // ArcaneFurnaceStructure.publish swaps the tile to match the metadata.
+        // Until that lands the cell publishes its faces and does not cook.
+        if (BlockArcaneFurnace.isShell(this.level.getBlockState(this.worldPosition))) {
+            publishAppearance();
+            return;
+        }
         if (this.facingX == -5) {
             getFacing();
         }
@@ -295,7 +339,65 @@ public class TileArcaneFurnace extends BlockEntity
         if (this.furnaceCookTime == 0 && !cookedflag) {
             startCook();
         }
+        publishAppearance();
     }
+
+    /**
+     * BD-58 slice 1 (t_fd5265f3): publish this plate's face-machine inputs
+     * (D-023). 4.2.3.5 read them live inside its render hooks every frame;
+     * 1.21.1 has no such hook, so the block state carries them and the shipped
+     * blockstate names a model per value.
+     *
+     * <p>Same shape as {@link TileArcaneLamp#publishCharged()} and
+     * {@link TileLifter#publishPowered()}: {@link #serverTick()} calls it every
+     * tick — the original recomputed per frame, so the value must follow the
+     * neighbours and must not latch — and {@code ArcaneFurnaceFaceMachineGameTest}
+     * drives it directly.</p>
+     */
+    public void publishAppearance() {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        final BlockState state = this.level.getBlockState(worldPosition);
+        if (BlockArcaneFurnace.isShell(state)) {
+            // TC-M4-06-m: this tile was placed as a plate and the grid publish
+            // moved the cell into the shell — the shell's three face-machine
+            // inputs (grid, run level, add gate) all come from the structure.
+            ArcaneFurnaceStructure.publish(this.level, worldPosition);
+            return;
+        }
+        DeviceDynamicState.sync(this, BlockArcaneFurnace.STACK,
+                BlockArcaneFurnace.stackFor(
+                        BlockArcaneFurnace.calculateLevel(this.level, worldPosition, state)));
+        DeviceDynamicState.sync(this, BlockArcaneFurnace.ATTACHED, attachedNozzleSide());
+    }
+
+    /**
+     * The side of the nozzle wired to this plate — the {@code add} gate of
+     * {@code calculateTexture}: {@code add = 3} when
+     * {@code BlockUtils.isBlockTouchingOnSide(world, x, y, z, this, 10, side)}
+     * finds a metadata-10 nozzle on that face ({@code BlockArcaneFurnace.java:61-63},
+     * {@code BlockUtils.java:342-379}), and the original queried that for every
+     * face it drew ({@code :71-84} changes the top/bottom icon on it).
+     *
+     * <p>The scan walks the eject direction's order — west, east, north, default
+     * south ({@link #getFacing()}) — then the two faces that scan ignores, so
+     * the published value answers the original's per-side question for all six.
+     * Nothing attached is the original's {@code add == 0}
+     * ({@link BlockArcaneFurnace#ATTACHED_NONE}).</p>
+     */
+    private int attachedNozzleSide() {
+        for (final Direction side : NOZZLE_SCAN_ORDER) {
+            if (isNozzleAt(worldPosition.relative(side))) {
+                return side.ordinal();
+            }
+        }
+        return BlockArcaneFurnace.ATTACHED_NONE;
+    }
+
+    /** West, east, north, south (the eject scan's order), then up and down. */
+    private static final Direction[] NOZZLE_SCAN_ORDER = {
+            Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.UP, Direction.DOWN};
 
     /** Original: the tick the cook hit 0 — eject the first smeltable slot's result. */
     private void finishCook() {
@@ -536,6 +638,7 @@ public class TileArcaneFurnace extends BlockEntity
         super.saveAdditional(tag, registries);
         tag.putShort("CookTime", (short) this.furnaceCookTime);
         tag.putShort("SpeedyTime", (short) this.speedyTime);
+        tag.putBoolean("MachineBuilt", this.machineBuilt);
         final ListTag list = new ListTag();
         for (int a = 0; a < getSizeInventory(); a++) {
             if (!items[a].isEmpty()) {
@@ -561,5 +664,6 @@ public class TileArcaneFurnace extends BlockEntity
         }
         this.furnaceCookTime = tag.getShort("CookTime");
         this.speedyTime = tag.getShort("SpeedyTime");
+        this.machineBuilt = tag.getBoolean("MachineBuilt");
     }
 }

@@ -149,6 +149,35 @@ class ArcaneFurnaceLogicTest {
         }
     }
 
+    // --- the feed window a formed machine shares (TC-M4-06-m, t_fa981d1a) --
+
+    @Test
+    void oneDrawClosesTheWindowForEveryFeedPointOfTheMachine() {
+        // A formed 3x3x3 runs six nozzle tiles — the registered nozzle plus the
+        // five shell metas createTileEntity (:355-362) names — and the feed is
+        // bounded by the gate, not by the tile count: every feed point asks the
+        // SAME furnace's speedyTime, and one draw pushes it from under the
+        // 60-tick limit up by 600. So the multi-side feed of the original buys
+        // one unit per window for the furnace, which is why TC-M4-06-m ships it
+        // without touching the per-furnace rate TC-M4-06-s pinned.
+        final int charged = ArcaneFurnaceLogic.speedyAfterDraw(0);
+        assertEquals(600, charged, "TileArcaneFurnaceNozzle: a draw adds 600 to speedyTime");
+        assertFalse(ArcaneFurnaceLogic.nozzleCanDraw(charged),
+                "a charged furnace draws nothing, whichever of the six tiles asks");
+        int speedy = charged;
+        int ticksUntilTheNextDraw = 0;
+        while (!ArcaneFurnaceLogic.nozzleCanDraw(speedy)) {
+            speedy -= ArcaneFurnaceLogic.SPEEDY_DECAY;
+            ticksUntilTheNextDraw++;
+        }
+        assertEquals(ArcaneFurnaceLogic.NOZZLE_SPEEDY_BONUS - ArcaneFurnaceLogic.NOZZLE_DRAW_LIMIT + 1,
+                ticksUntilTheNextDraw,
+                "600 down to 59: the 60 limit is exclusive (nozzleCanDraw asks speedyTime < 60), so"
+                        + " 541 decay ticks pass before any of the six tiles may draw again");
+        assertEquals(ArcaneFurnaceLogic.COOK_TIME_FAST, ArcaneFurnaceLogic.cookTime(charged, 0),
+                "the cook the window buys is the charged 80, not the cold 140");
+    }
+
     // --- the inventory the rates run on -----------------------------------
 
     @Test
