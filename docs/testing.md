@@ -134,21 +134,29 @@ without the evidence for its stages.
   asserts family per site across it is red by design (measured on this card, at a=2, b=2, y=y+1,
   with the room correctly built). The census pays for itself: a green leg logged
   `floor=[169, 114, 3, 4, 48] ceiling=[169, 113, 7, 1, 48]` as
-  {sites, crustedStone, eldritchCrusted, crabSpawner, other} — 7 of 169 sites rendered the
-  1-in-25 eldritch twin, 5 drained as the crab spawner, and 48 sites per plane are not crust at
-  all, in the span the reference puts code 21 across, plant the substitution **in-probe** with a
+  {sites, crustedStone, eldritchCrusted, crabSpawner, other}, **read per plane**: the ceiling plane
+  rendered the 1-in-25 eldritch twin at 7 of its 169 sites and the floor plane at 3 of its 169 —
+  10 of the 338 sites across both planes — and the crab spawner drained at 5 sites **summed over
+  both planes** (4 floor + 1 ceiling); 48 sites per plane are not crust at all, in the span the
+  reference puts code 21 across. Ranges over the 32 retained maze legs, per plane:
+  eldritchCrusted 0–10, crabSpawner 0–8. Scope the census numbers per plane when you quote them —
+  a per-plane count next to a two-plane sum reads as one denominator and is not. Plant the substitution **in-probe** with a
   self-check that the fixture landed (the `breakForeignBlockInPad` precedent) so the tolerant arm
   is exercised on every leg and reddens the day someone narrows it, and keep the strict identity
   where the assert is a count signature. Pair each premise with its census: queues empty at probe
   entry (`decoCommon`/`crabSpawner`/`decoUrn`/`DECORATED_BLOCKS` are process-global statics and the
   flush is per `generateEldritch`, so a non-empty queue means a sibling's queued positions drain
   under this cell's geometry), and the cell entity-ticking BEFORE any entity census.
-  Falsified on the way to this row, so nobody re-buys it: the lane's earlier **grid-slot** reading.
+  Recorded on the way to this row, so nobody re-buys it: the lane's earlier **grid-slot** reading.
   One leg per shift slot on a 569-probe grid is ONE sample per slot; on this card the draw-shift
   tooth was re-added on top of main (`96fc7a7c`) and K=0, 25, 50 and 100 each went GREEN at the
-  586-probe census (1 leg per slot, curios arm, load1 1.7-4.4 — `keep/t_48a4ccf8/pfx_summary.txt`),
-  and the thing that moves with the probe census and with load is the level-random **phase**, not
-  the slot. Widening scan windows and adding sleeps stay falsified (above).
+  586-probe census (1 leg per slot, curios arm, load1 1.7-4.4 — `keep/t_48a4ccf8/pfx_summary.txt`).
+  **Not falsified — not reproduced at this census**: 1 leg/slot at census 586 does not overturn a
+  red measured once at census 569, and probe censuses move the packing grid. What the located
+  mechanism explains is the whole shape: the thing that moves with the probe census and with load
+  is the level-random **phase**, not the slot, so the level-random reading supersedes the slot
+  reading and the slot hunt stays unpurchased. Widening scan windows and adding sleeps stay
+  falsified (above).
 <a id="gate-floor-is-a-ledger-of-names"></a>
 - **A red game-test leg is a NAME, not a rate: the gate floor is a ledger of named lanes, and a
   "green ≥ k in a row" clause is arithmetic over that ledger, not over the delta.** Every red leg
