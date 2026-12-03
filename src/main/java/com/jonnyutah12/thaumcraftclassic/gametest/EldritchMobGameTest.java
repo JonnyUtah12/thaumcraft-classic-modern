@@ -113,6 +113,34 @@ public final class EldritchMobGameTest {
     private static final int CLAIM_SAMPLE_STEP_TICKS = 5;
 
     /**
+     * t_1fc85483 — the <b>ARM</b> shape: the ticks the plant probe waits after its setup force before
+     * it creates the mob, so the add never races the chunk's ONE visibility fanout.
+     *
+     * <p>The fanout is what registers a mob ({@link MobChunkClaim#registered}); armed on the chunk the
+     * probe force-loads at its <b>own setup tick</b>, a mob is added into a section created {@code HIDDEN}
+     * and is registered by nothing but that fanout — measured 80/80 adds invisible, 25 % per mob per leg
+     * permanently stranded, lane rate 2 reds / 10 legs at the setup-tick arm and 2/10 again at the
+     * registration-gated arm (the gate is a diagnostic: a strand has no registration tick to measure from).
+     * The same mob armed on a chunk the <b>harness</b> forced long before the probe body read
+     * {@code registeredAtTick=0} and passed 11/11 legs (0/11 strands). So the lever is where/when the
+     * fixture arms, and the arm has to sit behind the fanout: this probe forces the plant chunk on the
+     * setup tick, samples that chunk until it reaches the entity-ticking range, and arms
+     * {@value #ARM_WARM_MARGIN_TICKS} ticks after that, never before {@value #ARM_WARM_MIN_TICKS} —
+     * inside the measured fanout window (t≈35, once t≈55, and the green legs of the 10-leg gate census
+     * registered at t=30, 30, 35, 45, 45, 55, 65, 80).</p>
+     */
+    private static final int ARM_WARM_MIN_TICKS = 45;
+    /** t_1fc85483 — margin between "the plant chunk is in the entity-ticking range" and the arm. */
+    private static final int ARM_WARM_MARGIN_TICKS = 40;
+    /**
+     * t_1fc85483 — census deadline for the warm chain. Past it the probe arms anyway (so the mutation
+     * arm, which never warms, still produces the channel-naming red on the mob's own census) and the
+     * warm state rides in that failure text. {@code 150 + CLAIM_DEADLINE_TICKS 600 = 750} sits inside
+     * the probe's 900-tick harness timeout.
+     */
+    private static final int ARM_WARM_DEADLINE_TICKS = 150;
+
+    /**
      * t_0043f89d — the sky-flush wait the walkback probe's dry chamber needs (the shipped
      * {@code runAfterDelay(20)}): the flush is queued per chunk tick
      * ({@code ServerChunkCache:573 lightEngine.tryScheduleUpdate}) and the engine's forced-flush
@@ -786,37 +814,150 @@ public final class EldritchMobGameTest {
      * budget. The 8 green legs registered at t=30, 30, 35, 45, 45, 55, 65, 80. The walkback probe's mob,
      * armed on the chunk the HARNESS forced, read {@code registeredAtTick=0} and passed 11/11 legs (0/11
      * strands) — the cure is the ARM (a chunk the harness forced long before the probe body, and/or out of
-     * the bottom section), filed as its own card.</p>
+     * the bottom section), measured by this card.</p>
+     *
+     * <p><b>[t_1fc85483] THE ARM: force the plant chunk at setup, warm it, arm the mob BEHIND the
+     * fanout.</b> The shape is the parent's own sentence, measured: the probe keeps its setup force,
+     * samples that chunk every {@value #CLAIM_SAMPLE_STEP_TICKS} ticks until it reads
+     * {@code entTick=true loaded=true chunkStatus=minecraft:full} (the warm census
+     * {@code plant warm sample}), and only then creates the mob — {@value #ARM_WARM_MARGIN_TICKS} ticks
+     * after that read and never before tick {@value #ARM_WARM_MIN_TICKS}, i.e. behind the measured
+     * fanout window (t≈35, once t≈55; green-leg registrations ran to t=80). Registration is then
+     * measured <b>from the arm</b>, so the target census is {@code registeredAtTick=0}: the mob enters
+     * {@code level.getEntity(id)} ON the add, exactly as the harness-forced walkback arm reads. The
+     * 20-60 band of the gated shape applies only to a chunk the probe force-loads at its own setup tick,
+     * which is the race this arm removes. The {@code plant arm at elapsed} census line is the per-leg
+     * arm marker: it names the warm tick, the arm tick and the registration read taken on the arm tick
+     * itself, so a leg cannot report the old shape and print the new census.</p>
      */
     @GameTest(template = "empty", setupTicks = 2L, timeoutTicks = 900)
     public static void theGuardianArmedOneChunkOffThePadCornerStillTicks(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        // The claim goes in BEFORE the mob exists: a force is a LOAD request, and the load has to
-        // queue for the probe's whole life (measured fix5_leg_3: 285 ticks, ticket reads true, the
-        // chunk never reached FULL, and the mob — alive, unremoved, in the level's entity list —
-        // ran 0 ticks because the tick loop visits entities of LOADED chunks only). A claim taken
-        // after the spawn starts that clock late. Idempotent with the fixture's own claim.
-        MobChunkClaim.claim(level, new ChunkPos(pad(helper).offset(-512, 0, 0)));
-        final EntityEldritchGuardian mob = guardian(helper, -512, 0);
-        final ChunkPos spawnChunk = new ChunkPos(mob.blockPosition());
+        final BlockPos plantAt = pad(helper).offset(-512, 0, 0);
+        final ChunkPos plantChunk = new ChunkPos(plantAt);
         final ChunkPos cornerChunk = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
-        helper.assertTrue(spawnChunk.x <= cornerChunk.x - CLAIM_BAND_CHUNKS,
+        // The claim goes in BEFORE the mob exists, on the setup tick: a force is a LOAD request, and the
+        // load has to queue for the probe's whole life (measured fix5_leg_3: 285 ticks, ticket reads true,
+        // the chunk never reached FULL, and the mob — alive, unremoved, in the level's entity list — ran 0
+        // ticks because the tick loop visits entities of LOADED chunks only). A claim taken after the
+        // spawn starts that clock late. Idempotent with the fixture's own claim.
+        // [t_1fc85483] This is also the ARM clock: the chunk's ONE visibility fanout starts on this force,
+        // and the mob is armed only after it lands (see the warm chain below).
+        MobChunkClaim.claim(level, plantChunk);
+        helper.assertTrue(plantChunk.x <= cornerChunk.x - CLAIM_BAND_CHUNKS,
                 "[t_f9fe6e81] the plant has to arm the mob OUTSIDE the batch's forced set, or a sibling pad's"
                         + " corner force covers the plant's chunk and the probe measures nothing (measured:"
                         + " the in-band (+64,+64) plant read claim-OFF GREEN 3 of 4 legs): mob chunk ("
-                        + spawnChunk.x + ", " + spawnChunk.z + "), pad corner chunk (" + cornerChunk.x + ", "
+                        + plantChunk.x + ", " + plantChunk.z + "), pad corner chunk (" + cornerChunk.x + ", "
                         + cornerChunk.z + "), premise mob chunk x <= corner x - " + CLAIM_BAND_CHUNKS
                         + ", measured band = 8 chunks of x (pad-corner chunks 462695..462702 on"
                         + " fixcur3_leg_2) (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
-        // [elapsed at last sample, mob.tickCount at last sample, current ticking run, samples taken,
-        //  tick the mob was first REGISTERED (-1 = never)]
-        takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk,
-                level.getGameTime(), mob.tickCount, new int[] {0, mob.tickCount, 0, 0, -1});
+        // [samples taken, tick the plant chunk first read WARM (-1 = not yet)]
+        takePlantWarmSample(helper, level, plantChunk, cornerChunk, level.getGameTime(), new int[] {0, -1});
+    }
+
+    /**
+     * [t_1fc85483] The warm chain of {@link #theGuardianArmedOneChunkOffThePadCornerStillTicks}: sample
+     * the PLANTED chunk every {@value #CLAIM_SAMPLE_STEP_TICKS} ticks and arm the mob only once that chunk
+     * is in the level's entity-ticking range and loaded, {@value #ARM_WARM_MARGIN_TICKS} ticks later.
+     *
+     * <p>The warm read is not the arm set — the claim is — it is the <b>fanout clock</b>. The chunk's
+     * single visibility fanout ({@link MobChunkClaim#registered}'s only channel) is dispatched off the
+     * force and lands ~35 ticks after it (once ~55, and the green legs of the 10-leg gate census
+     * registered as late as t=80); a mob added before that lands in a section created {@code HIDDEN} and
+     * is stranded permanently (25 % per mob per leg, 0/91 rescues). {@code chunkStatus=minecraft:full}
+     * alone is NOT the signal: every red leg of the gate census read it from sample 0 with the mob
+     * invisible, so the warm read requires the entity-ticking ticket AND the load AND the status.</p>
+     *
+     * <p>Past {@link #ARM_WARM_DEADLINE_TICKS} the chain arms ANYWAY, warm state in the census. That is
+     * deliberate: the mutation arm ({@code -Dtc.noMobChunkClaim}) never warms (no ticket,
+     * {@code chunkStatus=absent}), and the card's first tooth is that leg RED on the mob's own
+     * registration/tick census, not on a fixture premise — so the mob is armed, sampled for
+     * {@value #CLAIM_DEADLINE_TICKS} ticks and fails naming the channel.</p>
+     *
+     * <p>The re-arm allocates a fresh lambda for the reason {@link #takeMobTickSample} documents.</p>
+     */
+    private static void takePlantWarmSample(final GameTestHelper helper, final ServerLevel level,
+            final ChunkPos plantChunk, final ChunkPos cornerChunk, final long setupGame,
+            final int[] warm) {
+        final int elapsed = (int) (level.getGameTime() - setupGame);
+        final boolean entTick = MobChunkClaim.entTicking(level, plantChunk);
+        final boolean forcedHere = MobChunkClaim.forcedHere(level, plantChunk);
+        final boolean loaded = MobChunkClaim.loaded(level, plantChunk);
+        final String status = MobChunkClaim.status(level, plantChunk);
+        final boolean warmNow = entTick && loaded && String.valueOf(net.minecraft.server.level.FullChunkStatus.FULL)
+                .equals(status);
+        if (warm[1] < 0 && warmNow) {
+            warm[1] = elapsed;
+        }
+        warm[0]++;
+        final int armAt = warm[1] < 0 ? ARM_WARM_DEADLINE_TICKS
+                : Math.min(ARM_WARM_DEADLINE_TICKS,
+                        Math.max(ARM_WARM_MIN_TICKS, warm[1] + ARM_WARM_MARGIN_TICKS));
+        LOGGER.info("[t_1fc85483] plant warm sample {}: plant chunk ({}, {}) entTick={} forcedHere={}"
+                        + " loaded={} chunkStatus={} warmAtTick={} armAtTick={} armed={} (pad corner chunk"
+                        + " ({}, {})) — the mob is NOT armed yet: arming it here would race the chunk's one"
+                        + " visibility fanout and strand it (80/80 measured adds landed invisible, 25 % per"
+                        + " mob per leg)"
+                        + " (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)",
+                elapsed, plantChunk.x, plantChunk.z, entTick, forcedHere, loaded, status,
+                warm[1] < 0 ? "-" : String.valueOf(warm[1]), armAt, MobChunkClaim.armed(),
+                cornerChunk.x, cornerChunk.z);
+        if (elapsed >= armAt) {
+            armMobOnWarmedChunk(helper, level, plantChunk, cornerChunk, setupGame, warm);
+            return;
+        }
+        helper.runAfterDelay(CLAIM_SAMPLE_STEP_TICKS,
+                () -> takePlantWarmSample(helper, level, plantChunk, cornerChunk, setupGame, warm));
+    }
+
+    /**
+     * [t_1fc85483] The ARM of the plant probe: create the guardian on the warmed chunk and start the
+     * ticking sample with the clock at the arm, so {@code registeredAtTick} counts from the add.
+     *
+     * <p>The registration read on THIS tick is the census the card is about: on a chunk whose fanout has
+     * landed, {@code addFreshEntity} → {@code addEntityWithoutEvent} finds the section's recorded
+     * visibility accessible, calls {@code startTracking} + {@code startTicking} inline, and the read goes
+     * true on the arm tick ({@code registeredAtTick=0}). On a cold chunk the same add returns true and
+     * registers nothing — the difference between 0/11 strands and 25 % per mob per leg is the arm, not the
+     * add.</p>
+     */
+    private static void armMobOnWarmedChunk(final GameTestHelper helper, final ServerLevel level,
+            final ChunkPos plantChunk, final ChunkPos cornerChunk, final long setupGame,
+            final int[] warm) {
+        final int armElapsed = (int) (level.getGameTime() - setupGame);
+        final EntityEldritchGuardian mob = guardian(helper, -512, 0);
+        final ChunkPos spawnChunk = new ChunkPos(mob.blockPosition());
+        final boolean registeredAtAdd = MobChunkClaim.registered(level, mob);
+        LOGGER.info("[t_1fc85483] plant arm at elapsed {}: the guardian (id {}) is armed on the plant chunk"
+                        + " ({}, {}), warmAtTick={} entTick={} loaded={} chunkStatus={} registeredAtAdd={}"
+                        + " registeredAtTick={} (the tick is measured FROM this arm: 0 = the mob entered"
+                        + " level.getEntity(id) ON the add, the shape the harness-forced walkback arm reads"
+                        + " 11/11) (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)",
+                armElapsed, mob.getId(), spawnChunk.x, spawnChunk.z,
+                warm[1] < 0 ? "-" : String.valueOf(warm[1]),
+                MobChunkClaim.entTicking(level, spawnChunk), MobChunkClaim.loaded(level, spawnChunk),
+                MobChunkClaim.status(level, spawnChunk), registeredAtAdd, registeredAtAdd ? 0 : "-");
+        takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk, level.getGameTime(),
+                mob.tickCount,
+                // [elapsed at last sample, mob.tickCount at last sample, current ticking run, samples
+                //  taken, tick the mob was first REGISTERED counted FROM THE ARM (-1 = never),
+                //  arm elapsed from setup, tick the plant chunk first read WARM (-1 = never)]
+                new int[] {0, mob.tickCount, 0, 0, registeredAtAdd ? 0 : -1, armElapsed, warm[1]});
     }
 
     /**
      * One sample of the plant probe's arm: re-take the claim on the mob's live chunk, read the
      * chunk's ticket state, extend or reset the ticking run, and re-arm the next sample.
+     *
+     * <p><b>[t_1fc85483] {@code startGame} is the ARM tick, not the setup tick</b> — the mob is created
+     * behind the chunk's visibility fanout ({@link #takePlantWarmSample}), so {@code elapsed} and
+     * {@code registeredAtTick} count from the add. The target census is therefore
+     * {@code registeredAtTick=0}: registered ON the add, the way the harness-forced walkback arm reads
+     * 11/11. The absolute tick from setup rides in the same line as {@code registeredAtElapsed=}, and
+     * {@code armAtTick=} / {@code warmAtTick=} carry the arm shape, so a log says which shape it measured.
+     * The 20-60 registration band of the setup-tick arm (t_0043f89d) applies only to a chunk the probe
+     * force-loads at its own setup tick.</p>
      *
      * <p><b>The re-arm allocates a NEW lambda on purpose.</b> {@code GameTestInfo} stores delayed
      * tasks in an {@code Object2LongMap<Runnable>} keyed on the task object
@@ -848,17 +989,22 @@ public final class EldritchMobGameTest {
         // run on it: 80/80 measured adds returned true with the mob in NO accessor, and every red leg
         // of the lane's 2/10 census read entTick=true forcedHere=true loaded=true
         // chunkStatus=minecraft:full for all 121 samples.
+        // [t_1fc85483] elapsed counts FROM THE ARM, so 0 here means the mob was registered by the add
+        // itself — the read the harness-forced walkback arm prints 11/11 and the target of this shape.
         if (state[4] < 0 && MobChunkClaim.registered(level, mob)) {
             state[4] = elapsed;
-            LOGGER.info("[t_0043f89d] plant: the mob is REGISTERED at tick {} — level.getEntity({}) is"
+            LOGGER.info("[t_0043f89d] plant: the mob is REGISTERED at tick {} counted from its ARM tick"
+                            + " (setup tick {}, registeredAtElapsed={}) — level.getEntity({}) is"
                             + " live on mob chunk ({}, {}), so the {}-tick ticking run starts here"
-                            + " (the add landed at setup and read invisible; the chunk's visibility"
-                            + " fanout is what registered it"
+                            + " (armed on a warmed chunk the add registers it; a cold-chunk add lands in a"
+                            + " section created HIDDEN and only the chunk's visibility fanout registers it)"
                             + " (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)",
-                    elapsed, mob.getId(), live.x, live.z, CLAIM_WINDOW_TICKS);
+                    elapsed, state[5], state[5] + elapsed, mob.getId(), live.x, live.z, CLAIM_WINDOW_TICKS);
         }
         final boolean registered = state[4] >= 0;
         final String registeredAt = state[4] < 0 ? "-" : String.valueOf(state[4]);
+        final String registeredAtElapsed = state[4] < 0 ? "-" : String.valueOf(state[5] + state[4]);
+        final String warmAt = state[6] < 0 ? "-" : String.valueOf(state[6]);
         final int ticked = mob.tickCount - state[1];
         final int span = elapsed - state[0];
         state[0] = elapsed;
@@ -869,19 +1015,23 @@ public final class EldritchMobGameTest {
         final String status = MobChunkClaim.status(level, live);
         LOGGER.info("[t_f9fe6e81] plant sample {}: mob chunk ({}, {}) entTick={} forcedHere={}"
                         + " loaded={} chunkStatus={} registered={} registeredAtTick={}"
+                        + " registeredAtElapsed={} armAtTick={} warmAtTick={}"
                         + " mobTick=+{} of +{} level ticks, ticking run {},"
                         + " armed={} (pad corner chunk ({}, {}))"
                         + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)",
                 elapsed, live.x, live.z, entTick, forcedHere, loaded, status, registered, registeredAt,
+                registeredAtElapsed, state[5], warmAt,
                 ticked, span, state[2],
                 MobChunkClaim.armed(), cornerChunk.x, cornerChunk.z);
         if (state[2] >= CLAIM_WINDOW_TICKS) {
             LOGGER.info("[t_f9fe6e81] plant verdict GREEN: the mob's chunk ran {} entity ticks in a"
                             + " {}-tick ticking run measured from its registration tick (samples={},"
-                            + " registered={} registeredAtTick={}, mob total +{} entity ticks in {} level"
-                            + " ticks, spawn chunk ({}, {}), pad corner chunk ({}, {}), armed={})"
+                            + " registered={} registeredAtTick={} (from the arm at setup tick {},"
+                            + " registeredAtElapsed={}, plant chunk warm at {}), mob total +{} entity ticks"
+                            + " in {} level ticks, spawn chunk ({}, {}), pad corner chunk ({}, {}), armed={})"
                             + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)",
                     state[2], CLAIM_WINDOW_TICKS, state[3], registered, registeredAt,
+                    state[5], registeredAtElapsed, warmAt,
                     mob.tickCount - startMobTick, elapsed,
                     spawnChunk.x, spawnChunk.z, cornerChunk.x, cornerChunk.z, MobChunkClaim.armed());
             mob.discard();
@@ -922,7 +1072,16 @@ public final class EldritchMobGameTest {
                                 + " census sits next to the registration read because it is NOT the arm"
                                 + " set: entTick/forcedHere/loaded/chunkStatus=minecraft:full all read"
                                 + " healthy while the mob was invisible in every red leg of the 2/10"
-                                + " census on origin/main 0c7ed62c (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)");
+                                + " census on origin/main 0c7ed62c (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket)."
+                                + " [t_1fc85483] THE ARM SHAPE of this leg: the mob was armed at setup tick "
+                                + state[5] + " on a plant chunk the warm chain read WARM at tick " + warmAt
+                                + " (every warm sample of the leg is in the log; the mob is created only"
+                                + " behind that tick + " + ARM_WARM_MARGIN_TICKS + " and never before "
+                                + ARM_WARM_MIN_TICKS + "), and the registration read taken on the arm tick"
+                                + " itself read false, so this mob missed the fanout AFTER the warm chain"
+                                + " said the chunk was in the entity-ticking range: the arm is not the whole"
+                                + " arm set. warmAtTick=- with armed=false is the -Dtc.noMobChunkClaim arm"
+                                + " (no ticket, so the chunk never warms and no fanout ever runs)");
                 return;
             }
             helper.assertTrue(false,
@@ -933,12 +1092,16 @@ public final class EldritchMobGameTest {
                             + " chunk (" + live.x + ", " + live.z + ") entTick=" + entTick
                             + " forcedHere=" + forcedHere + " loaded=" + loaded
                             + " chunkStatus=" + status + " registered=" + registered
-                            + " registeredAtTick=" + registeredAt + " armed=" + MobChunkClaim.armed()
+                            + " registeredAtTick=" + registeredAt
+                            + " registeredAtElapsed=" + registeredAtElapsed
+                            + " armAtTick=" + state[5] + " warmAtTick=" + warmAt
+                            + " armed=" + MobChunkClaim.armed()
                             + ", spawn chunk (" + spawnChunk.x + ", " + spawnChunk.z + "), pad corner"
                             + " chunk (" + cornerChunk.x + ", " + cornerChunk.z + "), samples=" + state[3]
                             + ", mob alive=" + mob.isAlive() + " removed=" + mob.isRemoved()
                             + " inLevelList=" + (level.getEntity(mob.getId()) != null)
-                            + ") — the mob registered at tick " + registeredAt + " and its chunk is in the"
+                            + ") — the mob registered at tick " + registeredAt + " counted from its arm at"
+                            + " setup tick " + state[5] + " and its chunk is in the"
                             + " ticking range, so this is a tick-budget red, not the registration channel"
                             + " (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket); with"
                             + " no ticking ticket on the mob's chunk the level's tick loop skips the mob"
