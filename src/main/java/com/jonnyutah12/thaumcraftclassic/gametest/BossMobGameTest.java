@@ -1101,9 +1101,8 @@ public final class BossMobGameTest {
             // The census every leg: polls=1 is a clean handoff (the batch handed this probe a warm
             // box), polls>1 is the visibility wall caught live and absorbed by the poll, and a
             // criterion that never passes is the named 300-tick watchdog, i.e. a real regression.
-            LOGGER.info("[TC-M6-06-boss] [t_57f26295] summon-scan poll n={} tick={} scanSize={}{}",
-                    n, helper.getTick(), scan.size(),
-                    fixtureChunkCensus(scanLevel, fixtureLabels, fixtureChunks));
+            logFixtureChunkCensus(scanLevel, n, helper.getTick(), scan.size(), fixtureLabels,
+                    fixtureChunks);
             if (third[0] == null) {
                 // The delta arm, latched the tick the fidelity facts first hold: the third cleric
                 // rides its OWN chunk, so its +1 is that chunk's section becoming accessible — a
@@ -1136,19 +1135,28 @@ public final class BossMobGameTest {
      * missing from it while all four reads are healthy is a product defect, and one reading
      * {@code loaded=false} / {@code status=absent} is the load queue, not the window.
      */
-    private static String fixtureChunkCensus(final ServerLevel level, final List<String> labels,
+    private static void logFixtureChunkCensus(final ServerLevel level, final int n, final long tick,
+            final int scanSize, final List<String> labels,
             final List<net.minecraft.world.level.ChunkPos> chunks) {
-        final StringBuilder census = new StringBuilder(" fixtures=").append(labels.size());
+        LOGGER.info("[TC-M6-06-boss] [t_57f26295] summon-scan poll n={} tick={} scanSize={} fixtures={}",
+                n, tick, scanSize, labels.size());
+        // The log appender clips a line around 256 characters, so the per-fixture reads ride out in
+        // rows capped at ~150 chars: a 7-fixture census has to be READABLE on the leg, not cut off
+        // after its fourth entry (the census is the leg's evidence).
+        final StringBuilder row = new StringBuilder();
         for (int i = 0; i < chunks.size(); i++) {
             final net.minecraft.world.level.ChunkPos pos = chunks.get(i);
-            census.append(" | ").append(labels.get(i))
+            row.append(" | ").append(labels.get(i))
                     .append(" chunk(").append(pos.x).append(',').append(pos.z).append(')')
                     .append(" entTick=").append(MobChunkClaim.entTicking(level, pos))
                     .append(" forced=").append(MobChunkClaim.forcedHere(level, pos))
                     .append(" loaded=").append(MobChunkClaim.loaded(level, pos))
                     .append(" status=").append(MobChunkClaim.status(level, pos));
+            if (row.length() >= 150 || i + 1 == chunks.size()) {
+                LOGGER.info("[TC-M6-06-boss] [t_57f26295] summon-scan census{}", row);
+                row.setLength(0);
+            }
         }
-        return census.toString();
     }
 
     // ------------------------------------------------------------------ the summon arms
