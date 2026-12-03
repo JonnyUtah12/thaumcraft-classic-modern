@@ -261,8 +261,13 @@ public final class NoteScreenModel {
         }
     }
 
-    /** One pool cell as drawn: the tag, its top-left pixel, its amount, faded. */
-    public record PoolCell(String tag, int x, int y, int amount, boolean faded) {
+    /**
+     * A pool cell: the tag, its point, the player's pool amount (the original's
+     * amount glyph, {@code :281}) and the research table's per-aspect BONUS
+     * ({@code :282} — the sparkle term), plus the original's faded gate
+     * ({@code :274}: pool and bonus both empty).
+     */
+    public record PoolCell(String tag, int x, int y, int amount, int bonus, boolean faded) {
     }
 
     /**
@@ -350,6 +355,8 @@ public final class NoteScreenModel {
     // ------------------------------------------------------------- the state
     private ResearchNoteData note;
     private PlayerKnowledgeData knowledge = PlayerKnowledgeData.empty();
+    /** The window's per-tag bonus pool: empty for the note window (BD-26). */
+    private Map<String, Integer> poolBonus = Map.of();
     private int page;
     private String select1;
     private String select2;
@@ -381,6 +388,35 @@ public final class NoteScreenModel {
     /** The knowledge the pool, the veil and the arms read (the synced attachment). */
     public final void setKnowledge(final PlayerKnowledgeData value) {
         this.knowledge = value == null ? PlayerKnowledgeData.empty() : value;
+    }
+
+    /**
+     * The research table's per-aspect <b>bonus</b> pool — the original's
+     * {@code tileEntity.bonusAspects} ({@code GuiResearchTable.java:274,282,294,700,754}).
+     * Every pool gate the original reads adds it to the player's pool: a cell is
+     * payable when <em>either</em> has one, a cell is faded when <em>neither</em>
+     * does, and the tag's sparkle is this number.
+     *
+     * <p>The note window has no such pool (BD-26), so it never calls this and the
+     * map stays empty — every gate then reads the player's pool alone, exactly as
+     * the note screen has always behaved. The research table feeds it from its own
+     * menu's synced rows ({@code ResearchTableMenu.bonusAt}), never from a guess.</p>
+     */
+    public void setPoolBonus(final Map<String, Integer> bonus) {
+        this.poolBonus = bonus == null ? Map.of() : Map.copyOf(bonus);
+    }
+
+    /** The table's bonus for one tag: 0 for the note window, and for an unknown tag. */
+    public int bonusFor(final String tag) {
+        return tag == null ? 0 : this.poolBonus.getOrDefault(tag, 0);
+    }
+
+    /**
+     * The original's payable amount of a pool entry: the player's pool plus this
+     * window's bonus ({@code :274,294,700,754} all read the same sum).
+     */
+    public int payableAmount(final String tag) {
+        return (tag == null ? 0 : this.knowledge.aspectAmount(tag)) + bonusFor(tag);
     }
 
     /** The menu's ink mirror ({@code DATA_INK}); a scribe with 0 ink shows the tooltip. */
@@ -448,11 +484,14 @@ public final class NoteScreenModel {
             if (index >= this.page * PAGE_STEP && drawn < POOL_CELL_COUNT) {
                 final String tag = sorted.get(index);
                 final int amount = this.knowledge.aspectAmount(tag);
+                final int bonus = bonusFor(tag);
                 cells.add(new PoolCell(tag,
                         POOL_X + drawn / POOL_COLUMNS * POOL_CELL,
                         POOL_Y + drawn % POOL_COLUMNS * POOL_CELL,
                         amount,
-                        amount <= 0));
+                        bonus,
+                        // :274 — faded only when the pool AND the bonus are empty.
+                        amount <= 0 && bonus <= 0));
                 drawn++;
             }
         }
@@ -468,7 +507,8 @@ public final class NoteScreenModel {
         for (final PoolCell cell : poolCells()) {
             final int dx = mouseX - cell.x();
             final int dy = mouseY - cell.y();
-            if ((ignoreZero || cell.amount() > 0)
+            // :754 — payable means the pool OR the window's bonus has one.
+            if ((ignoreZero || payableAmount(cell.tag()) > 0)
                     && dx >= 0 && dy >= 0 && dx < POOL_CELL && dy < POOL_CELL) {
                 return cell.tag();
             }
@@ -503,10 +543,10 @@ public final class NoteScreenModel {
      * aspect has left the pool is dropped by the window itself, every frame.
      */
     public void clearUnpayableSelections() {
-        if (this.select1 != null && this.knowledge.aspectAmount(this.select1) <= 0) {
+        if (this.select1 != null && payableAmount(this.select1) <= 0) {
             this.select1 = null;
         }
-        if (this.select2 != null && this.knowledge.aspectAmount(this.select2) <= 0) {
+        if (this.select2 != null && payableAmount(this.select2) <= 0) {
             this.select2 = null;
         }
     }
@@ -780,8 +820,8 @@ public final class NoteScreenModel {
             if (tag != null && !isPrimal(tag)) {
                 final List<String> components = componentsOf(tag);
                 if (components.size() == 2
-                        && this.knowledge.aspectAmount(components.get(0)) > 0
-                        && this.knowledge.aspectAmount(components.get(1)) > 0) {
+                        && payableAmount(components.get(0)) > 0
+                        && payableAmount(components.get(1)) > 0) {
                     return ClickAction.SHIFT_COMBINE;
                 }
             }
@@ -842,7 +882,7 @@ public final class NoteScreenModel {
         }
         boolean affordable = true;
         for (final Map.Entry<String, Integer> entry : cost.entrySet()) {
-            if (this.knowledge.aspectAmount(entry.getKey()) < entry.getValue()) {
+            if (payableAmount(entry.getKey()) < entry.getValue()) {
                 affordable = false;
             }
         }

@@ -409,6 +409,62 @@ original *display strings*. See **D-016**, still open.
   `particle.thaumcraft.*` entry would be a *dead* key (`en_us.json` stays at
   241 keys); `docs/content-mapping.csv` has no FX/particle rows and its
   `kind` whitelist is closed, so the inventory stays at 1048 rows.
+- **Research table window: the interaction and art remainder, drawn (TC-M7-04-m2b-iii /
+  t_590193c0)** — `client/ResearchTableScreen.java` 460 → 1119 lines against the 927-line
+  `GuiResearchTable`, built on `main` @ `be8771f0`, which already carries the m2d tag renderer
+  (`fc22f7a`), so it is **reused, not re-derived** (no cross-line collision). Deleted: the
+  flat colour-block cell (`fillArea` + `aspect.getColor()`) that stood in for the aspect tag.
+  Added, every number read off the decompile: the inserted note's sheet family — `drawSheet`
+  :452-568 (the `parchment3.png` blit at (x+94, y+8) 150x150, the hex walk centred on `(x +
+  169, y + 83)` through `toPixel(9)`, the required hex's orb, the `_unknown.png` cover at
+  black 0.5F, the placed tag at 1.0F and the bonus hex at 0.66F `bw`), `drawHex` :390-409
+  (`hex1.png` ±8 quad at 0.25F under `glAlphaFunc(GL_GREATER, 1/255)`), `drawHexHighlight`
+  :411-431 (`hex2.png` with `glBlendFunc(GL_SRC_ALPHA, GL_ONE)`), `drawLine` :433-450 (3 px at
+  `glColor4f(0, 0.6, 0.8, 0.3 + sin((ticks + x)) * 0.3 + 0.3)`) over the pairs
+  `checkConnections` :570-597 admits — **reusing the landed note-lane geometry (`HexUtils`,
+  `HexLayout`, `ResearchNoteData`, `NotePuzzle`), not a second hex grid**; the rune clock as
+  the pure `research/SheetRunes` (the 250 ms gate :458-459, the `nextInt(120) - 60` roll
+  mapped by `Pixel.toHex(9)` :462, the occupied/note-hex refusal :463, `decay = lastRuneCheck
+  + 15000 + nextInt(10000)` :471, the `nextInt(16)` frame :472, the
+  0.5F/ramp-`progress*2`/fade-`1-progress` envelope times 0.66F :486-495, the expiry removal
+  :483-484, the empty-note clear :566) with `drawRune` :599-622 (`script.png`, the 90°
+  rotation under frame 16, `U = 0.0625 * rune`, the ±5 quad); the orb pair `drawOrb` :860-867
+  / :869-900 (per channel `0.7 + sin((ticks + x) / 10) * 0.15 + 0.15`, green /11, blue /12;
+  `ParticleEngine.PARTICLE_TEXTURE` as a 16 px quad at `U = 0.5 + (ticks % 8) / 8`, `V = 0.5`,
+  spans `0.0624375`, each channel /1.8 under the colour-blind config) on the hovered hex, the
+  required hex, the dragged tag and the combine plate; the two select wells at the original
+  (x+3, y+99) / (x+61, y+99); the lit combine plate and the camera plate on the reference's
+  gates (`RESEARCHDUPE && note.isComplete()` :254-256, the copy-cost plate on the (37, 5)
+  24x24 hover :104-130); the six arm sounds (`cameraclack` 0.4F, `hhoff` 0.2F, `hhon` 0.3F,
+  `write` 0.2F, `erase` 0.2F, `key` 0.3F, with the original's `1 + rand * 0.1` jitter) through
+  the model's `UiSound` table; and the `isMouseButtonDown` drag state completed by
+  `mouseDragged` (the original inherited it unused — additive completion, BD-149). The
+  pool/bonus is read from the menu's data slots — never guessed. **Stood-in, named:** the
+  `gui.png` / `gui_researchtable2.png` / `hex1.png` / `hex2.png` / `parchment3.png` /
+  `script.png` / `_unknown.png` sheets, the aspect sprites and the rune grid stay overlay-only
+  (D-004), so a code-only jar paints the panel tone, the aspect colour and the vanilla sparkle
+  in the original's boxes; **every audio byte** — the tree ships no `sounds.json` and 0 oggs
+  (`find src -name '*.ogg'` → 0), so these six sounds, like every registered Thaumcraft sound,
+  are silent in code-only builds (pre-existing tree-wide, D-004); and
+  `ResearchManager.completeAspect` behind the LEARN arm, which the original fires from
+  `ResearchManager.java:625`/`:765`/`:799`, `ItemThaumonomicon.java:71` and
+  `ScanManager.java:496`, never from the table. The sheet's own server halves (`duplicate` /
+  `placeAspect` / `recalculateBonus`) stay the note card's (BD-63). New in
+  `docs/BEHAVIORAL_DEVIATIONS.md`: **BD-149**. RED first: with the pre-fix screen restored
+  (`git checkout be8771f0 -- client/ResearchTableScreen.java`) and the new suites kept, `test
+  --tests '*ResearchTableScreenParityTest*' --tests '*SheetRunesTest*'` ran **19 tests / 2
+  failed**, exit **1** — `theWindowDrawsTheOriginalSPathNotTheStandIn` and
+  `theCopyPlateGateIsTheReferenceS`; `SheetRunesTest` is a new pure class and claims no RED.
+  Restored, the pair runs 19 / 0. Gates on this tree: `compileJava compileTestJava` exit
+  `0`; `build` exit `0` with `1273` unit tests and 0 failures;
+  `runGameTestServer` exit `0` (`559` required tests); the `-Ptc.noCurios` leg
+  exit `0`; `scripts/bd_ledger.py check` reports the same incumbent rows main reports
+  (BD-96, BD-99…BD-133 ship 9 cells — pre-existing on main, not this card);
+  `check_docs_cites.py` 107 cites / 0 stale; `build_feature_matrix.py --check` over 1049
+  content rows. `ResearchTableGameTest`'s server-side contract (menu-type resolution, the
+  tile-identity negatives, the slot anchors, the `dataValue(-1)` / `dataValue(DATA_COUNT)`
+  boundary) is unchanged and green.
+
 
 ## [0.1.0-alpha.4] - 2026-10-28
 

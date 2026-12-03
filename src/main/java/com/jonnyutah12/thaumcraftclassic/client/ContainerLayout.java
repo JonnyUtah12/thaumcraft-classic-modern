@@ -946,6 +946,114 @@ public final class ContainerLayout {
     public static final int RT_PLATE_COOLDOWN_TINT = 0xA8404040;
     public static final int RT_NOTICE_COLOUR = 0xFFFFFFFF;
     public static final int RT_NOTICE_LINE_GAP = 10;
+
+    // ---------------------------------------------------------------- the art
+    //
+    // TC-M7-04-m2b-iii (t_590193c0): every rectangle below is one of the
+    // original's own blits, transcribed from GuiResearchTable.java with its
+    // sheet, its texel corner and its size, so the window can draw the sheet
+    // when this build carries the bytes and name the flat stand-in when it does
+    // not (D-004 — the original sheets are ARR-overlay rows of
+    // docs/asset-mapping.csv; ScreenPanel.drawSheet is the gate).
+
+    /** The window's sheet ({@code :113,235} — {@code textures/gui/guiresearchtable2.png}). */
+    public static final ResourceLocation RT_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/gui/guiresearchtable2.png");
+    /** {@code :236} — the top piece: {@code blit(0, 0, 0, 0, 255, 167)}. */
+    public static final int RT_PANEL_PIECE_U = 0;
+    public static final int RT_PANEL_PIECE_V = 0;
+    public static final int RT_PANEL_PIECE_WIDTH = 255;
+    public static final int RT_PANEL_PIECE_HEIGHT = 167;
+    /** {@code :237} — the player piece: {@code blit(40, 167, 0, 166, 184, 88)}. */
+    public static final int RT_STRIP_PIECE_X = 40;
+    public static final int RT_STRIP_PIECE_Y = 167;
+    public static final int RT_STRIP_PIECE_U = 0;
+    public static final int RT_STRIP_PIECE_V = 166;
+    public static final int RT_STRIP_PIECE_WIDTH = 184;
+    public static final int RT_STRIP_PIECE_HEIGHT = 88;
+    /** {@code :243} — the back rail's texels: {@code (184, 208)} inside 24x8. */
+    public static final int RT_RAIL_PREV_U = 184;
+    public static final int RT_RAIL_PREV_V = 208;
+    /** {@code :239} — the forward rail's texels: {@code (208, 208)} inside 24x8. */
+    public static final int RT_RAIL_NEXT_U = 208;
+    public static final int RT_RAIL_NEXT_V = 208;
+    /** {@code :247} — the combine plate: {@code (184, 184)} inside 32x16. */
+    public static final int RT_COMBINE_U = 184;
+    public static final int RT_COMBINE_V = 184;
+    /** {@code :251} — the cooldown wash over it: {@code (184, 168)} inside 32x16. */
+    public static final int RT_COMBINE_COOLDOWN_U = 184;
+    public static final int RT_COMBINE_COOLDOWN_V = 168;
+    /** {@code :255} — the camera plate: {@code (232, 200)} inside 24x24. */
+    public static final int RT_DUPE_U = 232;
+    public static final int RT_DUPE_V = 200;
+    /** {@code :114} — the copy-cost plate: {@code (184, 224)} inside 48x16. */
+    public static final int RT_COPY_PLATE_U = 184;
+    public static final int RT_COPY_PLATE_V = 224;
+
+    /**
+     * The orb the original drew from the particle sheet
+     * ({@code :869-900} — {@code ParticleEngine.particleTexture}): a 16x16 quad
+     * at the point, sampling a 16-texel window whose U steps one eighth of the
+     * sheet per client tick, and whose V sits at the sheet's middle.
+     */
+    public static final int RT_ORB_SIZE = 16;
+    public static final int RT_ORB_FRAMES = 8;
+    public static final float RT_ORB_U_BASE = 0.5F;
+    public static final float RT_ORB_V_BASE = 0.5F;
+    /** {@code :888,890} — both spans are {@code 0.0624375} of the sheet. */
+    public static final float RT_ORB_SPAN = 0.0624375F;
+    /** {@code :875-879} — the colour-blind config divides each channel by 1.8. */
+    public static final float RT_ORB_COLOUR_BLIND_DIVISOR = 1.8F;
+
+    /**
+     * The orb's U window for a client tick: the original's
+     * {@code part = ticksExisted % 8}, {@code u = 0.5 + part / 8}
+     * ({@code :886-887}).
+     */
+    public static float orbFrameU(final int tickCount) {
+        return RT_ORB_U_BASE + (tickCount % RT_ORB_FRAMES) / (float) RT_ORB_FRAMES;
+    }
+
+    /** {@code :875-879} — one channel under the colour-blind rule. */
+    public static float orbChannelColourBlind(final float channel) {
+        return channel / RT_ORB_COLOUR_BLIND_DIVISOR;
+    }
+
+    /** The blank hex's sheet ({@code :394} — {@code textures/gui/hex1.png}). */
+    public static final ResourceLocation HEX1_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/gui/hex1.png");
+    /** The hover highlight's sheet ({@code :416} — {@code textures/gui/hex2.png}). */
+    public static final ResourceLocation HEX2_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/gui/hex2.png");
+    /** The sheet's parchment ({@code :455} — {@code textures/misc/parchment3.png}). */
+    public static final ResourceLocation PARCHMENT_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/misc/parchment3.png");
+    /** The rune strip ({@code :601} — {@code textures/misc/script.png}). */
+    public static final ResourceLocation SCRIPT_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/misc/script.png");
+    /** The component preview's plate ({@code :335} — {@code textures/aspects/_back.png}). */
+    public static final ResourceLocation ASPECT_BACK_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/aspects/_back.png");
+    /** The undiscovered-aspect veil ({@code :542} — {@code textures/aspects/_unknown.png}). */
+    public static final ResourceLocation ASPECT_UNKNOWN_SHEET =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "textures/aspects/_unknown.png");
+
+    /**
+     * The tooltip's component preview ({@code :331-350}): RESEARCHER_1 and a
+     * non-primal hovered cell open it, and it is two 16 px plates of
+     * {@code _back.png} scaled 1.25 — so 20 px on screen — at the cursor plus
+     * {@code (6,6)} and {@code (24,6)}, with the two component tags drawn at
+     * the original's own points {@code (8,8)} and {@code (26,8)}.
+     */
+    public static final int RT_PREVIEW_QUAD = 16;
+    public static final float RT_PREVIEW_SCALE = 1.25F;
+    public static final int RT_PREVIEW_BACK1_X = 6;
+    public static final int RT_PREVIEW_BACK2_X = 24;
+    public static final int RT_PREVIEW_BACK_Y = 6;
+    public static final int RT_PREVIEW_TAG1_X = 8;
+    public static final int RT_PREVIEW_TAG2_X = 26;
+    public static final int RT_PREVIEW_TAG_Y = 8;
+
     /** Cell x of the original's aspect walk: {@code (drawn / 5) * 16} from {@code (10,40)}. */
     public static int researchTableGridX(final int drawn) {
         return RT_ASPECT_X + drawn / RT_ASPECT_COLS * RT_ASPECT_CELL;
