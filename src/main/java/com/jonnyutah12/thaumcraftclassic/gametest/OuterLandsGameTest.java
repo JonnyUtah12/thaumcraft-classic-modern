@@ -12,6 +12,7 @@ import com.jonnyutah12.thaumcraftclassic.world.outerlands.EldritchMazeHost;
 import com.jonnyutah12.thaumcraftclassic.world.outerlands.MazeGenerator;
 import com.jonnyutah12.thaumcraftclassic.world.outerlands.MazeHandler;
 import com.jonnyutah12.thaumcraftclassic.world.outerlands.OuterLands;
+import com.jonnyutah12.thaumcraftclassic.world.outerlands.gen.GenBossRoom;
 import com.jonnyutah12.thaumcraftclassic.world.outerlands.gen.GenCommon;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -30,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -163,6 +165,24 @@ public final class OuterLandsGameTest {
             }
         }
         return new int[] {eldritch, stairs, nothing, nonAir, airy};
+    }
+
+    /**
+     * Lay air through a box so a probe measures its own output over a baseline it built. The test
+     * level is shared and maze worldgen fills it, so a clean box is a precondition the probe has to
+     * establish, not one it may assume (docs/testing.md, the shared level).
+     */
+    private static void clearBox(final ServerLevel level, final int x0, final int x1, final int y0,
+                                 final int y1, final int z0, final int z1) {
+        final var cursor = new BlockPos.MutableBlockPos();
+        final BlockState air = Blocks.AIR.defaultBlockState();
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    level.setBlockAndUpdate(cursor.set(x, y, z), air);
+                }
+            }
+        }
     }
 
     /**
@@ -562,10 +582,30 @@ public final class OuterLandsGameTest {
      * are NOT symmetric: GenBossRoom lays the 7x7 PAT_DOORWAY with its own axis per side, so the
      * shape is pinned per side and measured, not argued from the pattern's symmetry.
      */
-    private static final int[] DOOR_NORTH = {0, 4, 21, 7};
-    private static final int[] DOOR_SOUTH = {1, 2, 54, 0};
-    private static final int[] DOOR_EAST = {1, 5, 29, 7};
-    private static final int[] DOOR_WEST = {0, 0, 77, 0};
+    /**
+     * One 11x7 doorway plane of an open-sided boss-room cell, per side, as the DELTA the drive lays
+     * over the plane's ambient census: blockEldritch / eldritch stairs / air / blockEldritchNothing.
+     * Air is negative because the drive consumes it. The four sides are NOT symmetric: Gen2x2 lays
+     * its bands and GenCommon.generateConnections lays its PAT_CONNECT tip pass per open side, so
+     * the shape is pinned per side and measured, not argued from symmetry.
+     *
+     * <p>The delta, not the absolute box count, is the contract: the test level is shared, and a
+     * boss-room census box in it was measured carrying 3 blockEldritch + 46 eldritch stairs + 689
+     * blockEldritchNothing = 1871 non-air before this probe laid a cell (maze worldgen building a
+     * neighbour's room). The absolute pins this replaced (0/4/21/7, 1/2/54/0, 1/5/29/7, 0/0/77/0)
+     * were one batch's contamination and went red 18/18 on card t_b4785e2c.</p>
+     *
+     * <p>Each number follows the 1.7.10 reference, not the port's own constants: north +7
+     * eldritchNothing is the Gen2x2 void band at room-local a==2 (ref Gen2x2 L22-30) over the seven
+     * doorway rows, and the 56 air it consumes is the crust band at room-local a==3 (ref L32-40,
+     * eight plane columns x seven rows); the stairs are the PAT_CONNECT tip pass
+     * ({@code justthetip}, w/h in 2..8, ref GenCommon) on that side; west is 0/0/0/0 because the
+     * west connection lays at room-local x &lt;= 3 while the plane the probe reads starts at x+10.</p>
+     */
+    private static final int[] DOOR_NORTH = {0, 4, -56, 7};
+    private static final int[] DOOR_SOUTH = {0, 2, -23, 0};
+    private static final int[] DOOR_EAST = {0, 5, -48, 7};
+    private static final int[] DOOR_WEST = {0, 0, 0, 0};
 
     /** The closed-sided doorway's write at the absolute world column (0, ROOM_Y..ROOM_Y+12, 0). */
     private static final int WORLD_COLUMN_LEAK = 7;
@@ -612,6 +652,12 @@ public final class OuterLandsGameTest {
         final int cz = 40;
         final int dx = 46;
         final int dz = 46;
+        // The envelope's AMBIENT census, taken before this probe lays a single cell. A world scan is
+        // a DELTA over an ambient baseline, never an absolute total (docs/testing.md, the shared
+        // level): if a neighbour's room stands in this box, the census below is not this fixture's
+        // output, and the failure has to say so instead of printing numbers nobody can attribute.
+        final int[] base = census(outer, cx * 16 - 8, cx * 16 + 23, OuterLands.ROOM_Y,
+                OuterLands.ROOM_Y + 15, cz * 16 - 8, cz * 16 + 23);
         MazeHandler.putToHashMap(outer, new CellLoc(cx, cz), new Cell(BOSS_CELL));
         MazeHandler.putToHashMap(outer, new CellLoc(dx, dz), new Cell(OPEN_SIDES_BOSS_CELL));
         helper.assertTrue(MazeHandler.generateEldritch(outer, new Random(3), cx, cz)
@@ -639,7 +685,10 @@ public final class OuterLandsGameTest {
                         + " leaves for a closed-sided feature-2 cell is " + SHELL_ELDRITCH + " + "
                         + SHELL_STAIRS + " + " + SHELL_NOTHING + " = " + SHELL_NONAIR + " (a shell"
                         + " missing cells is the block-support class of docs/testing.md: "
-                        + chunkFacts(outer, cx * 16 - 8, cz * 16 - 8) + ")");
+                        + chunkFacts(outer, cx * 16 - 8, cz * 16 - 8) + "; ambient baseline before"
+                        + " this probe laid a cell: " + base[0] + " blockEldritch + " + base[1]
+                        + " eldritch stairs + " + base[2] + " blockEldritchNothing = " + base[3]
+                        + " non-air / " + base[4] + " air)");
         // A closed-sided cell lays NOTHING on its doorway planes: the whole 7x7 pattern went to the
         // cell's NW corner (the world-column assert below). This is the fact the old probe was
         // missing — its "doorway" assert was reading the room shell all along.
@@ -655,10 +704,26 @@ public final class OuterLandsGameTest {
                             + " cell's NW corner, outside every plane");
         }
 
-        // The seam proper: each open side lays its 11x7 doorway plane INSIDE the cell (NORTH at
-        // z+3 for a in 0..10, SOUTH at z+13 for a in 10..20, WEST at x+3 for a in 10..20, EAST at
-        // x+13 for a in 0..10, seven rows from ROOM_Y+2). Pinned per side, and a short plane names
-        // the closed side that closed it.
+        // The seam proper, measured on a precondition THIS probe owns.
+        //
+        // Measured on card t_b4785e2c, 18 legs at 316bed5f (9 with-Curios + 9 no-Curios, every
+        // no-Curios leg carrying "Accessory layer: built-in fallback active"): the plane assert over
+        // the sweep-driven cell (46,46) was RED in 18/18 legs with the same message — north laid
+        // 1/4/21/7 where the pin (measured over 12 legs of card t_ec250b53) says 0/4/21/7, and south
+        // laid 0/2/54/0 where that pin says 1/2/54/0. Exactly ONE blockEldritch moves between the
+        // two planes. It is the 2x2 room's connection stub: Gen2x2.generateConnections draws its axis
+        // with random.nextInt(2) (Gen2x2.java:505), and the Random this probe passes (new Random(3))
+        // has already been consumed by the maze sweep that walks the SHARED cell map, so the draw's
+        // stream position is a function of which other probes the batch put cells into that map. A
+        // plane census containing that stub is a draw on the batch, not the seam's contract
+        // (docs/testing.md: "the layout is not stable across runs"). The closed-sided cell (40,40) is
+        // untouched: its sides are closed so generateConnections lays no stub, and its shell census
+        // held exactly in 18/18 legs.
+        //
+        // So the doorway is pinned where the probe owns the draw: a probe-exclusive cell driven
+        // straight through the shipped entry GenBossRoom.generateRoom with a FRESH Random on a stream
+        // nobody else has consumed — same generator, same 2x2 room, same 7x7 PAT_DOORWAY, same
+        // last-open-side rule. The (46,46) planes stay as a diagnostic in the failure text.
         final StringBuilder planes = new StringBuilder();
         for (final Direction side : SIDES) {
             final int[] plane = doorwayPlane(outer, dx, dz, side);
@@ -666,22 +731,80 @@ public final class OuterLandsGameTest {
                     .append(plane[0]).append('/').append(plane[1]).append('/').append(plane[2])
                     .append('/').append(plane[3]);
         }
-        for (final Direction side : SIDES) {
-            final int[] plane = doorwayPlane(outer, dx, dz, side);
+        final int sx = 52;
+        final int sz = 52;
+        // The probe builds the enclosure it measures. The test level is shared and the maze's own
+        // worldgen builds rooms in it: cell (52,52) was measured arriving with 0/4/21/7 on its north
+        // plane and 2430 non-air in the box, where the drive on a clean box lays 0/4/-56/7 — the
+        // drive is idempotent, so on a pre-built room its delta is 0/0/0/0. So the envelope is
+        // cleared to air first, and the delta over that cleared baseline is this drive's output
+        // (docs/testing.md: a world scan is a DELTA over an ambient baseline, never an absolute
+        // total). Cell (52,52) is this probe's: no probe in the suite names it.
+        clearBox(outer, sx * 16 - 8, sx * 16 + 23, OuterLands.ROOM_Y, OuterLands.ROOM_Y + 15,
+                sz * 16 - 8, sz * 16 + 23);
+        final int[][] pbase = new int[SIDES.length][];
+        for (int i = 0; i < SIDES.length; i++) {
+            pbase[i] = doorwayPlane(outer, sx, sz, SIDES[i]);
+        }
+        final int ringBase = ringEldritch(outer, sx, sz);
+        final int[] sbase = census(outer, sx * 16 - 8, sx * 16 + 23, OuterLands.ROOM_Y,
+                OuterLands.ROOM_Y + 15, sz * 16 - 8, sz * 16 + 23);
+        helper.assertTrue(pbase[0][0] + pbase[0][1] + pbase[0][3] == 0 && pbase[0][2] == 77
+                        && pbase[1][0] + pbase[1][1] + pbase[1][3] == 0 && pbase[1][2] == 77
+                        && pbase[2][0] + pbase[2][1] + pbase[2][3] == 0 && pbase[2][2] == 77
+                        && pbase[3][0] + pbase[3][1] + pbase[3][3] == 0 && pbase[3][2] == 77
+                        && sbase[3] == 0 && sbase[4] == 16384 && ringBase == 0,
+                "the seam cell's (" + sx + "," + sz + ") envelope is not the cleared enclosure the"
+                        + " drive is measured over: the four planes carry " + pbase[0][0] + "/"
+                        + pbase[0][1] + "/" + pbase[0][2] + "/" + pbase[0][3] + ", " + pbase[1][0]
+                        + "/" + pbase[1][1] + "/" + pbase[1][2] + "/" + pbase[1][3] + ", " + pbase[2][0]
+                        + "/" + pbase[2][1] + "/" + pbase[2][2] + "/" + pbase[2][3] + ", " + pbase[3][0]
+                        + "/" + pbase[3][1] + "/" + pbase[3][2] + "/" + pbase[3][3]
+                        + " (blockEldritch/stairs/air/nothing, each plane 77 cells), the box holds "
+                        + sbase[3] + " non-air / " + sbase[4] + " air of 16384 and the ring "
+                        + ringBase + " blockEldritch after the clear ("
+                        + chunkFacts(outer, sx * 16 - 8, sz * 16 - 8) + ")");
+        GenBossRoom.generateRoom(outer, new Random(3), sx, sz, 0, OuterLands.ROOM_Y, 0,
+                new Cell(OPEN_SIDES_BOSS_CELL));
+        final StringBuilder splanes = new StringBuilder();
+        for (int i = 0; i < SIDES.length; i++) {
+            final int[] plane = doorwayPlane(outer, sx, sz, SIDES[i]);
+            splanes.append(' ').append(SIDES[i].getName()).append('=')
+                    .append(plane[0] - pbase[i][0]).append('/').append(plane[1] - pbase[i][1])
+                    .append('/').append(plane[2] - pbase[i][2]).append('/').append(plane[3] - pbase[i][3]);
+        }
+        for (int i = 0; i < SIDES.length; i++) {
+            final Direction side = SIDES[i];
+            final int[] plane = doorwayPlane(outer, sx, sz, side);
             final int[] shipped = doorShape(side);
-            helper.assertTrue(plane[0] == shipped[0] && plane[1] == shipped[1]
-                            && plane[2] == shipped[2] && plane[3] == shipped[3],
+            helper.assertTrue(plane[0] - pbase[i][0] == shipped[0] && plane[1] - pbase[i][1] == shipped[1]
+                            && plane[2] - pbase[i][2] == shipped[2] && plane[3] - pbase[i][3] == shipped[3],
                     "the " + side.getName() + " doorway plane of the open-sided boss-room cell ("
-                    + dx + "," + dz + ") is blockEldritch/eldritchStairs/air/eldritchNothing = "
-                    + plane[0] + "/" + plane[1] + "/" + plane[2] + "/" + plane[3] + " of 77 cells;"
-                    + " the seam ships " + shipped[0] + "/" + shipped[1] + "/" + shipped[2] + "/"
-                    + shipped[3] + ". Every side of the cell under measurement is open, so a plane"
-                    + " that changed shape means the side bit (" + sideBit(Direction.NORTH) + " N, "
+                    + sx + "," + sz + "), driven straight through GenBossRoom.generateRoom with a"
+                    + " fresh Random(3) on a probe-exclusive cell, DELTA-ed blockEldritch/eldritchStairs"
+                    + "/air/eldritchNothing = " + (plane[0] - pbase[i][0]) + "/" + (plane[1] - pbase[i][1])
+                    + "/" + (plane[2] - pbase[i][2]) + "/" + (plane[3] - pbase[i][3]) + " over the"
+                    + " " + pbase[i][0] + "/" + pbase[i][1] + "/" + pbase[i][2] + "/" + pbase[i][3]
+                    + " the box already carried (box ambient " + sbase[3] + " non-air); the seam ships "
+                    + shipped[0] + "/" + shipped[1] + "/" + shipped[2] + "/" + shipped[3]
+                    + ". Every side of the cell under measurement is open, so a plane whose delta"
+                    + " changed shape means the side bit (" + sideBit(Direction.NORTH) + " N, "
                     + sideBit(Direction.SOUTH) + " S, " + sideBit(Direction.EAST) + " E, "
                     + sideBit(Direction.WEST) + " W) stopped being set: the side bits are the"
-                    + " doorway's target-cell precondition, and a closed side moves that side's"
-                    + " whole 11x7 plane to the cell's NW corner. All four sides:" + planes);
+                    + " doorway's target-cell precondition, and a closed side moves that side's whole"
+                    + " 11x7 plane to the cell's NW corner. All four deltas:" + splanes
+                    + " (the sweep-driven cell (" + dx + "," + dz + ") absolute planes:" + planes + ")");
         }
+
+        // The doorway of a cell whose sides are open belongs inside that cell: the drive adds no
+        // blockEldritch to the 1-cell ring around the seam cell's footprint.
+        final int sring = ringEldritch(outer, sx, sz) - ringBase;
+        helper.assertTrue(sring == 0,
+                "the doorway of the open-sided boss-room cell (" + sx + "," + sz + ") added " + sring
+                        + " blockEldritch to the 1-cell ring around the cell footprint in the"
+                        + " doorway's y band — the doorway belongs inside the cell whose sides are"
+                        + " open (the sweep-driven cell (" + dx + "," + dz + ") absolute planes:"
+                        + planes + ")");
 
         // The leak, pinned as a deviation record so it is loud in both directions: the closed-side
         // doorway of cell (40,40) writes the seven pattern rows at the ABSOLUTE world column
