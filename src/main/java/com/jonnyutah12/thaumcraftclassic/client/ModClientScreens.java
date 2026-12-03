@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArcaneWorkbench;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFoci;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogGolems;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogPech;
@@ -99,6 +100,11 @@ public final class ModClientScreens {
         // TC-M7-04-m3-b: the pech trade window (gui_id 1, GuiPech) — the 175x232
         // panel, the 2x2 output grid and the conditional dice overlay (BD-73).
         event.register(CatalogPech.GUI_PECH.get(), PechScreen::new);
+        // TC-M7-04-m3: the focus pouch (gui_id 5, GuiFocusPouch). Its menu type
+        // is the pouch's own family's holder (TC-M6-02's CatalogFoci), which is
+        // why this is the one wiring line that points outside the two catalogs
+        // the earlier GUI cards filled.
+        event.register(CatalogFoci.GUI_FOCUS_POUCH.get(), FocusPouchScreen::new);
     }
 
     private ModClientScreens() {
