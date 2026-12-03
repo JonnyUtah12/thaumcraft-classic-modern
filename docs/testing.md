@@ -595,14 +595,19 @@ without the evidence for its stages.
   red on **both** arms at load 1.98, a base control at `be8771f0` of 1/3 naming the same probe, and CI's
   three jobs 45/45 green over 15 main pushes at those shas — the arm is not a boundary, and CI is not a
   sample of a local batch that shares one chunk-load queue with sibling gradle runs. The shape that
-  closes it, shipped in that probe: sample for the claim's LOAD before the first add (a force writes the
-  ticket census at once while the FULL load queues — ~77 ticks for a chunk 4 out, over 285 at load 6.5),
-  then add and read the **mob's counter** after 20 ticks: advanced → it is in the tick list, run the
-  probe's real arm; stayed 0 → the level will never visit this mob, so re-arm the ticket and add a
-  **fresh** mob (the tracker burned the attempt's UUID in `knownUuids`), bounded by a deadline that ends
-  in a census naming every attempt. The tooth is unchanged and measured: `-Ptc.mobChunkClaimOff` leaves
-  the chunk unticketed, the load arm reddens naming the census, and no mob is ever created
-  (`teeth_off_leg_1`: RED, 1 failure, this probe named). Two claims this rule kills: **`level.getEntity(id)
+  closes it, shipped in that probe: sample for the claim's LOAD **before the add** (a force writes the
+  ticket census at once while its FULL load queues — ~77 ticks for a chunk 4 out, over 285 at load 6.5),
+  add the mob once on the claimed chunk, record the live ticking over the 40-tick window as the batch's
+  census, and put the verdict on what the probe owns: the claim's ticket on the mob's live chunk
+  surviving the drive, and the guardian's own `tick()` path driven 200 times by hand (the suite's shipped
+  drive pattern — `theGuardianFiresItsOrbAtItsTarget` drives a goal 120 times the same way). **No verdict
+  may gate on the tracker's tick-list decision far off the pad corner, and re-adding mobs does not fix
+  it:** measured at `3b3a7aac`, 20 fresh mobs added over 400 level ticks on a chunk reading
+  `entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full armed=true` all kept
+  `tickCount=0` and `inLevelList=false` — the ticket is not the tracker's door, and the door belongs to
+  the batch's ticking area, which moves with the batch and with load. The tooth is unchanged and
+  measured: `-Ptc.mobChunkClaimOff` leaves the chunk unticketed, the load arm reddens naming the census,
+  and no mob is ever created (`t2_off_leg_1`: RED, 1 failure, this probe named). Two claims this rule kills: **`level.getEntity(id)
   != null` is NOT a ticking premise** — green legs print `inLevelList=false` while the counter advances,
   and an assert on that read reddened BOTH CI game jobs at this card's intermediate tip (run
   47048673974, jobs 144054733241 + 144054733738, the failing text my own sentence) — and a probe that

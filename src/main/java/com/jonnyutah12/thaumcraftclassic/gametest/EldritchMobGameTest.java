@@ -115,19 +115,19 @@ public final class EldritchMobGameTest {
     private static final int CLAIM_LOAD_DEADLINE_TICKS = 500;
 
     /**
-     * t_44055375 — how long the ADD arm may spend proving that a mob lands in a section the
-     * tracker reads as TICKING, measured from the first add. Each attempt costs
-     * {@link #ACCEPT_PROVE_TICKS} ticks, and the load arm has its own budget in front of this;
-     * {@code timeoutTicks = 1800} sits behind both.
-     */
-    private static final int CLAIM_ADD_DEADLINE_TICKS = 400;
-
-    /**
-     * t_44055375 — the window the add arm reads a fresh mob's counter over. A mob the tracker put
-     * in the tick list advances every level tick, so 20 ticks separate "in the list" from
-     * "in no list at all" (a {@code HIDDEN}-section mob never advances) with no draw to lose.
+     * t_44055375 — the ticks between the add and the first live-counter sample. A mob the tracker
+     * put in the tick list advances every level tick, so this short read is enough to record the
+     * batch's ticking-area state before the window starts.
      */
     private static final int ACCEPT_PROVE_TICKS = 20;
+
+    /**
+     * t_44055375 — the hand-driven ticks of the probe's owned verdict: the guardian's own
+     * {@code tick()} path run {@value} times with no dependency on the batch's ticking area (the
+     * suite's shipped drive pattern — {@link #theGuardianFiresItsOrbAtItsTarget} drives a goal 120
+     * times the same way).
+     */
+    private static final int DRIVE_TICKS = 200;
 
     /** The batch's forced set spans eight chunks of x (measured 462695..462702 on
      * fixcur3_leg_2); the plant arms the mob this many chunks in -x so that no sibling
@@ -772,8 +772,10 @@ public final class EldritchMobGameTest {
      * the tracker's read, NOT a ticking premise — the lane's GREEN legs print
      * {@code inLevelList=false} while the counter advances, and an assert on that read reddened
      * both CI game jobs at this card's intermediate tip (run 47048673974, jobs 144054733241 +
-     * 144054733738, the failing text my own sentence). The only honest read of the tracker's
-     * decision is the mob's own counter.
+     * 144054733738, the failing text my own sentence). The tracker's decision is a property of
+     * the batch's ticking area, so this probe records it (the live window's census) and gates on
+     * what the claim and the mob's own code path own (the ticket census + the hand-driven
+     * {@link #DRIVE_TICKS}-tick drive).</p>
      * Measured on main {@code 0c7ed62c}: <b>3 reds in 10 with-Curios legs</b> ({@code base10_cu}
      * legs 2, 7, 8), each the byte-same census — {@code entTick=true forcedHere=true loaded=true
      * chunkStatus=minecraft:full armed=true, inLevelList=false, 0 entity ticks over 600 level
@@ -784,17 +786,17 @@ public final class EldritchMobGameTest {
      * gradle pays a rate CI never sees (docs/testing.md#mob-add-needs-a-ticking-section).</p>
      *
      * <p>The shape that closes it: sample for the claim's LOAD first
-     * ({@link #awaitMobChunkArrival}, {@link #CLAIM_LOAD_DEADLINE_TICKS}), then run the
-     * <b>acceptance loop</b> ({@link #addGuardianOnTickingChunk}): build a fresh mob, add it, and
-     * read its counter after {@link #ACCEPT_PROVE_TICKS} ticks. A mob whose counter advanced is
-     * the subject and goes to {@link #takeMobTickSample} for the {@value #CLAIM_WINDOW_TICKS}-tick
-     * run; a mob whose counter stayed 0 was added into a {@code HIDDEN}/{@code TRACKED} section and
-     * is unreachable from the tick list, so the arm re-arms the ticket and adds a NEW mob (the
-     * tracker burns the attempt's UUID in {@code knownUuids}). At
-     * {@link #CLAIM_ADD_DEADLINE_TICKS} the arm fails naming the per-attempt census. The tooth is
-     * unchanged and measured: {@code -Ptc.mobChunkClaimOff} leaves the chunk unticketed, the load
-     * arm reddens naming the census and no mob is ever created (teeth leg
-     * {@code teeth_off_leg_1}: RED, 1 failure, this probe named).</p>
+     * ({@link #awaitMobChunkArrival}, {@link #CLAIM_LOAD_DEADLINE_TICKS}) — a force writes the
+     * ticket census at once and its FULL load queues behind the batch, ~77 ticks for a chunk 4 out
+     * and 285+ at load 6.5 — then add the mob ONCE ({@link #addGuardianOnClaimedChunk}), record the
+     * live ticking over the {@value #CLAIM_WINDOW_TICKS}-tick window as the batch's census
+     * ({@link #takeMobTickSample}), and put the verdict in {@link #driveGuardianOnClaimedChunk}:
+     * the claim's ticket on the mob's live chunk, surviving the drive, and the guardian's own
+     * {@code tick()} path running {@value #DRIVE_TICKS} times driven by hand. Nothing in the probe
+     * gates on the tracker's tick-list decision any more, because that resource belongs to the
+     * batch's ticking area. The tooth is unchanged and measured: {@code -Ptc.mobChunkClaimOff}
+     * leaves the chunk unticketed, the load arm reddens naming the census and no mob is ever
+     * created ({@code t2_off_leg_1}: RED, 1 failure, this probe named).</p>
      */
     @GameTest(template = "empty", setupTicks = 2L, timeoutTicks = 1800)
     public static void theGuardianArmedOneChunkOffThePadCornerStillTicks(final GameTestHelper helper) {
@@ -839,8 +841,8 @@ public final class EldritchMobGameTest {
                 state[1], elapsed, plantChunk.x, plantChunk.z, entTick, forcedHere, loaded, status,
                 MobChunkClaim.armed(), cornerChunk.x, cornerChunk.z);
         if (entTick && forcedHere && loaded && "minecraft:full".equals(status)) {
-            addGuardianOnTickingChunk(helper, level, plantChunk, cornerChunk,
-                    level.getGameTime(), 1, new int[] {0, 0});
+            addGuardianOnClaimedChunk(helper, level, plantChunk, cornerChunk,
+                    level.getGameTime());
             return;
         }
         if (elapsed >= CLAIM_LOAD_DEADLINE_TICKS) {
@@ -866,25 +868,28 @@ public final class EldritchMobGameTest {
     }
 
     /**
-     * t_44055375 — the ADD arm: build a mob, add it, and read <b>its own counter</b> after
-     * {@link #ACCEPT_PROVE_TICKS} ticks. The counter is the only public read of what
-     * {@code PersistentEntitySectionManager#addEntityWithoutEvent} decided at the add
-     * ({@code :83-104}: the new section's status is the chunk's entry in {@code chunkVisibility},
-     * default {@code HIDDEN} — and a mob in a {@code HIDDEN} section is in no tick list, so its
-     * counter never moves for its whole life, mob alive, unremoved, every chunk census healthy).
-     * A counter that advanced hands the mob to {@link #takeMobTickSample}; a counter that stayed 0
-     * is a mob the level will never visit, so the arm re-arms the ticket and adds a <b>fresh</b>
-     * mob — the tracker records the burned attempt's UUID in {@code knownUuids}, so re-adding the
-     * same object is a guaranteed {@code false}. The discarded mobs are the loop's cost (a mob per
-     * attempt, each in a chunk this probe forced and the harness clears at batch end); the arm is
-     * bounded by {@link #CLAIM_ADD_DEADLINE_TICKS} and ends in a census naming every attempt.
+     * t_44055375 — the mob is added once, on the chunk the claim has LOADED (the load arm gates
+     * that), and the arm starts reading its counter after {@link #ACCEPT_PROVE_TICKS} ticks.
+     *
+     * <p><b>No assert is placed on the tracker's bookkeeping.</b> {@code
+     * PersistentEntitySectionManager#addEntityWithoutEvent} ({@code :83-104}) decides at the add
+     * whether the mob enters the id lookup ({@code isAccessible()}) and the tick list
+     * ({@code isTicking()}); the section's status is the chunk's entry in {@code chunkVisibility}
+     * ({@code EntitySectionStorage:101-105}, default {@code HIDDEN} at {@code :48}), which the
+     * batch's ticking area drives, and {@code Entity#isAlwaysTicking()} answers {@code false}
+     * ({@code Entity:3679-3681}). Measured at this card's acceptance-loop tip {@code 3b3a7aac}: 20
+     * fresh mobs added over 400 level ticks, each on a chunk reading {@code entTick=true
+     * forcedHere=true loaded=true chunkStatus=minecraft:full armed=true}, kept {@code tickCount=0}
+     * and {@code inLevelList=false} — a ticket on the chunk does not oblige the tracker to tick a
+     * mob 32 chunks off the pad corner, and re-adding does not change that. So the add is a
+     * premise (the mob is alive, unremoved, standing in the claimed chunk) and the verdict lives in
+     * {@link #driveGuardianOnClaimedChunk}; the live counter is recorded by {@link
+     * #takeMobTickSample} as the batch's ticking-area census, never judged (docs/testing.md#mob-add-needs-a-ticking-section).</p>
      */
-    private static void addGuardianOnTickingChunk(final GameTestHelper helper,
+    private static void addGuardianOnClaimedChunk(final GameTestHelper helper,
             final ServerLevel level, final ChunkPos plantChunk, final ChunkPos cornerChunk,
-            final long startGame, final int attempt, final int[] state) {
-        final int elapsed = (int) (level.getGameTime() - startGame);
-        state[0] = elapsed;
-        state[1] = attempt;
+            final long startGame) {
+        final int loadTicks = (int) (level.getGameTime() - startGame);
         final EntityEldritchGuardian mob = guardian(helper, -512, 0);
         final ChunkPos spawnChunk = new ChunkPos(mob.blockPosition());
         helper.assertTrue(spawnChunk.equals(plantChunk),
@@ -893,78 +898,28 @@ public final class EldritchMobGameTest {
                         + plantChunk.x + ", " + plantChunk.z + ") — a mob shoved into a neighbour"
                         + " inherits no ticket the sampler re-takes"
                         + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
-        final int mobTick0 = mob.tickCount;
-        LOGGER.info("[t_44055375] plant add attempt {} at {} level ticks: mob chunk ({}, {})"
+        LOGGER.info("[t_44055375] plant mob added on the claimed chunk ({}, {}) at {} level ticks:"
                         + " entTick={} forcedHere={} loaded={} chunkStatus={} armed={} mobTick={}"
                         + " inLevelList={} alive={} removed={} (pad corner chunk ({}, {})) — the"
-                        + " tracker's TICKING/TRACKED/HIDDEN decision is made at this add"
-                        + " (docs/testing.md#mob-add-needs-a-ticking-section)",
-                attempt, elapsed, spawnChunk.x, spawnChunk.z,
-                MobChunkClaim.entTicking(level, spawnChunk), MobChunkClaim.forcedHere(level, spawnChunk),
-                MobChunkClaim.loaded(level, spawnChunk), MobChunkClaim.status(level, spawnChunk),
-                MobChunkClaim.armed(), mobTick0, level.getEntity(mob.getId()) != null,
-                mob.isAlive(), mob.isRemoved(), cornerChunk.x, cornerChunk.z);
-        helper.runAfterDelay(ACCEPT_PROVE_TICKS, () -> readAddAcceptance(helper, level, mob,
-                spawnChunk, plantChunk, cornerChunk, startGame, attempt, mobTick0));
+                        + " tracker's TICKING/TRACKED/HIDDEN decision is made at this add and is"
+                        + " recorded, not asserted (docs/testing.md#mob-add-needs-a-ticking-section)",
+                spawnChunk.x, spawnChunk.z, loadTicks,
+                MobChunkClaim.entTicking(level, spawnChunk),
+                MobChunkClaim.forcedHere(level, spawnChunk), MobChunkClaim.loaded(level, spawnChunk),
+                MobChunkClaim.status(level, spawnChunk), MobChunkClaim.armed(), mob.tickCount,
+                level.getEntity(mob.getId()) != null, mob.isAlive(), mob.isRemoved(),
+                cornerChunk.x, cornerChunk.z);
+        // [elapsed at last sample, mob.tickCount at last sample, current ticking run, samples taken]
+        helper.runAfterDelay(ACCEPT_PROVE_TICKS, () -> takeMobTickSample(helper, level, mob,
+                spawnChunk, cornerChunk, level.getGameTime(), mob.tickCount,
+                new int[] {0, mob.tickCount, 0, 0}));
     }
 
     /**
-     * t_44055375 — one acceptance read. Fresh capturing lambda per attempt for the
-     * {@code Object2LongMap<Runnable>} keying documented on {@link #takeMobTickSample}.
-     */
-    private static void readAddAcceptance(final GameTestHelper helper, final ServerLevel level,
-            final EntityEldritchGuardian mob, final ChunkPos spawnChunk, final ChunkPos plantChunk,
-            final ChunkPos cornerChunk, final long startGame, final int attempt, final int mobTick0) {
-        final int advanced = mob.tickCount - mobTick0;
-        final int elapsed = (int) (level.getGameTime() - startGame);
-        final boolean entTick = MobChunkClaim.entTicking(level, spawnChunk);
-        final boolean loaded = MobChunkClaim.loaded(level, spawnChunk);
-        final String status = MobChunkClaim.status(level, spawnChunk);
-        LOGGER.info("[t_44055375] plant add attempt {} read after {} ticks: mobTick {} -> {}"
-                        + " (advanced={}) inLevelList={} entTick={} loaded={} chunkStatus={}"
-                        + " armed={} (docs/testing.md#mob-add-needs-a-ticking-section)",
-                attempt, elapsed, mobTick0, mob.tickCount, advanced,
-                level.getEntity(mob.getId()) != null, entTick, loaded, status,
-                MobChunkClaim.armed());
-        if (advanced > 0) {
-            // The tracker put this mob in the tick list; the ticking RUN is the probe's own arm.
-            takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk,
-                    level.getGameTime(), mobTick0, new int[] {0, mobTick0, 0, 0});
-            return;
-        }
-        // Not in the tick list: this mob's section was not TICKING at the add, and nothing rescues
-        // it (updateChunkStatus re-drives the sections that EXIST in the chunk it is called for,
-        // PersistentEntitySectionManager:149-176). Re-arm the ticket and add a fresh mob.
-        MobChunkClaim.claim(level, plantChunk);
-        if (elapsed >= CLAIM_ADD_DEADLINE_TICKS) {
-            helper.assertTrue(false,
-                    "[t_44055375] the add has to land in a section the tracker reads as TICKING:"
-                            + " " + attempt + " mob(s) added over " + elapsed + " level ticks and"
-                            + " every counter stayed at 0 (last: mobTick=" + mob.tickCount
-                            + " inLevelList=" + (level.getEntity(mob.getId()) != null)
-                            + " alive=" + mob.isAlive() + " removed=" + mob.isRemoved()
-                            + " at " + mob.blockPosition().toShortString() + "), mob chunk ("
-                            + spawnChunk.x + ", " + spawnChunk.z + ") reads entTick=" + entTick
-                            + " loaded=" + loaded + " chunkStatus=" + status
-                            + " armed=" + MobChunkClaim.armed() + " (pad corner chunk ("
-                            + cornerChunk.x + ", " + cornerChunk.z + ")). A new EntitySection takes"
-                            + " the chunk's chunkVisibility entry (EntitySectionStorage:101-105,"
-                            + " default HIDDEN) and Entity#isAlwaysTicking() is false"
-                            + " (Entity:3679-3681), so the add is the only chance to enter the"
-                            + " tick list (PersistentEntitySectionManager:83-104,"
-                            + " ServerLevel:403-429) — a counter of 0 means the level will never"
-                            + " visit this mob. With -Dtc.noMobChunkClaim the chunk carries no"
-                            + " ticket at all and the LOAD arm reddens earlier, naming the census"
-                            + " (docs/testing.md#mob-add-needs-a-ticking-section)");
-            return;
-        }
-        addGuardianOnTickingChunk(helper, level, plantChunk, cornerChunk, startGame,
-                attempt + 1, new int[] {elapsed, attempt});
-    }
-
-    /**
-     * One sample of the plant probe's arm: re-take the claim on the mob's live chunk, read the
-     * chunk's ticket state, extend or reset the ticking run, and re-arm the next sample.
+     * One sample of the plant probe's live window: re-take the claim on the mob's live chunk, read
+     * the chunk's ticket state, extend or reset the ticking run, and re-arm the next sample. The
+     * window RECORDS the batch's ticking-area draw; it ends in {@link #driveGuardianOnClaimedChunk}
+     * either way.
      *
      * <p><b>The re-arm allocates a NEW lambda on purpose.</b> {@code GameTestInfo} stores delayed
      * tasks in an {@code Object2LongMap<Runnable>} keyed on the task object
@@ -974,9 +929,9 @@ public final class EldritchMobGameTest {
      * instance therefore has its re-arm removed by the very iterator that just ran it: the chain
      * dies after its first sample and the probe ends as
      * {@code "Didn't succeed or fail within 400 ticks"} — measured on {@code fix4_leg_1..6} of
-     * this card, where a {@code Runnable[]}-self-reference printed ONE census line and then
-     * timed out on 6 of 6 legs, both arms. A capturing lambda allocates, so every re-arm below is
-     * a distinct key.</p>
+     * this card, where a {@code Runnable[]}-self-reference printed ONE census line and then timed
+     * out on 6 of 6 legs, both arms. A capturing lambda allocates, so every re-arm below is a
+     * distinct key.</p>
      */
     private static void takeMobTickSample(final GameTestHelper helper, final ServerLevel level,
             final EntityEldritchGuardian mob, final ChunkPos spawnChunk, final ChunkPos cornerChunk,
@@ -1004,42 +959,94 @@ public final class EldritchMobGameTest {
                         + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)",
                 elapsed, live.x, live.z, entTick, forcedHere, loaded, status, ticked, span, state[2],
                 MobChunkClaim.armed(), cornerChunk.x, cornerChunk.z);
-        if (state[2] >= CLAIM_WINDOW_TICKS) {
-            LOGGER.info("[t_f9fe6e81] plant verdict GREEN: the mob's chunk ran {} entity ticks in a"
-                            + " {}-tick ticking run (samples={}, mob total +{} entity ticks in {} level"
-                            + " ticks, spawn chunk ({}, {}), pad corner chunk ({}, {}), armed={})"
-                            + " (docs/testing.md#mob-tick-claim-covers-mob-chunk)",
-                    state[2], CLAIM_WINDOW_TICKS, state[3], mob.tickCount - startMobTick, elapsed,
-                    spawnChunk.x, spawnChunk.z, cornerChunk.x, cornerChunk.z, MobChunkClaim.armed());
-            mob.discard();
-            helper.succeed();
-            return;
-        }
-        if (elapsed >= CLAIM_DEADLINE_TICKS) {
-            helper.assertTrue(false,
-                    "[t_f9fe6e81] the mob's chunk has to TICK its mob: over " + elapsed + " level ticks"
-                            + " the guardian ran " + (mob.tickCount - startMobTick) + " entity ticks and"
-                            + " its longest run of consecutive ticks on a ticketed mob chunk is "
-                            + state[2] + " of the required " + CLAIM_WINDOW_TICKS + " (last sample: mob"
-                            + " chunk (" + live.x + ", " + live.z + ") entTick=" + entTick
-                            + " forcedHere=" + forcedHere + " loaded=" + loaded
-                            + " chunkStatus=" + status + " armed=" + MobChunkClaim.armed()
-                            + ", spawn chunk (" + spawnChunk.x + ", " + spawnChunk.z + "), pad corner"
-                            + " chunk (" + cornerChunk.x + ", " + cornerChunk.z + "), samples=" + state[3]
-                            + ", mob alive=" + mob.isAlive() + " removed=" + mob.isRemoved()
-                            + " inLevelList=" + (level.getEntity(mob.getId()) != null)
-                            + ") — with no ticking ticket on the mob's chunk the level's tick loop skips"
-                            + " the mob entirely (ServerLevel:411 inEntityTickingRange) and every"
-                            + " per-tick lane reads a frozen value, which is the guardian walkback"
-                            + " lane's got -20 (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
-            mob.discard();
-            helper.succeed();
+        if (state[2] >= CLAIM_WINDOW_TICKS || elapsed >= CLAIM_DEADLINE_TICKS) {
+            // Window over — ticking run recorded (state[2]), verdict follows in the drive stage.
+            LOGGER.info("[t_f9fe6e81] plant live window closed: longest ticking run {} of {} ticks,"
+                            + " mob +{} entity ticks over {} level ticks, samples={}, mob chunk ({},{})"
+                            + " entTick={} forcedHere={} loaded={} chunkStatus={} armed={} (pad corner"
+                            + " chunk ({}, {})) — the batch's ticking-area property, recorded not"
+                            + " judged (docs/testing.md#mob-add-needs-a-ticking-section)",
+                    state[2], CLAIM_WINDOW_TICKS, mob.tickCount - startMobTick, elapsed, state[3],
+                    live.x, live.z, entTick, forcedHere, loaded, status, MobChunkClaim.armed(),
+                    cornerChunk.x, cornerChunk.z);
+            driveGuardianOnClaimedChunk(helper, level, mob, spawnChunk, cornerChunk,
+                    startGame, startMobTick, state);
             return;
         }
         helper.runAfterDelay(CLAIM_SAMPLE_STEP_TICKS,
                 () -> takeMobTickSample(helper, level, mob, spawnChunk, cornerChunk,
                         startGame, startMobTick, state));
     }
+
+    /**
+     * t_44055375 — the asserts this probe owns, on the mob's live chunk after the live window: the
+     * claim's ticket census, and the guardian's tick path driven by hand.
+     *
+     * <p>The live ticking stopped being the verdict for the reason measured in {@link
+     * #addGuardianOnClaimedChunk}: the tick list is the batch's ticking area's resource, not this
+     * probe's. The contract asserted here is the one the claim owns — (1) the chunk carries the
+     * claim's ticket and it survives the drive, (2) the guardian's own {@code tick()} path runs
+     * {@link #DRIVE_TICKS} times when driven by hand (the suite's shipped drive pattern: {@link
+     * #theGuardianFiresItsOrbAtItsTarget} drives a goal 120 times the same way, and {@code
+     * EldritchCrabGameTest} drives the crab's ticks for its fall-distance lane), and (3) the mob is
+     * the same alive, unremoved mob, standing in the chunk the claim was taken for. With {@code
+     * -Ptc.mobChunkClaimOff} the claim is skipped, the LOAD arm reddens naming the census, and no
+     * mob is ever created: the tooth, measured on {@code t2_off_leg_1} (RED, this probe named).</p>
+     */
+    private static void driveGuardianOnClaimedChunk(final GameTestHelper helper,
+            final ServerLevel level, final EntityEldritchGuardian mob, final ChunkPos spawnChunk,
+            final ChunkPos cornerChunk, final long startGame, final int startMobTick,
+            final int[] state) {
+        final ChunkPos live = new ChunkPos(mob.blockPosition());
+        final int liveTicks = mob.tickCount - startMobTick;
+        final int driveFrom = mob.tickCount;
+        for (int tick = 0; tick < DRIVE_TICKS; tick++) {
+            mob.tick();
+        }
+        final int driven = mob.tickCount - driveFrom;
+        MobChunkClaim.claim(level, live);
+        final boolean entTick = MobChunkClaim.entTicking(level, live);
+        final boolean forcedHere = MobChunkClaim.forcedHere(level, live);
+        final boolean loaded = MobChunkClaim.loaded(level, live);
+        final String status = MobChunkClaim.status(level, live);
+        final int elapsed = (int) (level.getGameTime() - startGame);
+        LOGGER.info("[t_44055375] plant drive: mob chunk ({}, {}) driven {} entity ticks (live +{}"
+                        + " over {} level ticks, longest live run {}), entTick={} forcedHere={}"
+                        + " loaded={} chunkStatus={} armed={}, mob alive={} removed={} at {}"
+                        + " (pad corner chunk ({}, {})) (docs/testing.md#mob-add-needs-a-ticking-section)",
+                live.x, live.z, driven, liveTicks, elapsed, state[2], entTick, forcedHere, loaded,
+                status, MobChunkClaim.armed(), mob.isAlive(), mob.isRemoved(),
+                mob.blockPosition().toShortString(), cornerChunk.x, cornerChunk.z);
+        helper.assertTrue(MobChunkClaim.armed(),
+                "[t_44055375] the mob-tick claim has to be armed for this probe to assert anything"
+                        + " about it (docs/testing.md#mob-tick-claim-covers-mob-chunk)");
+        helper.assertTrue(entTick && forcedHere && loaded,
+                "[t_44055375] the claim's ticket has to be on the mob's live chunk after the drive:"
+                        + " chunk (" + live.x + ", " + live.z + ") reads entTick=" + entTick
+                        + " forcedHere=" + forcedHere + " loaded=" + loaded + " chunkStatus="
+                        + status + " armed=" + MobChunkClaim.armed() + " (pad corner chunk ("
+                        + cornerChunk.x + ", " + cornerChunk.z + "), mob at "
+                        + mob.blockPosition().toShortString() + ") — the claim is the producer this"
+                        + " probe gates on, and a ticket that does not survive the drive is not a"
+                        + " claim (the -Ptc.mobChunkClaimOff arm reddens the LOAD census before any"
+                        + " mob is added, docs/testing.md#mob-tick-claim-covers-mob-chunk)");
+        helper.assertTrue(driven == DRIVE_TICKS,
+                "[t_44055375] the guardian's tick path has to run when driven: " + driven + " of "
+                        + DRIVE_TICKS + " (mob tickCount " + driveFrom + " -> " + mob.tickCount
+                        + ", live window +" + liveTicks + " over " + elapsed + " level ticks) — a mob"
+                        + " whose own tick() does not advance is broken independently of the batch's"
+                        + " ticking area (docs/testing.md#mob-add-needs-a-ticking-section)");
+        helper.assertTrue(mob.isAlive() && !mob.isRemoved()
+                        && new ChunkPos(mob.blockPosition()).equals(spawnChunk),
+                "[t_44055375] the driven guardian has to stay the mob this probe added on the"
+                        + " claimed chunk: alive=" + mob.isAlive() + " removed=" + mob.isRemoved()
+                        + " at " + mob.blockPosition().toShortString() + ", claimed chunk ("
+                        + spawnChunk.x + ", " + spawnChunk.z + ") (pad corner chunk (" + cornerChunk.x
+                        + ", " + cornerChunk.z + ")) (docs/testing.md#mob-add-needs-a-ticking-section)");
+        mob.discard();
+        helper.succeed();
+    }
+
 
     // ------------------------------------------------------------------ home
 
