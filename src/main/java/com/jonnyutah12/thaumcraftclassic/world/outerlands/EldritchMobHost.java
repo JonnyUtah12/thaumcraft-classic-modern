@@ -55,6 +55,40 @@ public final class EldritchMobHost {
         AVAILABLE.put(id.toLowerCase(Locale.ROOT), available);
     }
 
+    /**
+     * A probe's handle on the claim it is about to replace (TC-M6-04f-m2, probe
+     * hygiene). The maps are global statics, so a probe that installs its own
+     * stub and then writes a synthetic no-op back CLOBBERS the mob card's real
+     * claim for the rest of the game-test batch — measured on this tree: the key
+     * room probe's escort recorder ended with {@code () -> false} and every
+     * later probe that reads the guardian seam saw the guardian as
+     * unregistered. Take a {@link Claim} before registering, {@link #release}
+     * it in the {@code finally}. The maps are only ever touched from the server
+     * thread (the game-test batch, the registration pass), same as {@link #register}.
+     */
+    public record Claim(String id, Spawner spawner, BooleanSupplier available) {
+    }
+
+    /** Snapshot the current claim on {@code id} (fields null when unclaimed). */
+    public static Claim claim(final String id) {
+        final String key = id.toLowerCase(Locale.ROOT);
+        return new Claim(key, SPAWNERS.get(key), AVAILABLE.get(key));
+    }
+
+    /** Put a {@link #claim}ed snapshot back, removing the entry if it was absent. */
+    public static void release(final Claim claim) {
+        if (claim.spawner() == null) {
+            SPAWNERS.remove(claim.id());
+        } else {
+            SPAWNERS.put(claim.id(), claim.spawner());
+        }
+        if (claim.available() == null) {
+            AVAILABLE.remove(claim.id());
+        } else {
+            AVAILABLE.put(claim.id(), claim.available());
+        }
+    }
+
     /** True when a mob of this id can be spawned (a card has claimed it). */
     public static boolean isAvailable(final String id) {
         final BooleanSupplier available = AVAILABLE.get(id.toLowerCase(Locale.ROOT));

@@ -1413,6 +1413,22 @@ the last one is converted; no NEW line-number cite is accepted anywhere.
 
 
 
+<a id="seam-claim-is-restored-not-faked"></a>
+- A probe that installs a stub into a global host seam MUST snapshot the claim it
+  replaces and put THAT back in its `finally`; ending with a synthetic
+  `register(id, -> false, () -> false)` clobbers the owner's registration for every
+  later probe in the batch, and the red surfaces in a sibling lane's probe, not in
+  the one that wrote it. Measured on the maze landing (`t_cc6182ca`): the key-room
+  escort probe `OuterLandsGameTest#mazeCellBuildsKeyRoom` ended that way - true on
+  its own base (nothing owned `EldritchMobHost.GUARDIAN`), and on main, where
+  `CatalogEldritchGuardian.init` owns the id with
+  `available = () -> ELDRITCH_GUARDIAN.isBound()`, the leftover fake made
+  `WarpEventsGameTest#theMistBandFiresTheFxAndTheGuardianSeamAsDocumentedNoOps`
+  red on 4/4 legs in both arms (559 green at the landing base; 563/564 at the
+  landing), with the base-control arm (5/5 green on the landing base in the same
+  window) ruling out a foreign flake. `EldritchMobHost.claim`/`release` is the
+  hygiene seam; the probe's count stubs stay, only the restore changed.
+
 Anchors minted for the cited bullets (t_867b394f): `vouched-cell`, `entity-clock-poll`,
 `removal-age-names-mechanism`, `outcome-not-tick-budget`, `sweep-hazard-set-is-scan-set` (t_b33916a2, the mind-spider mob-box claim). Minted by t_8b63e037:
 `mob-seed-stream-rate-arm`. Minted by t_83e5a20d: `empty-stack-sentinel-save` (the golem carry sentinel). Minted by t_d8944aae (the pad-claim box-cell rule):
