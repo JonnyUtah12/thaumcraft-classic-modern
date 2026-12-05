@@ -807,3 +807,107 @@ same 292. `python3 scripts/bd_ledger.py --main <reconciled head> revert` over
 **`total reverting rows across 121 heads: 0`, exit 0** — no head's merge deletes
 an incumbent row once the ids are allocated and the map exists.
 
+
+> *Id provenance (measured at the landing merge, t_fa981d1a): this lane minted these two
+> decisions as `D-019`/`D-020` on `wt/t_42864caf`/`wt/t_fa981d1a`. `main` already occupies
+> `D-019` (GUI port posture, BOOK-2 `t_10805b95`), `D-020` (the two Thaumonomicon lanes,
+> `t_ee886c7e`) and `D-021` (the ledger id-space rule, `t_9a2c9f91`), so the lane's two
+> decisions append as `D-022` and `D-023` and every citation of them in this lane's code,
+> tests, scripts and docs was rewritten in the same merge commit.*
+
+## D-022 — Block models name the sprite the original's `getIcon` registers, and the boxes its renderer draws (SPINE-4, `t_4f36e7d7`)
+
+**Status: Accepted.**
+
+**Context.** SPINE-3 shipped item models and deferred the block half (BD-17): 28 of 29
+shipped blocks had no blockstate, so every placed block rendered the missing-model cube.
+4.2.3.5 has no blockstate/model files to copy (D-004: its asset tree ships `textures/`,
+`lang/`, `sounds/`, `shader/` only) — it decides a block's appearance in code: the icon its
+`Block.getIcon`/`getConnectedIcon` returns for that meta/side, and, for the device families,
+the boxes its `ISMR.renderWorldBlock` sets up between `setBlockBounds` calls.
+
+**Decision.**
+1. **The sprite is the original's answer for that state**, not a guess and not a
+   neighbouring family's texture: `blockcosmeticsolid` meta 2 → `paving_stone_travel`,
+   meta 9/10 → `golem_stone_side` + `golem_stone_top[_active]` (`BlockCosmeticSolid.java:79-107`);
+   the alchemical furnace takes `al_furnace_top`/`al_furnace_front_off`/`al_furnace_side`
+   (`BlockStoneDevice.java:97-104`, `BlockStoneDeviceRenderer.java:146-160`).
+2. **The geometry is the original's box list.** Where the ISMR composes boxes
+   (`BlockStoneDeviceRenderer.java:269-330`, `BlockMetalDeviceRenderer.java:115-200`,
+   `BlockManaPod.java:79-100`, `BlockWoodenDevice.java:222-227`) the model reproduces them
+   at 1/16 scale, top-anchored where the original is top-anchored.
+3. **Where the original renders a meta through a TileEntityRenderer the port has not
+   ported**, the model uses the block's own registered icon on the block's own bounds — a
+   visible stand-in, recorded per meta in BD-58 — and where the ISMR explicitly declines to
+   draw a meta (`BlockWoodenDeviceRenderer.java:231-236`) the model is the item-render art
+   the original used in the inventory, or an empty `{"elements": []}` model for the metas the
+   original renders as nothing (stone device 3 "air").
+4. **Every sprite must be a published row of `docs/asset-mapping.csv`** (the D-004/D-005
+   contract). 88 rows are annotated with the models that consume them; none needed to move
+   UNUSED → published, because all 114 sprites the chains name were already published.
+5. **The gate is registry-derived and the RED is real.** The 5 `BlockStateCoverageGameTest`
+   probes enumerate `BuiltInRegistries.BLOCK` through `ModCreativeTabs.isShippedCatalogBlock`;
+   RED was measured on `407a572` with the probe committed and the assets absent (exit 1,
+   "1 of 29 shipped blocks have a blockstate"), so the gate is what turns green, not a
+   tautology.
+
+**Consequences.** A placed block renders the original's faces for every state the port
+registers; dynamic per-tile appearance stays BD-58 and the per-meta item/renderer half stays
+BD-17 / `t_f04c44fb`. The block-item models of 23 blocks switch to the 3D block form, which
+is what 1.7.10's block items showed.
+(51 of 52 items had no model / 51 chains did not resolve). GREEN: exit 0
+"All 130 required tests passed"; `-Ptc.noCurios` 130/130; `./gradlew build`
+exit 0 (379 unit / 0 failures / 1 skipped). The asset gates
+`check_asset_paths.py` (2929 assets) and `check_content_mapping.py`
+(1001 entries / 910 done) run inside `build` and stayed green.
+
+## D-023 — Appearance the original recomputed per frame becomes a published block state, not a renderer (BD-58, `t_065502ba`)
+
+**Status: Accepted.**
+
+**Context.** 4.2.3.5 decides part of a block's look inside its render hooks, from live tile
+data, every frame: `BlockMetalDevice.java:117-155` returns the growth/fertility lamp's
+`lamp_grow_top`/`lamp_grow_side` (or `lamp_fert_*`) pair instead of the `*_off` pair whenever
+`TileArcaneLamp*.charges > 0`, and `getLightValue` follows at `:792-815` (15 charged, 8 not);
+`BlockLifterRenderer.java:50-89` draws an `animatedglow` shell around the levitator — bottom
+face tinted `BlockCustomOreItem.colors[4]` (`:57`, drawn at `y - 0.01` only when the block
+above is solid, `:64-66`), four sides tinted `0xDD11FF` (`:68-83`) — at the full-bright
+lightmap while the tile is **not** powered (`:59-63`); `BlockCandle.java:76-78` returns
+`Utils.colors[metadata]` (`Utils.java:50-52`, 16 colours) for a single greyscale stem, and the
+same value answers `colorRepresentative` at `:52-54`. 1.21.1 has none of those hooks: a
+blockstate JSON maps a state to a model, and the connected-texture/colour callbacks fire on the
+client with no state to write.
+
+**Decision.**
+1. **The tile publishes the original's condition into a block state property.**
+   `DeviceDynamicState.publishAppearance()` writes the property from the tile's own server tick
+   (`BlockMetalDevice.CHARGED`, `BlockLifter.POWERED`) with `BLOCK|FLAG_NO_NOTIFIER`-free
+   updates so the block entity survives the write. The condition is the original's, read from
+   the original's fields (`TileArcaneLamp.use/charges`, the levitator's power query).
+2. **The appearance is a model per state**, so the blockstate names it: 30
+   `blockmetaldevice` keys (15 variants × `charged`, with `blockmetaldevice_v8_lit` /
+   `blockmetaldevice_v13_lit` for the two lamps that light) and 2 `blocklifter` keys
+   (`powered=false` → the glow shell, `powered=true` → the plain cube). Variants that never
+   lit in the original keep one model for both values, which the coverage probe allows
+   explicitly.
+3. **Colour is a tint, never a baked texture.** Every candle face carries `tintindex 0`;
+   `DeviceBlockColors` resolves it from the state's `variant` for the block and from the
+   stack's variant carrier for the item — the item frame has no `Level`, so a state-only
+   source would lose the colour there.
+4. **No `ModelData`/`ModelTransformer`, no BE-aware model, no TER** for these three. A
+   state-addressable appearance is readable by a comparator/observer/loot table and by the
+   coverage gate, survives a save/load with no client tick, and keeps the lit look identical on
+   a dedicated server's light map.
+5. **Two original details are recorded, not faked:** the shell's full-bright lightmap
+   (`bb = 180`) and its per-face "draw only if that neighbour is solid" gate, which the JSON
+   spells as `cullface`. The levitator ships no `BlockItem`, so the original's
+   `renderInventoryBlock` shells have no port-side counterpart.
+6. **Colour subscribers must declare `bus = EventBusSubscriber.Bus.MOD`.** FML's default is the
+   game bus, where `RegisterColorHandlersEvent` never fires: the pre-existing
+   `OreBlockColors` subscriber was silently dead and is fixed here. A source-text unit probe
+   now fails for any `RegisterColorHandlersEvent` subscriber that omits the bus.
+
+**Consequences.** The lit lamp, the glowing levitator and the 16-colour candle are expressible,
+queryable and gated on a code-only jar; the alchemical furnace's 27-icon face machine, the
+remaining lit-swap wiring and the TER art stay BD-58, and the item-side per-meta work stays
+BD-17 / `t_f04c44fb`.
