@@ -977,7 +977,211 @@ restores both and `diff -q` reports byte-identical.
   (`fix5_leg_3`) that rule (4) fixes; v3's first armed sample **green 2 of 3 at 540/540** (`fix5_leg_1..2`) and the mutation-arm flag-name trap (`mut6_leg_1..3` read GREEN 3 of 3 because the driver passed `-Ptc.noMobChunkClaim`, the SYSTEM property name, where gradle reads the PROJECT property `tc.mobChunkClaimOff` — an OFF leg that is silently ON; `mut7` with the right flag is the measuring arm); and a
   CI-arm rate measured on this repo's **last 120 runs** — 22 run-level failures, with **3 shas green on one ref and
   red on another at the same sha** (`2eda098b`, `a069e53e`, `4229b84e`), i.e. an unchanged tree reddens, which is
-  the same floor t_c36620d6 measured as 40 green / 5 red over 45 runs.
+  the same floor t_c36620d6 measured as 40 green / 5 red over 45 runs. **Cross-link (t_0043f89d): the ticket
+  census THIS rule builds is not the arm set — the arm set is the mob's REGISTRATION, and a probe that measures
+  its tick run from the claim tick draws a race this rule never closed:
+  docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket** (80/80 measured adds landed invisible with
+  `entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full`; the fanout lands ~t35 after the probe's
+  own force; the 2/10 lane reds on `origin/main 0c7ed62c` are that race, and the sampler now starts the run at
+  `registeredAtTick` and names the channel when it never opens).
+
+<a id="mob-tick-fixture-arms-off-registration-not-ticket"></a>
+- **A mob-tick probe measures from the REGISTRATION tick, not from its claim tick: a ticket census is not
+  an arm set, and the add's return value is not a registration — `level.getEntity(mob.getId()) != null` is
+  the read, it is an ASYNC event, and it lands ~35 ticks after the probe's own force-claim.** The producer is
+  the entity-section bookkeeping, not the chunk ticket. `PersistentEntitySectionManager`'s ctor builds
+  `chunkVisibility` with `defaultReturnValue(Visibility.HIDDEN)` and `EntitySectionStorage#createSection` takes
+  a new section's status from that map, so a mob armed on a chunk whose visibility fanout has not landed enters
+  a section created **HIDDEN**; `addEntityWithoutEvent` calls `startTracking` (the live accessor
+  `ServerLevel#getEntity(int)` reads) and `startTicking` (the `entityTickList` `ServerLevel#tickEntities`
+  iterates, :403-411) **only** when `getEffectiveStatus(entity, section.getStatus())` is accessible/ticking —
+  and **returns `true` whatever happened**. The chunk's ONE visibility fanout (`ChunkMap#onFullChunkStatusChange`
+  → `thenRunAsync(…, executor)` → `updateChunkStatus`, which fans the status to that chunk's EXISTING sections;
+  `HIDDEN` REMOVES the map entry) is the only channel that can register the mob, and it is dispatched off the
+  server thread the probe's setup tick runs on. **Measured (t_b3c4f0b1, 50 legs on-device):** 80/80 adds landed
+  invisible (`addOk=true inList=false byUuid=false`), 12/12 of a 12-mob cohort (`added=12 listedAtAdd=0` in
+  16/16 legs); the fanout landed at t≈35 in 6 legs and t≈55 in 1; per-mob strand rate **4/16 = 25 %** per leg;
+  lane rate **2 reds / 10 legs on `origin/main 0c7ed62c`** (arms interleaved, `--no-daemon --rerun-tasks`,
+  `cachehits=0`) and 2/8 on a diag tree. Every red leg's own census reads `entTick=true forcedHere=true` for
+  all 121 samples and `loaded=true chunkStatus=minecraft:full` from sample 0 — **all four ticket/load reads
+  healthy while the mob is invisible** — with `mob alive=true removed=false inLevelList=false` and 0 entity
+  ticks, and **no vanilla add-refusal warn in red OR green logs** (`UUID of added entity already exists` 0,
+  `Tried to add entity` 0, `dropped entity` 0, `wasn't found in section` 0), so unload/reload swap and add
+  refusal are both excluded; the write lands, the registration bookkeeping drops.
+  **Shape (t_0043f89d, applied to both lane probes).** In the sampler, read the registration every sample
+  (`MobChunkClaim#registered`), carry `registered=` and `registeredAtTick=` in the per-sample census and in the
+  failure text, and extend the consecutive-ticks-on-a-ticketed-chunk run **only once that read has gone true**;
+  keep the claim at setup. The budget proves it is not a widening: the plant needs 40 consecutive ticks in a
+  600-tick window and the run starts at t≈35 → **15× margin**. The walkback probe
+  (`theGuardianBreathesForFiveHundredTicksAndBurns`, `[t_f9fe6e81]`) gates its ignite on the same read with the
+  chamber's 20-tick sky flush as a floor, inside its 200-tick timeout (120-tick census deadline + ~20-tick chain).
+  A mob that never registers **fails naming the channel**, with the ticket census next to it — that is also the
+  red `-Dtc.noMobChunkClaim` (gradle `-Ptc.mobChunkClaimOff`) must produce, because that plant chunk carries no
+  ticket, the fanout never runs, and `entTick=false`.
+  **Two measured prohibitions.** (1) **A mob that misses the fanout is unrecoverable — do not build a rescue:**
+  **0/91 attempts** (re-arm/re-spawn 0/9, all joining the same section record; release+re-force the ticket
+  0/48 cohort mobs + 0/4 main mobs in 4 legs; section-crossing `setPos` move 0/52 in 4 legs). (2) **Never release
+  a force claim that carries a measured mob:** the manufactured strand (release at t=20) made **every mob on the
+  chunk invisible permanently, 4/4 legs**, with `entTick=true` throughout, and **0/17 mob-instances recovered**.
+  Releasing also freezes SIBLINGS, because the forced set is shared (`docs/testing.md#mob-tick-claim-covers-mob-chunk`).
+  **Census for this card's shape:** teeth — mutation arm RED naming the registration channel, gate-revert
+  (setup-tick shape) RED at the lane rate, fix legs reading `registered=true registeredAtTick=` in the 20-60
+  band; see `EldritchMobGameTest#takeMobTickSample` / `#awaitMobRegistration` for the per-leg table.
+  **Measured boundary on this card (10 legs at the pushed sha `9486c80b`, 5 interleaved arm pairs,
+  `--no-daemon --rerun-tasks`, `cachehits=0`, one `> Task :runGameTestServer` per leg): the gate is a
+  DIAGNOSTIC, not a cure — 2 reds / 10 legs (arms 1/5 curios + 1/5 noCurios), the SAME 20 % as the shipped
+  setup-tick shape measured on the same box in the same window (gate-revert control, the two probe files
+  byte-identical to `origin/main`: **2 reds / 8 legs = 25 %**, arms 1/4 + 1/4, both reds naming ONLY this
+  probe with the 0-of-40 tick budget and no channel text), and the parent's 2/10 on `0c7ed62c`. The lane's
+  red is a PERMANENT strand and a strand has no registration tick to measure from: both gate reds read
+  `registered=false registeredAtTick=-` on all 121 samples with `entTick=true forcedHere=true loaded=true
+  chunkStatus=minecraft:full`, and they now fail naming the channel instead of a tick budget. The 8 green
+  legs read `registered=true registeredAtTick=` 30, 30, 35, 45, 45, 55, 65, 80 (6 of 8 inside 20-60; the two
+  above it are the parent's t≈55 shape), and the walkback probe's gate read `registeredAtTick=0` and passed
+  **11/11 legs — 0/11 strands**: the pad-corner mob, armed on the chunk the HARNESS forced, registers AT the
+  add, against 25 % per mob per leg on a chunk the probe force-loads at its own setup tick. So the cure is
+  the ARM, not the clock: arm mob probes on a chunk the harness forced long before the probe body (and/or out
+  of the bottom section), which is the filed follow-up card. There is no fixture-side always-ticking lever to
+  take instead: 21.1.259 `Entity#isAlwaysTicking()` is a plain `return false` override point with no setter
+  (the 1.16-era `Entity#startRunning()` is gone), so an always-ticking arm needs the PRODUCT class.
+  Disclosed and out of scope here: the harness-shape lever (arm mob probes on a chunk the harness forced long
+  before the probe body, and/or out of the bottom section — `EldritchMobGameTest#spawn` arms every family mob at
+  `pad(1, 3, 1)` = y -57 = **section -4, the bottom section**, `sectionBottomY=-64`/`minBuild=-64`, on the
+  harness's own force tick).
+  **The ARM measured (t_1fc85483, `wt/t_1fc85483` tip `145f5d8e`, base `d59872f4`; 12 warm-arm legs, 11
+  one-section-up legs, a shape-revert control of 8 legs, 1 mutation leg — same box, same window,
+  `--no-daemon --rerun-tasks`, `cachehits=0`, one `> Task :runGameTestServer` per green leg, load(1m)
+  1.93-9.77, 75-151 s per leg).** Shape: keep the setup force on the plant chunk, sample it every 5 ticks as
+  a premise census (`plant warm sample`, `warmAtTick=`), create the mob at tick **150** — behind the WHOLE
+  measured fanout window, because the ticket census goes true at **t=5 in all 20 legs that warmed** while a
+  setup-armed mob registers at 30, 30, 35, 45, 45, 55, 65, **80** — and measure the ticking run **from the
+  arm**, so the census target is `registeredAtTick=0` = registered ON the add. The `plant arm at elapsed`
+  line is the per-leg arm marker (31 warm samples + 1 arm line per leg); `armAtTick=`/`warmAtTick=`/
+  `registeredAtElapsed=` ride in every sample, verdict and failure line.
+  **The arm moves the census, not the rate.** The mob registered ON THE ADD (`registeredAtAdd=true
+  registeredAtTick=0`, arm at 150) in **11 of 12** warm-arm legs and **10 of 11** one-section-up legs, against
+  **1 red / 10 legs = 10 %** (arms 1/5 curios + 0/5 noCurios; 1/12 = 8 % pooled with the pilot pair) on the
+  lane probe, and the shape-revert control on the same box in the same window (`.worktrees/t_1fc85483-ctrl`
+  @`467770eb`, `EldritchMobGameTest.java` blob `836dbbaf` = the pre-shape base, **0** hits of
+  `plant warm sample`/`plant arm at elapsed` in all 8 control logs while the shipped `plant sample` census
+  appears 15-18× in each green leg) read **2 reds / 8 legs = 25 %** (arms 1/4 + 1/4). Two-sided Fisher exact
+  **p = 0.56** (0.54 pooled 1/12): this n does not separate 10 % from 25 %, and the acceptance target
+  **0 reds / 10 legs is NOT met**. The arm's remaining red is the SAME permanent strand, now named behind
+  the arm: armed at tick 150 on a chunk the warm chain read WARM at t=5
+  (`entTick=true forcedHere=true loaded=true chunkStatus=minecraft:full`), `registeredAtAdd=false` on the arm
+  tick, `registered=false registeredAtTick=-` on all 121 samples, `mobTick=+0` of +5 level ticks, 0 entity
+  ticks in 600 level ticks, failing text naming the channel and the arm shape.
+  **The arm CELL is not the arm set either.** Arming the family mobs one section up — spawn cell
+  `pad(1, 3, 1)` → `pad(1, 19, 1)`; the pad corner measures y `-60` on this base, so the mob cell is
+  y **-57 → -41**, section **-4 → -3** (the card's "y -45" is arithmetic off `sectionBottomY`, not off the
+  measured corner) — read **1 red / 11 legs = 9 %** with the same arm tick 150, the red leg again the
+  permanent strand (`registeredAtAdd=false`, 121 samples, channel named). Fixture-side levers, all at the
+  lane rate: warm arm at t=150 **1/10**, one-section-up arm **1/11**, setup-tick arm **2/10** and **2/8**,
+  registration gate **2/10**, re-arm/re-spawn **0/9**, force toggle **0/48+0/4**, section-crossing move
+  **0/52**, releasing a claim **0/17**. The 0-strand arm stays the one the harness forces (the walkback
+  probe read `registeredAtTick=0` and **0 reds in the 31 legs that ran it** in this card's batches; its 1
+  red is the mutation arm below). So the arm shapes are shipped for the **census** — a mob armed behind the
+  fanout registers at the add, which is what a mob-tick probe needs to measure a run at all — and the lane's
+  strand needs the product-side arm (`Entity#isAlwaysTicking()` has no fixture-side setter).
+  **Teeth of this shape.** `-Dtc.noMobChunkClaim` (`-Ptc.mobChunkClaimOff`) on the tip: **RED**, `failed=[2]`
+  naming `theGuardianArmedOneChunkOffThePadCornerStillTicks` AND `theGuardianBreathesForFiveHundredTicksAndBurns`
+  with the channel text, and the arm census `warmAtTick=- entTick=false loaded=false chunkStatus=absent
+  registeredAtAdd=false` (31 warm samples, no ticket, so the chunk never warms and no fanout ever runs).
+  **Pitfall measured while shaping this (a warm chain that read 31 warm samples as cold):**
+  `MobChunkClaim#status` prints the chunk's **persisted** status (`minecraft:full`);
+  `String.valueOf(FullChunkStatus.FULL)` is not that string, so
+  `status.equals(String.valueOf(FullChunkStatus.FULL))` is silently always false — compare the census text
+  (`endsWith("full")`) and print the read next to it.
+  **Census for this shape:** per-leg table for both arms and both trees, with load(1m), on card
+  `t_1fc85483`; driver `keep/t_1fc85483/legs_t1fc8.py`, evidence `keep/t_1fc85483/evidence_t1fc8.py`, logs
+  kept under that prefix (5 discarded legs, 29-97 s, 0 census lines, `NoClassDefFoundError` at mod bootstrap
+  from a compile run in the same worktree — excluded from every rate above). The 20-60 registration band
+  above applies ONLY to a chunk the probe force-loads at its own setup tick; on the warm arm the target is
+  `registeredAtTick=0` counted from the arm tick.
+  **The product-side answer (t_9822a650).** The strand's channel is the visibility fanout itself — one-shot,
+  droppable, and recoverable ON DEMAND: `mob-tick-visibility-fanout-is-the-registration-channel`.
+
+<a id="mob-tick-visibility-fanout-is-the-registration-channel"></a>
+- **The mob's TICK SET is a third channel behind the ticket and the load, and the channel is ONE one-shot
+  fanout that can be LOST: registration is written only by `PersistentEntitySectionManager#updateChunkStatus`,
+  whose one vanilla source is `ChunkHolder#scheduleFullChunkPromotion` → `ChunkMap#onFullChunkStatusChange`,
+  dispatched through a future the NEXT promotion cancels before it fires — so a chunk can read
+  `fullStatus=ENTITY_TICKING` with the manager's visibility still `HIDDEN`, and every mob added into it
+  afterwards is registered NOWHERE, forever (t_9822a650 — the product-side answer to the lane's permanent
+  strand; the fixture side is closed at 8 shapes, `docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket`).**
+  **The channel (21.1.259, read out of the pinned sources).** The `PersistentEntitySectionManager` ctor builds
+  `chunkVisibility` with `defaultReturnValue(Visibility.HIDDEN)` (`:48`) and `EntitySectionStorage#createSection`
+  (`:101-106`) snapshots that map's entry as a new section's status. `addEntityWithoutEvent` (`:83-106`) puts the
+  mob in `getOrCreateSection(SectionPos.asLong(blockPosition()))` and calls `startTracking` (the live accessor
+  `level.getEntity(id)` reads) and `startTicking` (`ServerLevel#entityTickList`, `:183`, the list the level's
+  tick loop iterates with `entityTickList.forEach`, `ServerLevel:403-429` — the ONLY source of an entity tick)
+  **only** when `getEffectiveStatus(entity, section.getStatus())` is accessible/ticking — and returns `true`
+  whatever happened. The only writer of a section's status afterwards is `updateChunkStatus(ChunkPos,
+  FullChunkStatus)` (`:144-180`): it writes `chunkVisibility`, stamps every EXISTING section of the chunk, and
+  fires `startTracking`/`startTicking` only for entities whose effective status changed. That call has exactly
+  ONE vanilla source: `ChunkMap#onFullChunkStatusChange` (`:1227-1229` → `chunkStatusListener.onChunkStatusChange`,
+  wired to `entityManager::updateChunkStatus` at `ServerLevel:262`), fired from
+  `ChunkHolder#scheduleFullChunkPromotion` (`:254-262`).
+  **Why it can be lost.** The promotion is `completablefuture.thenRunAsync(() ->
+  chunkMap.onFullChunkStatusChange(pos, status), executor)` (`:259`); the future completes only through
+  `future.thenAccept(result -> result.ifSuccess(v -> completablefuture.complete(null)))` on the chunk's work
+  future (`:261`, `CompletableFuture<ChunkResult<LevelChunk>>`), and the NEXT promotion starts with
+  `this.pendingFullStateConfirmation.cancel(false)` (`:257`; `demoteFullChunk` cancels the same field, `:264-267`).
+  One ticket-level change schedules up to THREE promotions (the FULL / BLOCK_TICKING / ENTITY_TICKING branches
+  of `updateFutures`, `:275-309`), each cancelling the previous pending confirmation, so the notification is
+  one-shot and droppable: if the surviving promotion's future never completes successfully, the manager never
+  hears about the chunk. The chunk's OWN status is written separately — `LevelChunk#setFullStatus`'s supplier,
+  `getFullStatus()` (`:608-614`) — so the chunk reads `ENTITY_TICKING` with the ticket in range and the load
+  complete while `chunkVisibility` never leaves `HIDDEN`, and **nothing re-notifies a chunk whose status never
+  changes again**: no re-spawn, no re-force, no section-crossing move reaches it (the 8 fixture-side arms above,
+  every one at the lane rate: 0/9, 0/48+0/4, 0/52, 0/17, 1/10, 1/11). The mob enters the world,
+  `level.getEntity(id)` stays null (`startTracking` never ran), `inTickList` stays false (`startTicking` never
+  ran), and the tick loop visits nothing: 0 entity ticks in 600 level ticks with `entTick/forcedHere/loaded`
+  all healthy — the strand's whole signature.
+  **The census pair that names it** (`MobVisibilityFanout`): `fullStatus` — the CHUNK side,
+  `LevelChunk#getFullStatus()` — against `vis` — the ENTITY MANAGER side, `ServerLevel#isNaturalSpawningAllowed(ChunkPos)`
+  = `entityManager.canPositionTick` = `chunkVisibility.get(pos).isTicking()` (`ServerLevel:1718-1720`,
+  `:317-319`), the value the mob's section snapshots at the add — plus `sectionVis` (the mob's own section
+  snapshot) and `inTickList` (`entityTickList.contains`). `fullStatus=ENTITY_TICKING` with `vis=false` IS a
+  lost fanout. **`chunkStatus=minecraft:full` is no use in this census:** `LevelChunk#getPersistedStatus()` is
+  `return ChunkStatus.FULL;` — a constant (`:604-606`) — reading healthy for every loaded chunk at any ticket
+  level; every strand leg of the lane printed it.
+  **The gate.** `MobVisibilityFanout#refanout` re-issues the vanilla notification for one chunk —
+  `entityManager.updateChunkStatus(pos, chunk.getFullStatus())` — on the level's own thread, with the status
+  the chunk already carries. It is vanilla's own recovery path, not a new ticking source: the visibility it
+  writes is what the chunk's ticket already asks for (`ChunkLevel.fullStatus(level <= 31)` = `ENTITY_TICKING`
+  → `Visibility.fromFullChunkStatus` = `TICKING`), the callbacks it fires are `startTracking`/`startTicking`
+  for entities whose effective status changes, a section already at the target status fires nothing (the re-arm
+  per tick is idempotent), and `EntityTickList` is keyed on the entity id, so a mob cannot be ticked twice.
+  Mobs still tick from `entityTickList` through the level's tick loop and `Entity#isAlwaysTicking()` (no setter
+  on 21.1.259) is untouched. The plant probe arms the mob at elapsed tick 150 behind the whole fanout window
+  and re-issues the fanout AT the arm when `registeredAtAdd=false`, and at every sample while the mob is
+  unregistered; the census line `vis=false->true sectionVis=HIDDEN->TICKING inTickList=false->true
+  registeredAfterFanout=true` is the mob ENTERING the tick set on demand. `-Dtc.noMobVisibilityFanout` (gradle
+  `-Ptc.mobVisibilityFanoutOff`) disarms the gate for a measurement leg, which puts the strand back at the lane
+  rate — the teeth arm of the plant pair.
+  **Measured (t_9822a650, `wt/t_9822a650`, base = the lane tip `ae07e2b8`; 35 legs, one leg per invocation,
+  `--no-daemon --rerun-tasks`, `cachehits=0`, load(1m) + wall per leg, logs under `keep/t_9822a650/`, driver
+  `legs_t982.sh` / `batch_t982.sh`, aggregation `aggregate_t982.py`, per-leg table `summary.txt`).** The shipped
+  configuration (gate armed) is **0 reds / 10 legs on EACH arm** — `-Ptc.noCurios` 0/10 (walls 77-84 s) and
+  default 0/10 (walls 78-102 s), `All 582 required tests passed` in every green leg, the no-Curios marker
+  (`Accessory layer: built-in fallback active`) 1 in every no-Curios leg and 0 in every default leg. Of the 20
+  ship legs, **2 were live strand draws recovered ON DEMAND at the arm tick** (`shipA6`, `shipB4`): the arm
+  census reads `registeredAtAdd=false` with `before[fullStatus=ENTITY_TICKING vis=false sectionVis=HIDDEN
+  inTickList=false]`, the gate issues `fanout=ENTITY_TICKING vis=false->true`, the after census reads
+  `vis=true sectionVis=TICKING inTickList=true`, `registeredAfterFanout=true`, and the verdict is GREEN 40/40 —
+  the mob ENTERING the tick set on demand, the card's proof line. The teeth arm (`-Ptc.mobVisibilityFanoutOff`,
+  gate disarmed) puts the strand back: **1 red / 10 legs noCurios (`toothA8`) + 1 red / 4 legs default
+  (`toothB2`)**, both naming ONLY `theGuardianArmedOneChunkOffThePadCornerStillTicks`, both with the strand
+  signature `fullStatus=ENTITY_TICKING vis=false sectionVis=HIDDEN inTickList=false entLoaded=false` +
+  `registeredAtAdd=false registeredAfterFanout=false gateArmed=false` + `entTick=true forcedHere=true` on all
+  122 DISARMED samples and the lane's `level.getEntity(id) read null on all 121 samples … 0 of the required 40`
+  assert — 2/14 = 14 %, at the lane's 15-25 % band's foot at this n (Fisher ship 0/10 vs teeth 1/10 p = 1.00,
+  0/10 vs 1/4 p = 0.29; the signature, not the rate, is the teeth's proof — a gate-OFF red carries the lost
+  fanout's census and a gate-ON red would be a NEW failure mode, and there were none). The walkback probe read
+  `registeredAtTick=0` in every leg (the harness-forced chunk reads `vis=true` at the arm, the gate's walkback
+  re-issue is idempotent `vis=true->true`). The probe census is unchanged by the gate (no `@GameTest` added:
+  582 probes, the same grid as the lane tip).
 
 <a id="orb-claim-covers-asserted-cells"></a>
 - **A probe that asserts AIR on cells outside its own template box has to TAKE those cells at setup: a
@@ -1571,3 +1775,13 @@ item-entity bullet keeps main's `attribute-not-filter`, which this card's probe 
 producer): `deferred-chunkgen-gated-in-gametest`. Minted by t_c36620d6 (the golem route-arm node-trail rule): `route-arm-node-trail-names-the-channel`. Minted by t_d6a23f78 (the stride-cell rule): `stride-motion-moves-the-read-cell` (the footstep arm's read cell is the stride's cell, measured). Minted by t_f9fe6e81 (the mob-tick chunk-claim rule): `mob-tick-claim-covers-mob-chunk`. Minted by t_4c531ae6 (the golem route-arm claim, the fix that card handed over): `route-claim-covers-the-cells-the-route-gate-reads`.
 Minted by t_590193c0 (the research table window's draw-path rule): `research-table-window-draws-its-draw-path`. Minted by t_57f26295 (the fixture-add visibility rule, the
 entity-add twin of the loaded-chunk write rule): `fixture-add-lands-only-in-an-accessible-section`.
+Minted by t_0043f89d (the mob-tick registration gate — the fix t_b3c4f0b1's triage filed):
+`mob-tick-fixture-arms-off-registration-not-ticket`. Extended by t_1fc85483 with the measured ARM rule: a mob
+armed at tick 150 — behind the whole measured fanout window, ticket census true at t=5 — registers ON the add
+(`registeredAtTick=0`) in 11/12 legs (10/11 one section up), and the lane rate is unchanged: **1 red / 10 legs
+= 10 %** vs a shape-revert control of **2/8 = 25 %** (two-sided Fisher exact p = 0.56), so 0 reds / 10 legs is
+NOT met and the remaining red is the same permanent strand, named behind the arm.
+Minted by t_9822a650 (the product-side visibility answer — the registration fanout is one-shot and droppable
+(`ChunkHolder#scheduleFullChunkPromotion` cancels the promotion before it) and `MobVisibilityFanout#refanout`
+re-issues it on demand, the mob entering `ServerLevel#entityTickList` at the fanout tick):
+`mob-tick-visibility-fanout-is-the-registration-channel`.

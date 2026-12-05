@@ -127,6 +127,37 @@ public final class MobChunkClaim {
     }
 
     /**
+     * Is the mob <b>REGISTERED</b> in the level's live accessor — {@code level.getEntity(mob.getId())
+     * != null}? This is the read a mob-tick probe has to gate on, and it is NOT the add's return value.
+     *
+     * <p>{@code ServerLevel#getEntity(int)} is {@code getEntities().get(id)} = the manager's
+     * {@code visibleEntityStorage}, and that storage only gains an entity inside
+     * {@code PersistentEntitySectionManager#startTracking}. {@code addEntityWithoutEvent} puts the mob
+     * in {@code getOrCreateSection(SectionPos.asLong(blockPosition()))} and calls
+     * {@code startTracking}/{@code startTicking} ONLY when {@code getEffectiveStatus(entity,
+     * section.getStatus())} is accessible/ticking — and returns {@code true} whatever happened. A
+     * section's status at creation is the CHUNK's last recorded visibility, and the manager's
+     * {@code chunkVisibility} map is built with {@code defaultReturnValue(Visibility.HIDDEN)}, so a mob
+     * armed on a chunk whose visibility fanout has not landed is added SUCCESSFULLY and registered
+     * NOWHERE: not in the live accessor, not in the {@code entityTickList} that
+     * {@code ServerLevel#tickEntities} iterates. Measured: 80/80 adds landed invisible
+     * ({@code addOk=true inList=false byUuid=false}), 12/12 of a cohort leg ({@code added=12
+     * listedAtAdd=0} in 16/16 legs) — while {@code entTick}/{@code forcedHere}/{@code loaded}/
+     * {@code chunkStatus=minecraft:full} all read healthy.</p>
+     *
+     * <p>The only channel that registers such a mob is the chunk's ONE visibility fanout
+     * ({@code ChunkMap#onFullChunkStatusChange} → {@code thenRunAsync(…, executor)} →
+     * {@code updateChunkStatus}), measured to land ~35 ticks (once ~55) after a probe's own
+     * {@code setChunkForced}. A mob that misses it is unrecoverable at runtime: 0/9 re-spawns, 0/48 +
+     * 0/4 force-toggle recoveries, 0/52 section-crossing moves. So a probe measures its tick run from
+     * the tick this read goes true, never from its setup tick
+     * (docs/testing.md#mob-tick-fixture-arms-off-registration-not-ticket).</p>
+     */
+    public static boolean registered(final ServerLevel level, final Entity mob) {
+        return level.getEntity(mob.getId()) != null;
+    }
+
+    /**
      * Is the chunk LOADED? This is the half a force does NOT give you for free: the ticket census
      * ({@link #entTicking}, {@link #forcedHere}) reads true the moment the force lands, and the
      * FULL load that the force requests has to go through the batch's shared load queue. The
