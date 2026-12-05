@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blockcustomplant_v0"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blockcustomplant_v1"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blockcustomplant_v2"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blockcustomplant_v3"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blockcustomplant_v4"
+    },
+    "variant=5": {
+      "model": "thaumcraft:block/blockcustomplant_v5"
+    }
+  }
+}

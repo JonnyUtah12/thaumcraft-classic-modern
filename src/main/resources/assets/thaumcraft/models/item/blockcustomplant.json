@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "thaumcraft:block/greatwoodsapling"
-  }
+  "parent": "thaumcraft:block/blockcustomplant_v0"
 }

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blocktube_v0"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blocktube_v1"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blocktube_v2"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blocktube_v3"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blocktube_v4"
+    },
+    "variant=5": {
+      "model": "thaumcraft:block/blocktube_v5"
+    },
+    "variant=6": {
+      "model": "thaumcraft:block/blocktube_v6"
+    },
+    "variant=7": {
+      "model": "thaumcraft:block/blocktube_v7"
+    }
+  }
+}

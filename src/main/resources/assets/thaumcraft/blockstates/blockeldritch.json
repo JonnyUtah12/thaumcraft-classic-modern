@@ -1,0 +1,37 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blockeldritch_v0"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blockeldritch_v1"
+    },
+    "variant=10": {
+      "model": "thaumcraft:block/blockeldritch_v10"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blockeldritch_v2"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blockeldritch_v3"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blockeldritch_v4"
+    },
+    "variant=5": {
+      "model": "thaumcraft:block/blockeldritch_v5"
+    },
+    "variant=6": {
+      "model": "thaumcraft:block/blockeldritch_v6"
+    },
+    "variant=7": {
+      "model": "thaumcraft:block/blockeldritch_v7"
+    },
+    "variant=8": {
+      "model": "thaumcraft:block/blockeldritch_v8"
+    },
+    "variant=9": {
+      "model": "thaumcraft:block/blockeldritch_v9"
+    }
+  }
+}
