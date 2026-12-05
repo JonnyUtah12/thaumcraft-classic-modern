@@ -80,6 +80,15 @@ neoForge {
             // chunk with MobChunkClaim; -Ptc.mobChunkClaimOff drops the claim for a measurement leg —
             // the teeth arm of the probe's deterministic plant pair.
             systemProperty 'tc.noMobChunkClaim', project.hasProperty('tc.mobChunkClaimOff') ? 'true' : 'false'
+            // t_9822a650: the mob's TICK SET is a third channel, behind the ticket and the load: the
+            // chunk's ONE visibility fanout (ChunkMap#onFullChunkStatusChange → PersistentEntitySectionManager
+            // #updateChunkStatus) is what puts a mob in ServerLevel#entityTickList, it fires once per chunk,
+            // and ChunkHolder#scheduleFullChunkPromotion cancels the promotion before it, so it is
+            // droppable — a chunk that reads fullStatus=ENTITY_TICKING with vis=false never registers a mob
+            // (docs/testing.md#mob-tick-visibility-fanout-is-the-registration-channel). MobVisibilityFanout
+            // re-issues that notification; -Ptc.mobVisibilityFanoutOff disarms the gate for a measurement
+            // leg, which puts the strand back at the lane rate — the teeth arm of the plant pair.
+            systemProperty 'tc.noMobVisibilityFanout', project.hasProperty('tc.mobVisibilityFanoutOff') ? 'true' : 'false'
         }
 
         data {
