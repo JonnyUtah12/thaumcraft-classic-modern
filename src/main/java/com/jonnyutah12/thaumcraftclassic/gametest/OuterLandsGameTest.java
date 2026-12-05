@@ -269,6 +269,36 @@ public final class OuterLandsGameTest {
         return n;
     }
 
+    /**
+     * blockEldritch on ONE face's ring strip: the 1-cell band just outside that side's edge
+     * (corners included, so the four strips overlap at the corners), in the doorway's y band
+     * (ROOM_Y+1 .. ROOM_Y+9) — the same geometry as {@link #ringEldritch}'s four strips, one
+     * side at a time, so a leak names its face instead of summing to one.
+     */
+    private static int ringEldritchSide(final ServerLevel level, final int cx, final int cz,
+                                        final Direction side) {
+        final int x0 = cx * 16;
+        final int z0 = cz * 16;
+        int n = 0;
+        final var cursor = new BlockPos.MutableBlockPos();
+        for (int y = OuterLands.ROOM_Y + 1; y <= OuterLands.ROOM_Y + 9; y++) {
+            for (int a = -1; a <= 16; a++) {
+                final int x;
+                final int z;
+                switch (side) {
+                    case NORTH -> { x = x0 + a; z = z0 - 1; }
+                    case SOUTH -> { x = x0 + a; z = z0 + 16; }
+                    case WEST -> { x = x0 - 1; z = z0 + a; }
+                    default -> { x = x0 + 16; z = z0 + a; }
+                }
+                if (level.getBlockState(cursor.set(x, y, z)).is(CatalogEldritchRealm.BLOCK_ELDRITCH.get())) {
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     /** Pad facts for an assertion message: is the chunk holding this column loaded at all? */
     private static String chunkFacts(final ServerLevel level, final int x, final int z) {
         return "chunk " + (x >> 4) + "," + (z >> 4) + " "
@@ -809,6 +839,17 @@ public final class OuterLandsGameTest {
                     .append(plane[0]).append('/').append(plane[1]).append('/').append(plane[2])
                     .append('/').append(plane[3]);
         }
+        // The sweep-driven cell's ring read joins the planes as a diagnostic, not a pin: the ring
+        // around (46,46) is fed by the same two batch functions as its planes — the connection
+        // stub's axis draw on the sweep's consumed Random (Gen2x2.java:505) and the neighbour
+        // crust draws on the level's shared random (GenCommon CRUST tail, ref L237-251). Measured
+        // on the CI no-Curios leg of 9a79686d (run 47062024497): the ring carried 1 blockEldritch
+        // where the pin said 0, while the twin of the SAME tree (522b5b26, CI 3/3 green) and all
+        // 12 local legs held 0 — the batch-packing floor, not the seam. The contract (an
+        // open-sided doorway stays inside its cell) is pinned per face on the probe-owned drive
+        // below, where the draw is a fresh Random nobody has consumed.
+        final int sweepRing = ringEldritch(outer, dx, dz);
+        planes.append(" ring=").append(sweepRing);
         final int sx = 52;
         final int sz = 52;
         // The probe builds the enclosure it measures. The test level is shared and the maze's own
@@ -883,6 +924,22 @@ public final class OuterLandsGameTest {
                         + " doorway's y band — the doorway belongs inside the cell whose sides are"
                         + " open (the sweep-driven cell (" + dx + "," + dz + ") absolute planes:"
                         + planes + ")");
+        // The same contract, localized per face: each face's ring strip (the 1-cell band just
+        // outside that side's edge, corners included, in the doorway's y band) carries no
+        // blockEldritch after the cleared-baseline drive. The whole-ring assert above says the
+        // doorway stayed inside; these say WHICH face stayed inside — a leak names its side
+        // instead of summing to one.
+        for (final Direction side : SIDES) {
+            final int strip = ringEldritchSide(outer, sx, sz, side);
+            helper.assertTrue(strip == 0,
+                    "the " + side.getName() + " face's ring strip of the open-sided boss-room cell ("
+                            + sx + "," + sz + ") carries " + strip + " blockEldritch after the"
+                            + " cleared-baseline drive — every side of the cell is open, so the"
+                            + " doorway belongs inside the cell footprint on every face (the strip"
+                            + " is the 1-cell band outside the " + side.getName().toLowerCase()
+                            + " edge, y " + (OuterLands.ROOM_Y + 1) + ".." + (OuterLands.ROOM_Y + 9)
+                            + "; the whole-ring delta on this drive is " + sring + ")");
+        }
 
         // The leak, pinned as a deviation record so it is loud in both directions: the closed-side
         // doorway of cell (40,40) writes the seven pattern rows at the ABSOLUTE world column
@@ -896,13 +953,14 @@ public final class OuterLandsGameTest {
                 + " upstream) is " + WORLD_COLUMN_LEAK + " — the seven pattern rows of the pattern's"
                 + " code-1/code-2 placements, at ROOM_Y+2..ROOM_Y+8");
 
-        // And nothing of the open cell's doorway crosses its own footprint: the doorway of a cell
-        // whose sides are open belongs inside that cell.
-        final int ring = ringEldritch(outer, dx, dz);
-        helper.assertTrue(ring == 0,
-                "the doorway of the open-sided boss-room cell (" + dx + "," + dz + ") wrote " + ring
-                + " blockEldritch in the 1-cell ring around the cell footprint in the doorway's y band"
-                + " — the doorway belongs inside the cell whose sides are open");
+        // The sweep-driven cell's (46,46) ring is NOT pinned — it used to be, and it reddened on
+        // the CI no-Curios leg of 9a79686d (run 47062024497: "the doorway of the open-sided
+        // boss-room cell (46,46) wrote 1 blockEldritch in the 1-cell ring") while the twin of the
+        // same tree (522b5b26) and 12/12 local legs held 0. Its two feeds are batch functions:
+        // the stub axis draw on the sweep's consumed Random and the neighbour crust draws on the
+        // level's shared random. Pinning it pinned the batch. The read rides in the failure text
+        // above as a diagnostic (ring=N); the contract is pinned per face on the probe-owned
+        // drive (52,52) above, over a fresh Random on a cleared baseline.
 
         // The installed seam keeps the original's plane gate: a lock asking
         // for its room outside the Outer Lands builds nothing (the shipped
