@@ -58,9 +58,26 @@ public final class ArmorSetRules {
     public static final int GOGGLES_VIS_DISCOUNT = 5;
 
     /**
+     * {@code ItemHoverHarness} constructor: {@code func_77656_e(400)} =
+     * {@code setMaxDamage(400)} (line 37). The literal is authoritative even
+     * though it coincides with the SPECIAL chestplate material value
+     * ({@code 25 * 16 = 400}).
+     */
+    public static final int HOVER_HARNESS_MAX_DAMAGE = 400;
+
+    /**
+     * {@code ItemHoverHarness.getVisDiscount} (lines 79-81):
+     * {@code aspect == Aspect.AIR ? 5 : 2} — 5 percent for Aer, 2 for every
+     * other aspect (and for a null aspect, as the original answers).
+     */
+    public static final int HOVER_HARNESS_VIS_DISCOUNT_AER = 5;
+    public static final int HOVER_HARNESS_VIS_DISCOUNT = 2;
+
+    /**
      * {@code getRunicCharge} for every shipped thaumic armor class
-     * (thaumium, robe, goggles): 0. Runic capacity comes from the runic
-     * baubles (TC-M8-02) and the runic armour upgrades, not from these.
+     * (thaumium, robe, goggles, hover harness): 0. Runic capacity comes from
+     * the runic baubles (TC-M8-02) and the runic armour upgrades, not from
+     * these.
      */
     public static final int RUNIC_CHARGE_UNUPGRADED = 0;
 
