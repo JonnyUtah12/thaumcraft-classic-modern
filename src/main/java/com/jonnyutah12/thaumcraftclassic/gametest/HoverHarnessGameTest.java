@@ -7,15 +7,19 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.EssentiaContainer;
 import com.jonnyutah12.thaumcraftclassic.items.ItemJarFilled;
 import com.jonnyutah12.thaumcraftclassic.items.armor.Hover;
+import com.jonnyutah12.thaumcraftclassic.items.armor.ItemHoverHarness;
 import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArmor;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogBaubles;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -36,6 +40,23 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link AccessoryService} facade — the Curios bridge and the fallback report
  * the same {@code (BELT, 0, stack)} triple, so the drain arithmetic probed
  * here is the same in both arms by construction.</p>
+ *
+ * <p>t_46d80897 extends the suite with probes 5-6, which drive the worn-chest
+ * tick driver ({@link Hover#onPlayerTick}, the port of
+ * {@code ItemHoverHarness.onArmorTick}) instead of {@code handleHoverArmor}
+ * directly: the flight-capability apply/remove cycle the card's "levitation
+ * effect" criterion maps to (the spec — t_460904d1's
+ * {@code hover-harness-spec.md} — records that NO levitation MobEffect exists
+ * in the reference; hover IS {@code capabilities.isFlying}), the unequip
+ * force-off guard ({@code EventHandlerEntity.java:229-232}) and the creative
+ * gate ({@code ItemHoverHarness.java:98-102}). Every probe in this file calls
+ * {@link #assertActiveArmMatchesEnvironment} first, so the shared assertion
+ * body is arm-parameterised and the two arms cannot drift. No BD row exists
+ * for a harness slot-mapping deviation — the parent card measured that the
+ * trigger (the fallback failing to reproduce the Curios mapping) did not fire:
+ * the slot contract is component-based and arm-independent by construction,
+ * and the only accessory-layer query (the girdle in BELT) goes through
+ * {@link AccessoryService#worn}, which both providers report identically.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -47,6 +68,7 @@ public final class HoverHarnessGameTest {
      */
     @GameTest(template = "empty")
     public static void harnessCarriesOneValidatedJarSlot(final GameTestHelper helper) {
+        assertActiveArmMatchesEnvironment(helper);
         Hover.resetForTest();
         helper.assertTrue(Hover.SLOT_COUNT == 1,
                 "the harness must carry exactly 1 slot (InventoryHoverHarness.java:12, :63-65), got "
@@ -103,6 +125,7 @@ public final class HoverHarnessGameTest {
      */
     @GameTest(template = "empty")
     public static void toggleRequiresFuelAndFlipsTheLiveState(final GameTestHelper helper) {
+        assertActiveArmMatchesEnvironment(helper);
         Hover.resetForTest();
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         final ItemStack harness = new ItemStack(CatalogArmor.ITEM_HOVER_HARNESS.get());
@@ -152,6 +175,7 @@ public final class HoverHarnessGameTest {
      */
     @GameTest(template = "empty")
     public static void drainCostsOneUnitPer360TicksAnd288WithTheGirdle(final GameTestHelper helper) {
+        assertActiveArmMatchesEnvironment(helper);
         Hover.resetForTest();
 
         // --- no girdle: mod 1.0, cap 360.0F ---
@@ -214,6 +238,7 @@ public final class HoverHarnessGameTest {
     @GameTest(template = "empty")
     public static void hoverFlagRestoresFromThePersistedFlagAndSelfOffsWhenDry(
             final GameTestHelper helper) {
+        assertActiveArmMatchesEnvironment(helper);
         Hover.resetForTest();
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         final ItemStack harness = new ItemStack(CatalogArmor.ITEM_HOVER_HARNESS.get());
@@ -249,6 +274,169 @@ public final class HoverHarnessGameTest {
                         + player.fallDistance);
         Hover.resetForTest();
         helper.succeed();
+    }
+
+    /**
+     * Probe 5 (t_46d80897): the card's "levitation effect applied/removed"
+     * criterion, mapped to the reference's actual mechanism. The spec
+     * (t_460904d1's {@code hover-harness-spec.md}, metadata
+     * {@code levitation_effect}) records that the harness applies NO MobEffect
+     * — there is no levitation amplifier and no duration in the original; hover
+     * IS {@code capabilities.isFlying} ({@code Hover.java:75}) plus the
+     * fall-distance handling plus the drain. So this probe drives the REAL
+     * worn-chest tick driver ({@link Hover#onPlayerTick}, the port of
+     * {@code ItemHoverHarness.onArmorTick}) with the harness equipped in the
+     * chest slot, and asserts the flight capability the original wrote is
+     * applied when hover engages and removed when it disengages — and that the
+     * levitation MobEffect is NEVER present, which is the faithful port of the
+     * spec's structural finding. The drain tick rate (360/288) and the
+     * fall-distance arithmetic are pinned by probes 3 and 4; this probe adds
+     * the capability apply/remove cycle the existing four do not reach (they
+     * call {@code handleHoverArmor} directly, never the worn-chest driver).
+     *
+     * <p>Arm-parameterised: {@link #assertActiveArmMatchesEnvironment} runs
+     * first, so the identical body executes under the Curios bridge and the
+     * built-in fallback and a drifted arm reddens before any hover assertion.</p>
+     */
+    @GameTest(template = "empty")
+    public static void wornHarnessAppliesAndRemovesFlightCapabilityThroughTheTickDriver(
+            final GameTestHelper helper) {
+        assertActiveArmMatchesEnvironment(helper);
+        Hover.resetForTest();
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        final ItemStack harness = new ItemStack(CatalogArmor.ITEM_HOVER_HARNESS.get());
+        Hover.setJar(harness, potentiaJar(8));
+        // A persisted hover flag from a previous session (Hover.java:66-71).
+        harness.set(ModDataComponents.HARNESS_HOVER.get(), true);
+
+        // Equip in the chest slot — the slot the worn driver reads
+        // (player.getItemBySlot(EquipmentSlot.CHEST), the port of the original's
+        // func_70440_f(2), the chestplate slot, spec §6).
+        player.setItemSlot(EquipmentSlot.CHEST, harness);
+        helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).getItem()
+                        instanceof ItemHoverHarness,
+                "the harness must equip in the chest slot for the worn driver to see it");
+
+        // Baseline: no flight capability, and — the spec's structural finding —
+        // no levitation MobEffect anywhere.
+        helper.assertTrue(!player.getAbilities().flying && !player.getAbilities().mayfly,
+                "a wearer who is not hovering must have no flight capability");
+        helper.assertTrue(!player.hasEffect(MobEffects.LEVITATION),
+                "the harness applies NO levitation MobEffect (spec t_460904d1: levitation_effect NOT IN REFERENCE)");
+
+        // Drive the real worn-chest tick: the persisted flag restores hover and
+        // the flight capability is applied (Hover.java:75 isFlying + the mayfly
+        // half that ports Utils.resetFloatCounter, Hover.java:121-123). Seed a
+        // non-zero fall distance first so the zeroing assertion below has teeth.
+        player.fallDistance = 5.0F;
+        Hover.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(Hover.getHover(player),
+                "the worn driver must restore hover from the persisted flag (Hover.java:66-71)");
+        helper.assertTrue(player.getAbilities().flying,
+                "hovering must set the flight capability (Abilities.flying, the port of capabilities.isFlying, Hover.java:75)");
+        helper.assertTrue(player.getAbilities().mayfly,
+                "hovering must set mayfly (the resetFloatCounter port, Hover.java:121-123)");
+        helper.assertTrue(player.fallDistance == 0.0F,
+                "hovering must zero the fall distance (Hover.java:125)");
+        helper.assertTrue(!player.hasEffect(MobEffects.LEVITATION),
+                "hover is the flight capability, NOT a levitation MobEffect (spec t_460904d1)");
+
+        // Exercise the toggle OFF (fuel present, so the gated toggle flips the
+        // live state off and returns the new off state, Hover.java:44/:53).
+        helper.assertTrue(!Hover.toggleHover(player, harness),
+                "the disabling press must return the new off state (Hover.java:53)");
+        helper.assertTrue(!Hover.getHover(player), "the live state must read off after the toggle");
+
+        // Drive again: the driver now reads hover off and removes the capability.
+        Hover.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(!player.getAbilities().flying && !player.getAbilities().mayfly,
+                "disengaging hover must remove the flight capability (Abilities.flying/mayfly cleared)");
+        helper.assertTrue(!player.hasEffect(MobEffects.LEVITATION),
+                "no levitation MobEffect is ever applied, before or after hover (the card's levitation criterion maps to flight capability: spec t_460904d1 records NO MobEffect in the reference)");
+        Hover.resetForTest();
+        helper.succeed();
+    }
+
+    /**
+     * Probe 6 (t_46d80897): the worn driver's two force-off guards, which the
+     * existing four probes never reach because they call
+     * {@code handleHoverArmor} directly. (a) The unequip guard
+     * ({@code EventHandlerEntity.java:229-232}: hovering with the harness no
+     * longer in the chest slot forces hover and the capability off). (b) The
+     * creative gate ({@code ItemHoverHarness.java:98-102}: a wearer in creative
+     * — {@code !capabilities.isCreativeMode}, ported as
+     * {@code !getAbilities().instabuild} — is never ticked, so hover never
+     * engages; dropping out of creative lets it engage on the next tick. Both
+     * are driven through {@link Hover#onPlayerTick} so the guards are proved on
+     * the real path, in BOTH accessory arms via the shared arm marker.
+     */
+    @GameTest(template = "empty")
+    public static void unequippingOrCreativeWearerForcesHoverOffThroughTheTickDriver(
+            final GameTestHelper helper) {
+        assertActiveArmMatchesEnvironment(helper);
+        Hover.resetForTest();
+
+        // --- (a) the unequip force-off guard ---
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        final ItemStack harness = new ItemStack(CatalogArmor.ITEM_HOVER_HARNESS.get());
+        Hover.setJar(harness, potentiaJar(8));
+        harness.set(ModDataComponents.HARNESS_HOVER.get(), true);
+        player.setItemSlot(EquipmentSlot.CHEST, harness);
+        Hover.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(Hover.getHover(player) && player.getAbilities().flying,
+                "the worn harness must hover with the flight capability while equipped");
+        // Take the harness out of the chest slot: the driver's unequip guard
+        // (EventHandlerEntity.java:229-232) must force hover and the capability off.
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        Hover.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(!Hover.getHover(player),
+                "hovering with the harness no longer in the chest slot must force hover off (EventHandlerEntity.java:229-232)");
+        helper.assertTrue(!player.getAbilities().flying && !player.getAbilities().mayfly,
+                "the unequip guard must also remove the flight capability");
+
+        // --- (b) the creative gate ---
+        final Player creative = helper.makeMockPlayer(GameType.SURVIVAL);
+        // The gate reads getAbilities().instabuild (the port of the original's
+        // !capabilities.isCreativeMode, ItemHoverHarness.java:99); the mock's
+        // GameType does not populate it, so set it directly to simulate a
+        // creative wearer.
+        creative.getAbilities().instabuild = true;
+        final ItemStack creativeHarness = new ItemStack(CatalogArmor.ITEM_HOVER_HARNESS.get());
+        Hover.setJar(creativeHarness, potentiaJar(8));
+        creativeHarness.set(ModDataComponents.HARNESS_HOVER.get(), true);
+        creative.setItemSlot(EquipmentSlot.CHEST, creativeHarness);
+        Hover.onPlayerTick(new PlayerTickEvent.Post(creative));
+        helper.assertTrue(!Hover.getHover(creative) && !creative.getAbilities().flying,
+                "a creative wearer must not be ticked — hover never engages (ItemHoverHarness.java:98-102 creative gate)");
+        // Drop out of creative: the same worn harness must hover on the next tick.
+        creative.getAbilities().instabuild = false;
+        Hover.onPlayerTick(new PlayerTickEvent.Post(creative));
+        helper.assertTrue(Hover.getHover(creative) && creative.getAbilities().flying,
+                "once out of creative the persisted flag must restore hover and the flight capability");
+        Hover.resetForTest();
+        helper.succeed();
+    }
+
+    /**
+     * The shared, arm-parameterised assertion body (t_46d80897). Every probe in
+     * this suite runs under BOTH accessory configurations — the Curios bridge on
+     * the default classpath and the built-in fallback under {@code -Ptc.noCurios}
+     * — so each probe first pins the arm it is executing in: the active provider
+     * id must match the loaded mods. The same body runs in both arms, so the two
+     * arms cannot drift; a misconfigured or drifted arm reddens here before any
+     * hover assertion is reached. (Mirrors
+     * {@code AccessoryGameTest.providerSelectionMatchesEnvironment}.)
+     */
+    private static void assertActiveArmMatchesEnvironment(final GameTestHelper helper) {
+        final boolean curiosLoaded = net.neoforged.fml.ModList.get().isLoaded("curios");
+        final String providerId = AccessoryService.provider().id();
+        if (curiosLoaded) {
+            helper.assertTrue("curios".equals(providerId),
+                    "Curios is loaded but the active accessory provider is: " + providerId);
+        } else {
+            helper.assertTrue("fallback".equals(providerId),
+                    "Curios is absent but the active accessory provider is: " + providerId);
+        }
     }
 
     /** A warded jar holding {@code amount} potentia (the ENERGY aspect). */
