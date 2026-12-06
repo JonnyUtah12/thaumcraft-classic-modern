@@ -79,7 +79,10 @@ public final class PerMetaAppearanceExpectations {
     /**
      * One measured per-meta TEXT family (t_d9ff8c69 consumes these): the port
      * registry id, the original's lang-key shape, the metas whose name key the
-     * original ships, the ported key shape, the citations and the notes.
+     * original ships, the ported key shape, the citations, the notes, and the
+     * metas the original's creative tab enumerates for the family — derived
+     * from its {@code getSubItems} override, or the 1.7.10 {@code Item}
+     * default (a single meta-0 stack) when the class carries none.
      */
     public record TextFamily(
             String id,
@@ -87,7 +90,8 @@ public final class PerMetaAppearanceExpectations {
             Set<Integer> metas,
             String portKeyShape,
             String cite,
-            String recorded) {
+            String recorded,
+            Set<Integer> tabMetas) {
     }
 
     public static final List<Family> APPEARANCE_FAMILIES = List.of(
@@ -270,7 +274,9 @@ public final class PerMetaAppearanceExpectations {
                 + "en_US.lang:373-391 (the 19 keys)",
                 "The port ships the per-meta getName override and all 19 keys. The BD-17 row's "
                 + "\"Resources/Construction/Equipment\" tabs do not exist in the 4.2.3.5 tree — the "
-                + "original lists every meta but 5 in its single tabTC."),
+                + "original lists every meta but 5 in its single tabTC; tabMetas IS that getSubItems "
+                + "enumeration (every meta but 5).",
+                metas(0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)),
 
         // blockjarfilleditem per-meta name: func_77667_c appends ".void" on
         // meta 3 (ItemJarFilled.java:72-74); the
@@ -280,7 +286,9 @@ public final class PerMetaAppearanceExpectations {
                 metas(0, 3), "item.thaumcraft.blockjarfilleditem[.void]",
                 "ItemJarFilled.java:72-74 (meta 3 -> .void), "
                 + "en_US.lang:427 + en_US.lang:428 (the keys)",
-                "The port ships the .void suffix in getName and both keys."),
+                "The port ships the .void suffix in getName and both keys. No getSubItems override: "
+                + "the 1.7.10 default lists one meta-0 stack, so tabMetas is that single default.",
+                metas(0)),
 
         // itemarcanedoor: the original ships one name key, item.ItemArcaneDoor.name
         // (en_US.lang:406); ItemArcaneDoor has no
@@ -289,7 +297,9 @@ public final class PerMetaAppearanceExpectations {
                 metas(0), "block.thaumcraft.blockarcanedoor",
                 "en_US.lang:406 (the key), "
                 + "ItemArcaneDoor.java:28 (one icon, no name override)",
-                "Single-meta item; the port's label resolves through the block key (BlockItem)."),
+                "Single-meta item; the port's label resolves through the block key (BlockItem). "
+                + "No getSubItems override: the 1.7.10 default lists one meta-0 stack.",
+                metas(0)),
 
         // itemcompassstone: the original ships one name key,
         // item.ItemCompassStone.name (en_US.lang:580);
@@ -305,15 +315,24 @@ public final class PerMetaAppearanceExpectations {
                 + "ItemCompassStone.java:54 (state-driven icon), "
                 + "ItemCompassStone.java:72-74 (getSubItems: meta 0 only)",
                 "The port ships the base key and the flat sinister_stone sprite; the state-driven active "
-                + "icon is a deferred client half."),
+                + "icon is a deferred client half. getSubItems lists meta 0 only, so tabMetas is that "
+                + "single meta.",
+                metas(0)),
 
         // blockjar block names: the original ships tile.blockJar.<meta>.name for
-        // metas 0-3 (Warded/Brain/Node/Void Jar, en_US.lang:219-222).
+        // metas 0-3 (Warded/Brain/Node/Void Jar, en_US.lang:219-222);
+        // BlockJarItem's func_77667_c is the per-meta mechanism
+        // (BlockJarItem.java:18-20), and the class carries NO getSubItems
+        // override, so the original's tab kept the 1.7.10 default: one meta-0 entry.
         new TextFamily("blockjar", "tile.blockJar.<meta>.name",
                 metas(0, 1, 2, 3), "block.thaumcraft.blockjar.<meta>",
-                "en_US.lang:219-222 (the 4 keys)",
+                "en_US.lang:219-222 (the 4 keys), "
+                + "BlockJarItem.java:18-20 (func_77667_c: unlocalizedName + '.' + meta)",
                 "The port ships only the base block.thaumcraft.blockjar key today; the per-variant keys "
-                + "are t_d9ff8c69's.")
+                + "are t_d9ff8c69's. BlockJarItem has no getSubItems override either: the original's tab "
+                + "carried the single default meta-0 entry; the per-variant names ride the stack's "
+                + "carriers (drops, pick-block, /give) regardless.",
+                metas(0))
     );
 
     private static Set<Integer> metas(final int... values) {
