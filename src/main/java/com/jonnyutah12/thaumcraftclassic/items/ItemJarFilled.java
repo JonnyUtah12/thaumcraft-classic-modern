@@ -49,11 +49,13 @@ import java.util.Set;
  * metas so packs and saves that mention them keep working.</p>
  *
  * <p>Not ported: the knowledge-gated tooltip (undiscovered aspects show as
- * {@code tc.aspect.unknown}) and the blank-sprite renderer that draws the
- * liquid inside the item — both with the client knowledge mirror and
- * TC-M7-01. The original's special-case "click the side of a water source"
- * placement branch is 1.7.10 water-logging folklore and rides with the fluid
- * work (TC-M4-07).</p>
+ * {@code tc.aspect.unknown}) — with the client knowledge mirror. The
+ * original's {@code ItemJarFilledRenderer} (the live jar + liquid the item
+ * used to draw) IS ported, as a state-driven baked-model selection plus an
+ * aspect tint rather than a live item renderer:
+ * {@link ItemJarFilledAppearance} (t_acdb5314). The original's special-case
+ * "click the side of a water source" placement branch is 1.7.10
+ * water-logging folklore and rides with the fluid work (TC-M4-07).</p>
  */
 public class ItemJarFilled extends Item implements IEssentiaContainerItem {
 
@@ -76,7 +78,7 @@ public class ItemJarFilled extends Item implements IEssentiaContainerItem {
     public static ItemStack stack(final int meta) {
         final ItemStack stack = new ItemStack(CatalogEssentiaStorage.ITEM_JAR_FILLED.get());
         stack.set(ModDataComponents.ITEM_META.get(), meta);
-        return stack;
+        return ItemJarFilledAppearance.mirror(stack);
     }
 
     public static int storedMeta(final ItemStack stack) {
@@ -193,6 +195,8 @@ public class ItemJarFilled extends Item implements IEssentiaContainerItem {
         if (jar.aspectFilter != null) {
             setFilter(drop, jar.aspectFilter);
         }
-        return drop;
+        // The contents changed since stack()'s mirror — re-derive the variant
+        // so the dropped item draws its liquid, not the empty-jar default.
+        return ItemJarFilledAppearance.mirror(drop);
     }
 }
