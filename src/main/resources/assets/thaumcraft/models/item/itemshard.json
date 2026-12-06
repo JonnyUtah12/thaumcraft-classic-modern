@@ -2,5 +2,49 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "thaumcraft:item/shard"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 0
+      },
+      "model": "thaumcraft:itemmeta/itemshard_0"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "thaumcraft:itemmeta/itemshard_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "thaumcraft:itemmeta/itemshard_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "thaumcraft:itemmeta/itemshard_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "thaumcraft:itemmeta/itemshard_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "thaumcraft:itemmeta/itemshard_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "thaumcraft:itemmeta/itemshard_6"
+    }
+  ]
 }
