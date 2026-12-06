@@ -1185,3 +1185,75 @@ Mutations: M1 — `trunkspawner.json` restored from `origin/main` (flat generate
 test exit 1, 2 failures naming the model; M2 — leg1 up-face uv v1 shifted 0→0.5 →
 test exit 1, 1 failure (`uvRectsFollowTheModelBoxUnwrap...`); both restored
 sha256-identical and re-run green.
+
+## D-026 — Per-meta appearance ships as item-model overrides keyed on the custom_model_data mirror of item_meta, plus MOD-bus color handlers for the tinted families — not per-meta ids, not client item renderers (BD-17 closeout, `t_881b000b`)
+
+**Status: Accepted.**
+
+**Numbering.** `main` owns D-001..D-024; the sibling BD-17 lane appended D-025 (`t_3b8cd6dd`, baked element
+models for the two static renderer items); no sibling appended past it, so under the append-don't-renumber
+rule (D-021) this decision appends as **D-026**.
+
+**Context.** BD-17 recorded that 4.2.3.5 gives meta-carrying families a distinct icon (and sometimes a
+distinct renderer) per meta, while the port registers one id per family with one model (D-018 clause 1) —
+so every meta of a family drew the meta-0 art and the four custom-renderer items used flat art. The fix
+lanes (t_4822af29 RED gate, t_af3c986a sprite+tint families, t_acdb5314 jar/thaumometer, t_3b8cd6dd
+trunk/workbench, t_d9ff8c69 names+tabs) closed the item-side half; this decision records the mechanism
+they converged on. The expected set was never hardcoded: `PerMetaAppearanceExpectations.java` (generated
+by `scripts/derive_per_meta_expectations.py` from the 4.2.3.5 decompile, drift-gated by `--check`) names
+the 9 appearance + 5 text families with file:line citations, and `PerMetaAppearanceGameTest` turned RED→GREEN
+as the mechanisms landed (RED baseline: 4 families failing; GREEN: 9 families, 0 failing).
+
+**Decision.**
+
+1. **Item-model overrides keyed on `minecraft:custom_model_data`, mirrored from `thaumcraft:item_meta`.**
+   One registered id per family stays (D-018 clause 1 — per-meta ids were rejected: they churn the catalog,
+   the lang keys, the creative tab, `content-mapping.csv` and the loot/recipe data).
+   `ItemMetaAppearance.mirror(stack, meta)` writes the authoritative `item_meta` component and the
+   `minecraft:custom_model_data` mirror in one call from every meta-carrying factory, so label and sprite
+   can never disagree. The family base model carries the `overrides` array; per-meta models live under
+   `models/itemmeta/` (never `models/item/`, so `ItemModelCoverageGameTest`'s dead-model converse never
+   sees them).
+2. **The override predicate is a JSON OBJECT.** Measured against the 1.21.1 jar: `ItemOverride$Deserializer`
+   reads `predicate` via `GsonHelper.getAsJsonObject` + `ResourceLocation.parse` + `convertToFloat`, and
+   the only int-component model property `ItemProperties` registers is `minecraft:custom_model_data`
+   (`thaumcraft:item_meta` is NOT a registered model predicate). The flat form
+   (`"predicate": "custom_model_data", "value": N`) the prior-art branch (`wt/t_f04c44fb` @ `675871a`)
+   ships is rejected at load in a real client and would silently render meta-0 art;
+   `DynamicItemAppearanceTest` pins the object form. Override values ascend (the matcher picks the closest
+   value at or below the stack's).
+3. **Tinted families tint; they do not swap sprites.** The artifact's tint halves (`itemessence` per-aspect
+   overlay, `itemshard` ore colours, `itemresource` meta-13 label band) ship as MOD-bus color handlers
+   reading the stack's own carried state (the aspect component) — the 1.21.1 form of the original's
+   `getRenderPasses`/tint passes. Scoped to the three artifact families with a recorded colour half;
+   bauble/crystal/wisp/mana-bean tints belong to families the artifact does not measure.
+4. **Dynamic renderer items resolve from the stack, not a renderer.** The filled jar mirrors a
+   `(isVoid?8:0)+fillBucket` key at stack()/dropFor() and resolves 10 object-form overrides (jar block
+   elements + liquid box at the bucket height, liquid faces on tintindex 1) tinted with the carried
+   aspect's color; the thaumometer gains the `thaumcraft:scan_reading` component the client scan loop
+   writes/clears, selecting a reading-variant override tinted with the reading's aspect color. No TESR, no
+   `IClientItemRenderer` (the port ships none — D-025).
+5. **Per-meta text is a component function.** Display names and creative-tab entries resolve from
+   `item_meta`/`block_state` (lang keys verbatim from the original, e.g. `blockjar`'s four
+   `tile.blockJar.<meta>.name` keys); `PerMetaTabContent` is the 1.21.1 form of `getSubItems`. No new
+   registry ids.
+6. **Constraints honoured.** D-004 (overlay-only): zero new PNGs; every sprite named by the new models is a
+   published `docs/asset-mapping.csv` row, pinned by the unit arms + `checkAssetPaths*`. D-018: one id per
+   family; the models are port-authored. The asset-mapping layout (`items`→`item`, `blocks`→`block`) is
+   cited inside D-018 clause 2 and enforced by `scripts/check_asset_paths.py` gate 2 — the closeout card's
+   "D-005" label for that remap does not match main's D-005 section (Baubles); same note as D-025, not
+   renumbered.
+7. **Gates.** `ItemModelCoverageGameTest` stays green (107/107, 0 broken chains) under the new override
+   models; `generate_itemmeta_models.py --check` (build gate `checkItemMetaModels`) derives the four sprite
+   families' models from the artifact and — as of this closeout — treats a committed `models/itemmeta/`
+   model named by a base model's overrides array as OWNED by that mechanism (the sibling dynamic lanes pin
+   theirs from there), reddening only on a file neither the table derives nor any overrides array names.
+   Mutation proofs per lane are recorded on their cards; the closeout re-ran the three legs on the
+   integrated tree (quotes in the closeout commit message).
+
+**Fidelity impact.** The measured families now resolve a distinct selection per meta server-side; pixel
+rendering itself is not headless-verifiable (the game-test harness is a dedicated server), so the
+structural pin + cited original geometry is the verifiable proxy. The recorded residuals stay in BD-17's
+row (BD-58 dynamic block look, the warded-glass 47-frame client selection, the empty-phial overlay,
+jar-fill quantization, scanner box approximation, reading-hue expression, AspectFilter label icon,
+workbench-block stand-in).

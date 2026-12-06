@@ -33,6 +33,16 @@ Rules it enforces while it works (the in-CI twin of the game-test probes):
 * the per-meta models live under ``models/itemmeta/`` (NOT under
   ``models/item/``), so ``ItemModelCoverageGameTest``'s dead-model converse
   (which walks ``models/item/``) never sees them.
+* an itemmeta model neither this table derives NOR a committed base model's
+  ``overrides`` array names is dead weight and fails ``--check``. The sibling
+  dynamic lanes (t_acdb5314: the filled jar's 10 fill states + the
+  thaumometer's reading variant) hand-author their models under the same
+  directory and pin them from their base model's overrides array exactly as
+  this table's derivations are pinned by the table — those files are OWNED,
+  not orphans. The ownership rule is measured off the committed tree (the
+  overrides' ``"model"`` values, shape ``thaumcraft:itemmeta/<name>``), never
+  a hardcoded file list, so a file referenced by nothing and derived by
+  nothing still reddens.
 
 Run with ``--check`` (the build gate ``checkItemMetaModels`` calls it): fails
 if a committed model drifted from the table/artifact, writes nothing.
@@ -213,6 +223,34 @@ def build(published: set[str], artifact: dict[str, set[int]]) -> dict[Path, dict
     return wanted
 
 
+def override_referenced() -> set[str]:
+    """The itemmeta model file names the COMMITTED base models' overrides
+    arrays name (``"model": "thaumcraft:itemmeta/<name>"``, no .json suffix).
+
+    The sibling dynamic lanes (t_acdb5314) pin their hand-authored per-state
+    models from those arrays; ownership is measured off the tree, never
+    hardcoded, so the orphan check below keeps its teeth: a file referenced
+    by nothing and derived by nothing is still dead weight.
+    """
+    owned: set[str] = set()
+    prefix = NS + ":itemmeta/"
+    for base in sorted(MODELS_ITEM.glob("*.json")):
+        try:
+            model = json.loads(base.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(model, dict):
+            continue
+        overrides = model.get("overrides")
+        if not isinstance(overrides, list):
+            continue
+        for override in overrides:
+            ref = override.get("model") if isinstance(override, dict) else None
+            if isinstance(ref, str) and ref.startswith(prefix):
+                owned.add(ref[len(prefix):] + ".json")
+    return owned
+
+
 def render(model: dict) -> str:
     return json.dumps(model, indent=2, ensure_ascii=False) + "\n"
 
@@ -228,11 +266,15 @@ def main(check: bool) -> int:
         if not path.exists() or path.read_text(encoding="utf-8").strip() != want.strip():
             drift[path] = "stale" if path.exists() else "missing"
     # Orphan per-meta models: a committed itemmeta model the table no longer
-    # derives (a dropped meta) is dead weight and reddens --check.
+    # derives (a dropped meta) is dead weight and reddens --check. A model a
+    # committed base model's overrides array names is OWNED by that base's
+    # mechanism (the sibling dynamic lanes pin theirs from there) and is not
+    # an orphan; a file in NEITHER set is.
     if MODELS_METAS.exists():
         derived = {p.name for p in wanted if p.parent == MODELS_METAS}
+        referenced = override_referenced()
         for path in MODELS_METAS.glob("*.json"):
-            if path.name not in derived:
+            if path.name not in derived and path.name not in referenced:
                 drift[path] = "<table/artifact has no row for it>"
 
     if drift:
