@@ -110,11 +110,13 @@ class TableMirrorWorldArtTest {
     @Test
     void tablePlanCarriesTheClothSpriteAndGate() {
         // The plan is the formula the blockstate encodes (D-024 scene 3: a
-        // published block state, no TER). The cloth sheet is the published
-        // models/table row (TileTableRenderer.java:24).
+        // published block state, no TER). The cloth sheet is the block-atlas
+        // publication of the published models/table row
+        // (TileTableRenderer.java:24; t_bd90fb69).
         final var cloth = TableWorldArt.plan(0);
         assertTrue(cloth.cloth(), "variant 0 carries the cloth");
-        assertEquals(TableWorldArt.CLOTH_SPRITE, cloth.sprite(), "the cloth binds models/table (:24)");
+        assertEquals(TableWorldArt.CLOTH_SPRITE, cloth.sprite(),
+                "the cloth binds the atlas publication of models/table (:24)");
         assertEquals(0, cloth.yawDeg(), "variant 0 has no extra yaw");
         final var paired = TableWorldArt.plan(1);
         assertEquals(90, paired.yawDeg(), "variant 1 (pair-placed) carries the 90° yaw");
@@ -123,10 +125,16 @@ class TableMirrorWorldArtTest {
     }
 
     @Test
-    void tableClothSpriteIsThePublishedModelsTableRow() {
+    void tableClothSpriteIsThePublishedBlockAtlasRow() {
+        // The sheet the block atlas collects: the build-time atlas publication
+        // copy of the original's textures/models/table.png row (t_bd90fb69 —
+        // 1.21.1's block atlas scans only textures/block|item/, so the cloth
+        // model names thaumcraft:block/table; TileTableRenderer.java:24 bound
+        // the original's textures/models/table.png).
         assertEquals("thaumcraft", TableWorldArt.CLOTH_SPRITE.getNamespace());
-        assertEquals("models/table", TableWorldArt.CLOTH_SPRITE.getPath(),
-                "the cloth sheet is the published textures/models/table.png row (TileTableRenderer.java:24)");
+        assertEquals("block/table", TableWorldArt.CLOTH_SPRITE.getPath(),
+                "the cloth sheet is the published textures/block/table.png atlas row "
+                        + "of the textures/models/table.png original (TileTableRenderer.java:24)");
     }
 
     // -------------------------------------------------- published sprites

@@ -30,11 +30,16 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>The 16 GL-texgen parallax layers cannot survive as-is (fixed-function
  * texgen has no 1.21.1 equivalent); the renderer draws the two real published
- * textures — {@code misc/tunnel} (alpha-blended, {@code blendFunc(770,771)},
- * {@code :54}) and {@code misc/particlefield} (additive, {@code blendFunc(1,1)},
- * {@code :60}) — as quads at the same inset ({@code p = 0.1875F}, {@code :41})
- * with the same fullbright floor, and BD-58 records the parallax + blend deltas.
- * The plan is the tile data: linked, jitter, sprites.</p>
+ * textures — the original's {@code misc/tunnel} (alpha-blended,
+ * {@code blendFunc(770,771)}, {@code :54}) and {@code misc/particlefield}
+ * (additive, {@code blendFunc(1,1)}, {@code :60}) — as quads at the same inset
+ * ({@code p = 0.1875F}, {@code :41}) with the same fullbright floor, and BD-58
+ * records the parallax + blend deltas. Both sheets are published under
+ * {@code textures/block/} by the build-time atlas copy (t_bd90fb69), because
+ * the block atlas — the only atlas this renderer reads — collects nothing
+ * outside {@code textures/block|item/}; the original's {@code misc/} paths
+ * stay published for the direct-path consumers. The plan is the tile data:
+ * linked, jitter, sprites.</p>
  *
  * <p>Server-safe: the plan takes plain values and returns sprite ids. No
  * client class is touched here, so the plan is unit-testable headless.</p>
@@ -51,15 +56,21 @@ public final class MirrorWorldArt {
     public static final ResourceLocation PANE_TRANSPARENT_SPRITE =
             ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/mirrorpanetrans");
 
-    /** Portal layer 1, published {@code textures/misc/tunnel.png}
-     * ({@code TileMirrorRenderer.java:27}). */
+    /** Portal layer 1 — the block-atlas publication of the original's
+     * {@code textures/misc/tunnel.png} ({@code TileMirrorRenderer.java:27}).
+     * 1.21.1's block atlas collects only {@code textures/block|item/}, so the
+     * overlay copies the sheet to {@code textures/block/tunnel.png} at build
+     * time (build.gradle {@code blockAtlasPublications}, t_bd90fb69; the
+     * paired {@code docs/asset-mapping.csv} row records the copy). */
     public static final ResourceLocation TUNNEL_SPRITE =
-            ResourceLocation.fromNamespaceAndPath("thaumcraft", "misc/tunnel");
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/tunnel");
 
-    /** Portal layer 2, published {@code textures/misc/particlefield.png}
-     * ({@code TileMirrorRenderer.java:28}). */
+    /** Portal layer 2 — the block-atlas publication of the original's
+     * {@code textures/misc/particlefield.png} ({@code TileMirrorRenderer.java:28}),
+     * copied to {@code textures/block/particlefield.png} (with its .mcmeta) at
+     * build time, like {@link #TUNNEL_SPRITE} (t_bd90fb69). */
     public static final ResourceLocation FIELD_SPRITE =
-            ResourceLocation.fromNamespaceAndPath("thaumcraft", "misc/particlefield");
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/particlefield");
 
     /** The pane quad's standoff from the cell face, {@code :620, :628}. */
     public static final float PANE_OFFSET = 0.02F;
@@ -70,8 +81,10 @@ public final class MirrorWorldArt {
     /** The pane swap + the quads a linked mirror draws in front of it.
      *
      * @param paneSprite   {@code mirrorpanetrans} when linked, {@code mirrorpane} otherwise
-     * @param tunnelSprite {@code misc/tunnel} when linked, {@code null} otherwise
-     * @param fieldSprite  {@code misc/particlefield} when linked, {@code null} otherwise
+     * @param tunnelSprite {@code block/tunnel} (the atlas publication of the
+     *                     original's {@code misc/tunnel}) when linked, {@code null} otherwise
+     * @param fieldSprite  {@code block/particlefield} (the atlas publication of the
+     *                     original's {@code misc/particlefield}) when linked, {@code null} otherwise
      * @param paneOffset   the pane standoff, {@code 0.02 + jitter} when linked
      */
     public record Plan(ResourceLocation paneSprite, ResourceLocation tunnelSprite,

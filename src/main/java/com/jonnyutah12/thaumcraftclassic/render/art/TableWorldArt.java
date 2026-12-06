@@ -16,7 +16,9 @@ import net.minecraft.resources.ResourceLocation;
  * {@code md < 6} only ({@code :22}): the research-table and deconstruction
  * metas get no cloth. The geometry is the four boxes of
  * {@code ModelTable.java:12-39} (top 16x4x16, two 4x8x4 legs, a 16x4x8
- * crossbar) on a 64x32 sheet.</p>
+ * crossbar) on a 64x32 sheet. The sheet reaches the port's block atlas as
+ * {@code textures/block/table.png} — the build-time atlas publication copy of
+ * the original's {@code textures/models/table.png} (t_bd90fb69).</p>
  *
  * <p><b>D-024 route: a static model, no renderer.</b> Nothing in that draw
  * reads live data — the metadata is the only input, and 1.21.1 publishes the
@@ -40,9 +42,16 @@ import net.minecraft.resources.ResourceLocation;
 public final class TableWorldArt {
 
     /** The cloth's sheet: the original's table texture
-     * ({@code TileTableRenderer.java:24}), published as the models/table row. */
+     * ({@code TileTableRenderer.java:24} binds {@code textures/models/table.png}).
+     * 1.21.1's block atlas collects only {@code textures/block|item/}, so the
+     * overlay copies the sheet to {@code textures/block/table.png} at build
+     * time (build.gradle {@code blockAtlasPublications}, t_bd90fb69) and
+     * {@code blocktable_cloth.json} names the block-atlas id
+     * {@code thaumcraft:block/table}; the published row for the copy is the
+     * {@code textures/models/table.png -> textures/block/table.png} atlas row
+     * of {@code docs/asset-mapping.csv}. */
     public static final ResourceLocation CLOTH_SPRITE =
-            ResourceLocation.fromNamespaceAndPath("thaumcraft", "models/table");
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/table");
 
     /** The original draws the cloth for metadata 0..5 only ({@code :22}). */
     public static final int CLOTH_LAST_VARIANT = 5;

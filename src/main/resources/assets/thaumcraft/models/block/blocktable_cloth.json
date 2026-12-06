@@ -1,6 +1,6 @@
 {
   "textures": {
-    "cloth": "thaumcraft:models/table"
+    "cloth": "thaumcraft:block/table"
   },
   "elements": [
     {

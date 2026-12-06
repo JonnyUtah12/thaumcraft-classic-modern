@@ -208,6 +208,30 @@ def textureDirectoryRenames = [
         'items' : 'item',
 ]
 
+// BD-58 slice-4 atlas publications (t_bd90fb69): 1.21.1's block atlas collects
+// ONLY textures/block/ + textures/item/ (its directory source scans those two
+// directories across namespaces), so a sprite the world art resolves THROUGH
+// the block atlas must physically land under textures/block/. The three
+// slice-4 sprite sets that are not block materials — the table's cloth sheet
+// (models/table, named by blocktable_cloth.json through the block atlas) and
+// the mirror portal pair (misc/tunnel + misc/particlefield, resolved by
+// MirrorBlockEntityRenderer through the block atlas) — would otherwise draw
+// the missing-texture sprite. Copy-time only (D-004): the ARR source tree is
+// never touched, the originals keep their own publications (the inventory rows
+// in docs/asset-mapping.csv stay 1:1 with the reference tree), and the paired
+// CSV rows record each copy as an additional publication path. particlefield's
+// .mcmeta travels with its png, like every paired texture. The mirror TER's
+// missing-sprite guard still covers the code-only jar, which carries no
+// textures at all. Vanilla itself ships block textures up to 32x1024
+// (measured in the 1.21.1 client jar), so the 256x256 particlefield is inside
+// what the atlas machinery already collects.
+def blockAtlasPublications = [
+        'thaumcraft/textures/models/table.png'              : 'thaumcraft/textures/block/table.png',
+        'thaumcraft/textures/misc/tunnel.png'               : 'thaumcraft/textures/block/tunnel.png',
+        'thaumcraft/textures/misc/particlefield.png'        : 'thaumcraft/textures/block/particlefield.png',
+        'thaumcraft/textures/misc/particlefield.png.mcmeta' : 'thaumcraft/textures/block/particlefield.png.mcmeta',
+]
+
 // Captured as a provider so the copy-cleanup below can resolve it at execution
 // time — the configuration cache forbids touching `layout` inside a task action.
 def overlayTexturesOutDir =
@@ -218,6 +242,18 @@ def overlayOriginalAssets = tasks.register("overlayOriginalAssets", Sync) {
     from(originalAssetsDir) {
         include 'thaumcraft/**'
         exclude 'thaumcraft/sounds.json' // rewritten by transformOriginalSoundsJson
+    }
+    // The block-atlas publication copies (see blockAtlasPublications above):
+    // the same original file, published a second time under textures/block/
+    // so the block atlas collects it. A missing source contributes nothing —
+    // the contract tests (OriginalTextureOverlayTest + the CSV targets) are
+    // the gate that the copies land.
+    blockAtlasPublications.each { sourceRel, targetRel ->
+        from("${originalAssetsDir}/${sourceRel}") {
+            eachFile { details ->
+                details.relativePath = new RelativePath(true, targetRel.split('/') as String[])
+            }
+        }
     }
     into(layout.buildDirectory.dir('generated/resources/original-assets/assets'))
     eachFile { details ->

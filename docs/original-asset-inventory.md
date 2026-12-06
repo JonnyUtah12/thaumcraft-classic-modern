@@ -59,6 +59,19 @@ time. `OriginalTextureOverlayTest` guards the CSV targets, the overlay output,
 every `thaumcraft:` sprite referenced by the committed models, and the
 structured research locations.
 
+The block atlas additionally collects **publication copies** (BD-58 slice 4,
+`t_bd90fb69`): 1.21.1's block atlas collects only `textures/block/` +
+`textures/item/`, so the sprites the world art resolves THROUGH the block
+atlas — the table cloth sheet and the mirror portal pair — are copied under
+`textures/block/` at overlay time (`overlayOriginalAssets`'s
+`blockAtlasPublications`): `models/table.png` → `block/table.png`,
+`misc/tunnel.png` → `block/tunnel.png`, `misc/particlefield.png` (+ its
+`.mcmeta`) → `block/particlefield.png` (+ its `.mcmeta`). The originals keep
+their own publication (the inventory rows above stay 1:1 with the reference
+tree), and the paired `asset-mapping.csv` atlas rows record each copy;
+`OriginalTextureOverlayTest` pins the three-way contract (the CSV atlas rows
+↔ the build map ↔ the overlay output).
+
 `used_by` in the CSV lists the decompiled classes that reference the asset,
 tagged by kind: `(block) (item) (block-entity) (entity-render) (entity)
 (gui) (effect) (model) (wand-component) (aspect-system) (registration)

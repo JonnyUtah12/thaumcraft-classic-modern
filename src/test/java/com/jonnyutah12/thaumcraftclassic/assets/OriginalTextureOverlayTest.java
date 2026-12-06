@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -66,6 +67,24 @@ class OriginalTextureOverlayTest {
     private static final Set<String> KEPT_DIRS = Set.of("gui", "misc", "models", "aspects", "foci");
 
     /**
+     * Build-time block-atlas publications (BD-58 slice 4, t_bd90fb69):
+     * additional publication paths of existing inventory rows. 1.21.1's block
+     * atlas collects only {@code textures/block/} + {@code textures/item/}, so
+     * the sprites the world art resolves THROUGH the block atlas — the table
+     * cloth sheet and the mirror portal pair — are copied under
+     * {@code textures/block/} at overlay time (build.gradle
+     * {@code blockAtlasPublications}). The original files keep their own rows
+     * (and their own overlay publication); these rows record the copy, so the
+     * inventory-parity counts below exclude them and the atlas rows are
+     * asserted against this map exactly.
+     */
+    private static final Map<String, String> ATLAS_PUBLICATIONS = Map.of(
+            "textures/models/table.png", "textures/block/table.png",
+            "textures/misc/tunnel.png", "textures/block/tunnel.png",
+            "textures/misc/particlefield.png", "textures/block/particlefield.png",
+            "textures/misc/particlefield.png.mcmeta", "textures/block/particlefield.png.mcmeta");
+
+    /**
      * Files per 1.7.10 texture directory in the reference tree
      * (docs/original-asset-inventory.md, "Inventory by category").
      */
@@ -101,6 +120,7 @@ class OriginalTextureOverlayTest {
 
         String csvText = Files.readString(csv);
         Map<String, Integer> rowsPerLegacyDir = new TreeMap<>();
+        Set<String> seenAtlasRows = new HashSet<>();
         int textureRows = 0;
         int unusedRows = 0;
 
@@ -110,6 +130,19 @@ class OriginalTextureOverlayTest {
             }
             String original = row[0];
             String newAsset = row[1];
+
+            // Block-atlas publication rows (t_bd90fb69): additional publication
+            // paths, not reference-tree files — excluded from the inventory
+            // parity below and asserted against ATLAS_PUBLICATIONS after the
+            // loop.
+            if (newAsset.equals(ATLAS_PUBLICATIONS.get(original))) {
+                assertFalse(LEGACY_DIR_RENAMES.containsKey(newAsset.split("/")[1]),
+                        "an atlas publication must target a modern directory: "
+                                + original + " -> " + newAsset);
+                seenAtlasRows.add(original + " -> " + newAsset);
+                continue;
+            }
+
             textureRows++;
 
             String legacyDir = original.split("/")[1];
@@ -137,6 +170,16 @@ class OriginalTextureOverlayTest {
 
         assertEquals(940, textureRows,
                 "the reference tree ships 940 texture files (docs/original-asset-inventory.md)");
+        // The block-atlas publication rows (t_bd90fb69) are additional
+        // publication paths of existing inventory rows, recorded once each and
+        // exactly as build.gradle's blockAtlasPublications maps them.
+        assertEquals(ATLAS_PUBLICATIONS.size(), seenAtlasRows.size(),
+                "every block-atlas publication row must be recorded exactly once: " + seenAtlasRows);
+        for (Map.Entry<String, String> publication : ATLAS_PUBLICATIONS.entrySet()) {
+            assertTrue(seenAtlasRows.contains(publication.getKey() + " -> " + publication.getValue()),
+                    "missing block-atlas publication row: " + publication.getKey() + " -> "
+                            + publication.getValue());
+        }
         // SPINE-3 (t_15e43d12) moved four rows out of UNUSED: the port's
         // ItemNuggetEdible ids (itemnuggetbeef/chicken/pork/fish) now have item
         // models, and the original registers exactly those icon names
@@ -215,11 +258,27 @@ class OriginalTextureOverlayTest {
                             + "/ — even empty, it ships as a jar entry under a path 1.21.1 never resolves");
         }
 
+        // The build-time block-atlas publication copies (t_bd90fb69) land as
+        // EXTRA files under the atlas directories on top of the reference
+        // tree's own files — the overlay publishes each of those originals
+        // twice (its inventory path + the atlas path).
+        Map<String, Integer> atlasCopiesPerDir = new TreeMap<>();
+        for (String target : ATLAS_PUBLICATIONS.values()) {
+            atlasCopiesPerDir.merge(target.split("/")[1], 1, Integer::sum);
+        }
         for (Map.Entry<String, Integer> expected : FILES_PER_LEGACY_DIR.entrySet()) {
             String targetDir = LEGACY_DIR_RENAMES.getOrDefault(expected.getKey(), expected.getKey());
-            assertEquals(expected.getValue(), filesPerDir.get(targetDir),
+            assertEquals(expected.getValue() + atlasCopiesPerDir.getOrDefault(targetDir, 0),
+                    filesPerDir.get(targetDir),
                     "overlaid file count under textures/" + targetDir + "/ (whole tree: "
                             + filesPerDir + ")");
+        }
+
+        // The atlas publications themselves must be present (the sprites the
+        // cloth model + the mirror TER resolve through the block atlas).
+        for (String target : ATLAS_PUBLICATIONS.values()) {
+            assertTrue(Files.isRegularFile(textures.resolve(target.substring("textures/".length()))),
+                    "overlay is missing the block-atlas publication " + target);
         }
 
         // The sprites the player saw as magenta.
