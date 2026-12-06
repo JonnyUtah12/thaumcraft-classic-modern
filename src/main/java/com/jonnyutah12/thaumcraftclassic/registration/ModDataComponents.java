@@ -382,6 +382,24 @@ public final class ModDataComponents {
                             .networkSynchronized(com.jonnyutah12.thaumcraftclassic.casting.DigState.STREAM_CODEC)
                             .build());
 
+    /**
+     * The thaumometer's current reading (t_acdb5314): the tag of the primary
+     * aspect the client-side scan loop last validated on the held stack. The
+     * original's scanner screen drew the scanned target's aspects
+     * ({@code ItemThaumometerRenderer}'s first-person branch); the port
+     * carries the primary aspect's tag so the baked-model/tint layer can show
+     * the dial state without a live renderer. Written client-side while a scan
+     * is held (the scan itself is client-side), cleared when the scan stops —
+     * persistent + synced by the port's component convention, transient in
+     * value by design. See {@code items/ItemThaumometerAppearance}.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> SCAN_READING =
+            DATA_COMPONENT_TYPES.register("scan_reading",
+                    () -> DataComponentType.<String>builder()
+                            .persistent(Codec.STRING)
+                            .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                            .build());
+
     private ModDataComponents() {
     }
 }

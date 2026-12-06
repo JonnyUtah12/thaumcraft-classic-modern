@@ -7,6 +7,8 @@ import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaContainerItem;
 import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResources;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -49,7 +51,7 @@ import net.minecraft.world.level.Level;
  * FOCUSPRIMAL research trigger (meta 15, entity TC-M6-06 + research
  * completion TC-M4).</p>
  */
-public class ItemResource extends Item implements IEssentiaContainerItem {
+public class ItemResource extends Item implements IEssentiaContainerItem, PerMetaTabContent {
 
     /** Original metas 0..18; meta 5 (zombie brain) is defunct but keeps numbering. */
     public static final int META_COUNT = 19;
@@ -58,6 +60,7 @@ public class ItemResource extends Item implements IEssentiaContainerItem {
     public static final int META_THAUMIUM_INGOT = 2;
     public static final int META_QUICKSILVER = 3;
     public static final int META_TALLOW = 4;
+    public static final int META_ZOMBIE_BRAIN = 5;
     public static final int META_AMBER = 6;
     public static final int META_KNOWLEDGE_FRAGMENT = 9;
     public static final int META_JAR_LABEL = 13;
@@ -65,6 +68,26 @@ public class ItemResource extends Item implements IEssentiaContainerItem {
     public static final int META_PRIMAL_CHARM = 15;
     public static final int META_VOID_INGOT = 16;
     public static final int META_GOLD_COIN = 18;
+
+    /**
+     * The metas the original's {@code getSubItems} lists in its tab: every
+     * meta but 5 (ItemResource.java:98-104 — the defunct zombie brain keeps
+     * its numbering and its name key but never appears in the creative tab).
+     * The artifact's derived {@code tabMetas} for this family
+     * (scripts/derive_per_meta_expectations.py) is the same set, and
+     * {@code PerMetaTextGameTest} compares the tab's built contents against
+     * it — a drift in either direction reddens by name.
+     */
+    public static final Set<Integer> TAB_METAS = Set.copyOf(
+            IntStream.rangeClosed(0, META_COUNT - 1)
+                    .filter(meta -> meta != META_ZOMBIE_BRAIN)
+                    .boxed()
+                    .toList());
+
+    @Override
+    public Set<Integer> tabMetas() {
+        return TAB_METAS;
+    }
 
     public ItemResource(final Properties props) {
         super(props);
@@ -76,7 +99,7 @@ public class ItemResource extends Item implements IEssentiaContainerItem {
             throw new IllegalArgumentException("ItemResource meta out of range: " + meta);
         }
         final ItemStack stack = new ItemStack(CatalogResources.ITEM_RESOURCE.get());
-        stack.set(ModDataComponents.ITEM_META.get(), meta);
+        ItemMetaAppearance.mirror(stack, meta); // BD-17: authoritative meta + the custom_model_data the overrides key on
         if (meta == META_PRIMAL_CHARM) {
             // Original getItemStackLimit: primal charm stacks never merge.
             stack.set(DataComponents.MAX_STACK_SIZE, 1);

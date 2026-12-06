@@ -52,6 +52,15 @@ public final class VariantStateItems {
     /** Convenience: attach the variant component to a fresh block-item stack. */
     public static ItemStack withVariant(final ItemStack stack, final BlockState state) {
         stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, variantComponent(state));
+        final Integer variant = variantOf(stack);
+        if (variant != null) {
+            // BD-17: mirror the variant into the 1.21.1 appearance component so
+            // a dropped / pick-blocked stack of a per-meta family (e.g.
+            // BlockCosmeticOpaque's side-0 faces) draws its own variant's art
+            // through the family's model overrides. The authoritative
+            // thaumcraft:item_meta is written by the same call (D-018).
+            com.jonnyutah12.thaumcraftclassic.items.ItemMetaAppearance.mirror(stack, variant);
+        }
         return stack;
     }
 

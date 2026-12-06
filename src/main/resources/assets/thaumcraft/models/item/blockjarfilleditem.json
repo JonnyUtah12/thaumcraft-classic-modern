@@ -1,3 +1,65 @@
 {
-  "parent": "thaumcraft:block/blockjar_v0"
+  "parent": "thaumcraft:block/blockjar_v0",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 0
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_0"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_8"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_9"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_11"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "thaumcraft:itemmeta/blockjarfilleditem_12"
+    }
+  ]
 }

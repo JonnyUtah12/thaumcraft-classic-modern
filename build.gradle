@@ -589,8 +589,26 @@ if (assetOverlayIsFixture) {
     sliceOriginalParticleSprites.configure { dependsOn makeAssetOverlayFixture }
 }
 
+// BD-17 (t_af3c986a): the per-meta model drift gate. The four sprite families'
+// itemmeta models + base-model overrides are DERIVED by
+// scripts/generate_itemmeta_models.py from the measured sprite table, which is
+// cross-checked against the expected-set artifact (PerMetaAppearanceExpectations)
+// and the published asset-mapping.csv. --check re-derives and diffs the committed
+// models, so the table, the artifact, the sprite contract and the shipped JSON
+// cannot drift apart. Wired into `check` (hence `build`) like the asset gates.
+def checkItemMetaModels = tasks.register("checkItemMetaModels", Exec) {
+    group = 'verification'
+    description = 'BD-17 per-meta model drift gate: generate_itemmeta_models.py --check.'
+    inputs.file(file('scripts/generate_itemmeta_models.py'))
+    inputs.file(file('docs/asset-mapping.csv'))
+    inputs.file(file('src/main/java/com/jonnyutah12/thaumcraftclassic/gametest/PerMetaAppearanceExpectations.java'))
+    inputs.dir(file('src/main/resources/assets/thaumcraft/models/item'))
+    inputs.dir(file('src/main/resources/assets/thaumcraft/models/itemmeta'))
+    commandLine 'python3', file('scripts/generate_itemmeta_models.py').absolutePath, '--check'
+}
+
 tasks.named('check') {
-    dependsOn checkAssetPathsCodeOnlyJar, checkAssetPathsOverlayJar
+    dependsOn checkAssetPathsCodeOnlyJar, checkAssetPathsOverlayJar, checkItemMetaModels
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
