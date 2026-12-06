@@ -258,7 +258,7 @@ Thaumcraft:ItemAmuletVis,thaumcraft:itemamuletvis,item,Vis Stone / Amulet of Vis
 Thaumcraft:ItemGirdleHover,thaumcraft:itemgirdlehover,item,Thaumostatic Girdle,done,tested,id case change only (D-001),class=ItemGirdleHover
 Thaumcraft:ItemSpawnerEgg,thaumcraft:itemspawneregg,item,,not_started,not_tested,id case change only (D-001),class=ItemSpawnerEgg
 Thaumcraft:ItemZombieBrain,thaumcraft:itemzombiebrain,item,Zombie Brain,not_started,not_tested,id case change only (D-001),class=ItemZombieBrain
-Thaumcraft:ItemBathSalts,thaumcraft:itembathsalts,item,Purifying Bath Salts,not_started,not_tested,id case change only (D-001),class=ItemBathSalts
+Thaumcraft:ItemBathSalts,thaumcraft:itembathsalts,item,Purifying Bath Salts,not_started,not_tested,id case change only (D-001),class=ItemBathSalts; spa mix-ON gate - TileSpa.isBathSalts !isEmpty guard (t_9b8c0c39) keeps the gate CLOSED while this id is unregistered; when a content card registers it re-point WorldArtFollowsTileDataGameTest spawaterfollowsthetank arm-4 at a real salts stack + blockfluidpure
 Thaumcraft:ItemCrystalEssence,thaumcraft:itemcrystalessence,item,Crystallized Essence,done,tested,id case change only (D-001),class=ItemCrystalEssence
 Thaumcraft:ItemBucketDeath,thaumcraft:itembucketdeath,item,Bucket of Liquid Death,done,tested,id case change only (D-001),class=ItemBucketDeath
 Thaumcraft:ItemBucketPure,thaumcraft:itembucketpure,item,Bucket of Purifying Fluid,done,tested,id case change only (D-001),class=ItemBucketPure
