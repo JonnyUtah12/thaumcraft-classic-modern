@@ -96,8 +96,9 @@ import java.util.List;
  *       mix flag are the data source, and the placed fluid must follow. The
  *       mix-ON arm dispenses nothing because bath salts
  *       ({@code thaumcraft:itembathsalts}) are not registered — a content-mapping
- *       {@code not_started} row, measured; if that item lands, this arm reddens
- *       and must be re-pointed at {@code blockfluidpure}.</li>
+ *       {@code not_started} row; the salt gate is {@code !isEmpty()}-guarded (a
+ *       fix this card landed — see the probe javadoc); if that item lands, this
+ *       arm must be re-pointed.</li>
  * </ul>
  *
  * <p><b>What is NOT proved here: pixels.</b> The atlas-publication gap (cloth
@@ -339,14 +340,19 @@ public final class WorldArtFollowsTileDataGameTest {
                 "inside the mixed variant the satellites cycle colors[a == 5 ? 6 : a] for a = 1..5 (:93-96)");
 
         // MUTATION 3 — the gate: variant 7 (the eldritch crystal, not shipped —
-        // TC-M6-04f) draws no cluster and places no tile.
+        // TC-M6-04f) draws no cluster and places no tile. The no-tile arm needs
+        // a FRESH cell: a same-block setBlock replacement keeps the incumbent
+        // block entity (BlockBehaviour.onRemove removes it only when
+        // !state.is(newState.getBlock())), so re-placing the crystal at its own
+        // position would still read the variant-2 tile back.
         helper.assertTrue(!CrystalWorldArt.drawsCluster(BlockCrystal.VARIANT_STRANGE),
                 "variant 7 is past the cluster gate (BlockCrystal.VARIANT_MIXED) and must draw no cluster —"
                         + " the original's colors[md + 1] would run off the seven-entry array there");
-        helper.setBlock(pos, crystalState(BlockCrystal.VARIANT_STRANGE));
-        helper.assertTrue(helper.getLevel().getBlockEntity(abs) == null,
-                "variant 7's TileEldritchCrystal is not shipped, so the cell must host no block entity, got "
-                        + helper.getLevel().getBlockEntity(abs));
+        final BlockPos freshPos = pos.offset(4, 0, 0);
+        helper.setBlock(freshPos, crystalState(BlockCrystal.VARIANT_STRANGE));
+        helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(freshPos)) == null,
+                "variant 7's TileEldritchCrystal is not shipped, so a fresh variant-7 cell must host no block"
+                        + " entity, got " + helper.getLevel().getBlockEntity(helper.absolutePos(freshPos)));
 
         helper.succeed();
     }
@@ -601,12 +607,26 @@ public final class WorldArtFollowsTileDataGameTest {
      *
      * <p>The mix-ON arm dispenses nothing because bath salts
      * ({@code thaumcraft:itembathsalts}) are not registered — content-mapping
-     * {@code not_started}, measured ({@code Registry.get} is {@code @Nullable},
-     * so the gate returns false cleanly rather than throwing). If that item
-     * lands, this arm reddens by design and must be re-pointed at
+     * {@code not_started}. The salt gate is {@code !isEmpty()}-guarded: this
+     * probe's first leg measured that the unregistered lookup resolves to
+     * {@code minecraft:air}, and {@code ItemStack.EMPTY.getItem()} is ALSO
+     * {@code Items.AIR} — a bare {@code stack.is(lookup)} matched the empty slot
+     * and opened the gate (the spa dispensed {@code blockfluidpure} from an
+     * empty slot; {@code TileSpa.isBathSalts} fixed in this card). If the salt
+     * item lands, this arm must be re-pointed at a real salts stack and
      * {@code blockfluidpure}.</p>
+     *
+     * <p><b>skyAccess.</b> This probe needs the cell ABOVE the spa open: the
+     * harness's default ({@code skyAccess = false}) encases the structure with a
+     * barrier CEILING one layer over the template ({@code
+     * StructureUtils.encaseStructure}, measured: the pad template sits one layer
+     * above the structure block, so the ceiling lands exactly on the fluid cell
+     * and {@code TileSpa.isValidLocation}'s {@code canBeReplaced} gate then
+     * refuses to dispense — the first leg read
+     * {@code got Block{minecraft:barrier}}). {@code skyAccess = true} drops only
+     * that ceiling — the walls stay — so the placed fluid has somewhere to go.</p>
      */
-    @GameTest(template = "gametest_pad_32")
+    @GameTest(template = "gametest_pad_32", skyAccess = true)
     public static void spaWaterFollowsTheTank(final GameTestHelper helper) {
         final BlockPos emptyPos = new BlockPos(1, 1, 1);
         final BlockPos waterPos = new BlockPos(5, 1, 1);
@@ -656,7 +676,8 @@ public final class WorldArtFollowsTileDataGameTest {
 
         // ARM 4 — mix ON without bath salts dispenses nothing: the mix flag is
         // part of the tank data, and the salt gate holds until itembathsalts
-        // lands (see the probe javadoc).
+        // lands (see the probe javadoc). The gate is !isEmpty()-guarded (t_9b8c0c39
+        // fix): an empty slot must never read as bath salts.
         mixSpa.fill(Fluids.WATER, 1200, true);
         helper.assertTrue(mixSpa.getMix(), "the spa's mix flag starts true (TileSpa's field default)");
         mixSpa.serverTick();
