@@ -236,6 +236,33 @@ def main() -> int:
                      for m in lang.find(r'^tile\.blockJar\.(\d+)\.name=', re.M)}
     assert sorted(jarblock_lang) == [0, 1, 2, 3], f"lang blockJar keys: {sorted(jarblock_lang)}"
 
+    # ---- creative-tab behaviour (t_d9ff8c69): the metas the original's tab enumerates ----
+    # 1.7.10 populates a tab through Item.getSubItems; a class without the
+    # override falls to the Item default, which lists a single meta-0 stack.
+    jaritem = Src(ref, "thaumcraft/common/blocks/BlockJarItem.java")
+    jb_name = jaritem.method_span("public String func_77667_c(ItemStack par1ItemStack)")
+    assert 'super.func_77658_a() + "." + par1ItemStack.func_77960_j()' in jaritem.body(jb_name), \
+        "BlockJarItem's per-meta name mechanism changed"
+    for src, fname in ((jarfilled, "ItemJarFilled"), (arcanedoor, "ItemArcaneDoor"),
+                       (jaritem, "BlockJarItem")):
+        assert "func_150895_a" not in src.text, f"{fname} unexpectedly overrides getSubItems"
+    # ItemResource: parse the getSubItems loop bounds + the exclusion set.
+    res_sub_body = items.body(res_sub)
+    loop = re.search(r"for \(int a = (\d+); a <= (\d+); a\+\+\)", res_sub_body)
+    assert loop, "ItemResource getSubItems loop not parsed"
+    res_tab_lo, res_tab_hi = int(loop.group(1)), int(loop.group(2))
+    res_tab_excl = {int(x) for x in re.findall(r"if \(a != (\d+)\)", res_sub_body)}
+    assert (res_tab_lo, res_tab_hi) == (0, 18), f"ItemResource getSubItems range: {res_tab_lo}-{res_tab_hi}"
+    assert res_tab_excl == {5}, f"ItemResource getSubItems exclusions: {res_tab_excl}"
+    res_tab_metas = [a for a in range(res_tab_lo, res_tab_hi + 1) if a not in res_tab_excl]
+    # ItemCompassStone: getSubItems lists meta 0 only.
+    cs_tab_metas = sorted({int(x) for x in
+                           re.findall(r"new ItemStack\(this, 1, (\d+)\)", compass.body(cs_sub))})
+    assert cs_tab_metas == [0], f"ItemCompassStone getSubItems: {cs_tab_metas}"
+    # The three families without a getSubItems override keep the 1.7.10 default:
+    # one meta-0 stack in the tab.
+    default_tab_metas = [0]
+
     # ---- emit -------------------------------------------------------------
     artifact = emit(
         ver=ver,
@@ -268,6 +295,8 @@ def main() -> int:
         lang_jar_line=lang_jar_line, lang_jar_void_line=lang_jar_void_line,
         lang_door_line=lang_door_line, lang_compass_line=lang_compass_line,
         jarblock_lang=jarblock_lang,
+        res_tab_metas=res_tab_metas, cs_tab_metas=cs_tab_metas,
+        default_tab_metas=default_tab_metas, jb_name=jb_name,
     )
 
     repo = Path(__file__).resolve().parent.parent
@@ -326,6 +355,7 @@ def emit(**R) -> str:
     CS = "ItemCompassStone.java"
     AD = "ItemArcaneDoor.java"
     OC = "BlockCustomOreItem.java"
+    BJI = "BlockJarItem.java"
     LG = "en_US.lang"
 
     res_lang_lines = ", ".join(f"{m} → {LG}:{R['res_lang'][m]}" for m in sorted(R["res_lang"]))
@@ -510,7 +540,9 @@ def emit(**R) -> str:
                 + "{c(LG, R['res_lang'][0])}-{R['res_lang'][18]} (the 19 keys)",
                 "The port ships the per-meta getName override and all 19 keys. The BD-17 row's "
                 + "\\"Resources/Construction/Equipment\\" tabs do not exist in the 4.2.3.5 tree — the "
-                + "original lists every meta but 5 in its single tabTC."),
+                + "original lists every meta but 5 in its single tabTC; tabMetas IS that getSubItems "
+                + "enumeration (every meta but 5).",
+                {metas(*R["res_tab_metas"])}),
 
         // blockjarfilleditem per-meta name: func_77667_c appends ".void" on
         // meta 3 ({JF}:{span(R["jf_name"])}); the
@@ -520,7 +552,9 @@ def emit(**R) -> str:
                 {metas(0, 3)}, "item.thaumcraft.blockjarfilleditem[.void]",
                 "{c(JF, R['jf_name'][0])}-{R['jf_name'][1]} (meta 3 -> .void), "
                 + "{c(LG, R['lang_jar_line'])} + {c(LG, R['lang_jar_void_line'])} (the keys)",
-                "The port ships the .void suffix in getName and both keys."),
+                "The port ships the .void suffix in getName and both keys. No getSubItems override: "
+                + "the 1.7.10 default lists one meta-0 stack, so tabMetas is that single default.",
+                {metas(*R["default_tab_metas"])}),
 
         // itemarcanedoor: the original ships one name key, item.ItemArcaneDoor.name
         // ({c(LG, R["lang_door_line"])}); ItemArcaneDoor has no
@@ -529,7 +563,9 @@ def emit(**R) -> str:
                 {metas(0)}, "block.thaumcraft.blockarcanedoor",
                 "{c(LG, R['lang_door_line'])} (the key), "
                 + "{c(AD, R['ad_icon_line'])} (one icon, no name override)",
-                "Single-meta item; the port's label resolves through the block key (BlockItem)."),
+                "Single-meta item; the port's label resolves through the block key (BlockItem). "
+                + "No getSubItems override: the 1.7.10 default lists one meta-0 stack.",
+                {metas(*R["default_tab_metas"])}),
 
         // itemcompassstone: the original ships one name key,
         // item.ItemCompassStone.name ({c(LG, R["lang_compass_line"])});
@@ -545,15 +581,24 @@ def emit(**R) -> str:
                 + "{c(CS, R['cs_state_line'])} (state-driven icon), "
                 + "{c(CS, R['cs_sub'][0])}-{R['cs_sub'][1]} (getSubItems: meta 0 only)",
                 "The port ships the base key and the flat sinister_stone sprite; the state-driven active "
-                + "icon is a deferred client half."),
+                + "icon is a deferred client half. getSubItems lists meta 0 only, so tabMetas is that "
+                + "single meta.",
+                {metas(*R["cs_tab_metas"])}),
 
         // blockjar block names: the original ships tile.blockJar.<meta>.name for
-        // metas 0-3 (Warded/Brain/Node/Void Jar, {c(LG, R["jarblock_lang"][0])}-{R["jarblock_lang"][3]}).
+        // metas 0-3 (Warded/Brain/Node/Void Jar, {c(LG, R["jarblock_lang"][0])}-{R["jarblock_lang"][3]});
+        // BlockJarItem's func_77667_c is the per-meta mechanism
+        // ({BJI}:{span(R["jb_name"])}), and the class carries NO getSubItems
+        // override, so the original's tab kept the 1.7.10 default: one meta-0 entry.
         new TextFamily("blockjar", "tile.blockJar.<meta>.name",
                 {metas(0, 1, 2, 3)}, "block.thaumcraft.blockjar.<meta>",
-                "{c(LG, R['jarblock_lang'][0])}-{R['jarblock_lang'][3]} (the 4 keys)",
+                "{c(LG, R['jarblock_lang'][0])}-{R['jarblock_lang'][3]} (the 4 keys), "
+                + "{c(BJI, R['jb_name'][0])}-{R['jb_name'][1]} (func_77667_c: unlocalizedName + '.' + meta)",
                 "The port ships only the base block.thaumcraft.blockjar key today; the per-variant keys "
-                + "are t_d9ff8c69's.")
+                + "are t_d9ff8c69's. BlockJarItem has no getSubItems override either: the original's tab "
+                + "carried the single default meta-0 entry; the per-variant names ride the stack's "
+                + "carriers (drops, pick-block, /give) regardless.",
+                {metas(*R["default_tab_metas"])})
     );'''
 
     return f'''package com.jonnyutah12.thaumcraftclassic.gametest;
@@ -637,7 +682,10 @@ public final class PerMetaAppearanceExpectations {{
     /**
      * One measured per-meta TEXT family (t_d9ff8c69 consumes these): the port
      * registry id, the original's lang-key shape, the metas whose name key the
-     * original ships, the ported key shape, the citations and the notes.
+     * original ships, the ported key shape, the citations, the notes, and the
+     * metas the original's creative tab enumerates for the family — derived
+     * from its {{@code getSubItems}} override, or the 1.7.10 {{@code Item}}
+     * default (a single meta-0 stack) when the class carries none.
      */
     public record TextFamily(
             String id,
@@ -645,7 +693,8 @@ public final class PerMetaAppearanceExpectations {{
             Set<Integer> metas,
             String portKeyShape,
             String cite,
-            String recorded) {{
+            String recorded,
+            Set<Integer> tabMetas) {{
     }}
 
 {families}
