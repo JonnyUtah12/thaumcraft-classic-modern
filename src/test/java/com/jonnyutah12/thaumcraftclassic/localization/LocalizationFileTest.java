@@ -106,7 +106,16 @@ class LocalizationFileTest {
             // TC-M3-04-s-iv-b: the Thaumonomicon crafting-page station labels, kept in
             // the original key shape (GuiResearchRecipe:821 / :888, the key printed centred
             // above the ingredient grid of a crafting page).
-            "recipe.type.workbench", "recipe.type.workbenchshapeless");
+            "recipe.type.workbench", "recipe.type.workbenchshapeless",
+            // t_cf05544b (BOOK-3b scope 1): the four research display keys the original
+            // 4.2.3.5 never defined — ConfigResearch.java:212/:276 register CAP_iron and
+            // ROD_wood as bare autoUnlock stubs with no name/text pages, and their keys
+            // are the only graph-referenced display keys absent from the player's
+            // en_US.lang. Port-authored under D-016; the note tooltip translatable()s
+            // them in the original key shape (ItemResearchNotes:372-373), so the keys
+            // ride the legacy shape like the rest of the tc.research family.
+            "tc.research_name.CAP_iron", "tc.research_text.CAP_iron",
+            "tc.research_name.ROD_wood", "tc.research_text.ROD_wood");
 
     /**
      * Registry-derived key shape: lower-case id plus up to two optional
