@@ -382,6 +382,57 @@ public final class ModDataComponents {
                             .networkSynchronized(com.jonnyutah12.thaumcraftclassic.casting.DigState.STREAM_CODEC)
                             .build());
 
+    /**
+     * The filled jar a hover harness carries (t_a16c417d): the original's
+     * {@code "jar"} ItemStack NBT key — written on container close
+     * ({@code common/container/ContainerHoverHarness.java:104-125}, esp.
+     * {@code :106-113}), read by the toggle fuel gate and the drain
+     * ({@code common/items/armor/Hover.java:31-32}, {@code :143-144},
+     * {@code :176-178}). A one-slot {@link ItemContainerContents}: a data
+     * component cannot hold an {@code ItemStack} directly (the
+     * {@link #WAND_FOCUS_PICKED} javadoc records the equals/hashCode gate),
+     * and the harness has exactly one slot
+     * ({@code InventoryHoverHarness.java:12}, {@code :63-65}). Synced because
+     * the client's toggle gate and the harness tooltip read the jar's
+     * aspects from it.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> HARNESS_JAR =
+            DATA_COMPONENT_TYPES.register("harness_jar",
+                    () -> DataComponentType.<ItemContainerContents>builder()
+                            .persistent(ItemContainerContents.CODEC)
+                            .networkSynchronized(ItemContainerContents.STREAM_CODEC)
+                            .build());
+
+    /**
+     * The hover charge counter of a harness stack (t_a16c417d): the original's
+     * {@code "charge"} {@code NBTTagShort} ({@code common/items/armor/
+     * Hover.java:158-169}) — initialized to 0 when absent, incremented once
+     * per tick toward the {@code 360.0F * mod} cap, reset to 0 on each drain.
+     * Persistent only: no client reader exists in the port (the original's
+     * client-side {@code expendCharge} dual mutation did not ride over — the
+     * server is the single drain authority).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> HARNESS_CHARGE =
+            DATA_COMPONENT_TYPES.register("harness_charge",
+                    () -> DataComponentType.<Integer>builder()
+                            .persistent(Codec.intRange(0, 32767))
+                            .build());
+
+    /**
+     * The persisted hover flag of a harness stack (t_a16c417d): the original's
+     * {@code "hover"} {@code NBTTagByte} ({@code common/items/armor/Hover.java}
+     * — written/synced every tick at {@code :116-118}, {@code :126-128},
+     * {@code :135-137}, restored on the first tick of a fresh session at
+     * {@code :66-71}). Synced like the original NBT was; the live toggle state
+     * remains the server-side map ({@code items/armor/Hover}).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HARNESS_HOVER =
+            DATA_COMPONENT_TYPES.register("harness_hover",
+                    () -> DataComponentType.<Boolean>builder()
+                            .persistent(Codec.BOOL)
+                            .networkSynchronized(ByteBufCodecs.BOOL)
+                            .build());
+
     private ModDataComponents() {
     }
 }

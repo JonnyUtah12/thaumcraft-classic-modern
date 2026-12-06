@@ -186,6 +186,13 @@ public final class LocalizationGameTest {
             Map.entry("tc.research.purchase", "book-screen node hint (BookNoteRequest.KEY_PURCHASE)"),
             Map.entry("tc.research.short", "book-screen node hint (BookNoteRequest.KEY_SHORT)"),
             Map.entry("tc.researchmissing", "book-screen prerequisite hint (BookNoteRequest.KEY_MISSING)"),
+            // t_a16c417d: the hover harness's own two lines — the outer-dimension
+            // force-off chat (the original's EventHandlerEntity.java:226
+            // StatCollector.translateToLocal("tc.break.fly"), en_US.lang:760) and
+            // the toggle keybind name the vanilla key UI translates (the original's
+            // KeyHandler.java:22 description string).
+            Map.entry("tc.break.fly", "Hover outer-dimension force-off chat (original EventHandlerEntity.java:226)"),
+            Map.entry("key.thaumcraft.hoverharness", "HoverKeyBindings.TOGGLE_HOVER name (vanilla key UI translates; original KeyHandler.java:22)"),
             Map.entry("tc.research.popup", "book-screen note popup (BookNoteRequest.popupMessage)"),
             // TC-M3-04-s-iii-b research-note menu: the two out-of-ink tooltip
             // lines (the original's TileResearchTable ink gate, keys verbatim

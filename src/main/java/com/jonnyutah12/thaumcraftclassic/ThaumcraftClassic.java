@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.accessory.AccessoryAttachments;
 import com.jonnyutah12.thaumcraftclassic.accessory.AccessoryService;
 import com.jonnyutah12.thaumcraftclassic.config.TcConfig;
 import com.jonnyutah12.thaumcraftclassic.gametest.FxParticleGameTest;
+import com.jonnyutah12.thaumcraftclassic.gametest.HoverHarnessGameTest;
 import com.jonnyutah12.thaumcraftclassic.gametest.AuraNodeGameTest;
 import com.jonnyutah12.thaumcraftclassic.gametest.AccessoryGameTest;
 import com.jonnyutah12.thaumcraftclassic.gametest.BaubleGameTest;
@@ -119,5 +120,6 @@ public final class ThaumcraftClassic {
         event.register(FluxGameTest.class);
         event.register(NodeBehaviorGameTest.class);
         event.register(FxParticleGameTest.class);
+        event.register(HoverHarnessGameTest.class);
     }
 }

@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.items.armor;
 import com.jonnyutah12.thaumcraftclassic.api.IRunicArmor;
 import com.jonnyutah12.thaumcraftclassic.api.IVisDiscountGear;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.aspect.AspectList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -109,15 +110,24 @@ public class ItemHoverHarness extends ArmorItem
     }
 
     /**
-     * Original lines 104-126: super's lines, then the two vis-discount lines
-     * (lines 124-125). The jar aspect lines (lines 107-122) ride t_a16c417d
-     * with the container — they read the {@code "jar"} NBT this class does not
-     * write yet.
+     * Original lines 104-126: super's lines, then the jar's aspect lines
+     * (lines 106-122, t_a16c417d: the port reads the jar from the
+     * {@code thaumcraft:harness_jar} component instead of the {@code "jar"}
+     * NBT; the knowledge gate — undiscovered aspects rendering
+     * {@code tc.aspect.unknown}, lines 113-117 — does not ride over, the
+     * {@code ItemJarFilled} port convention shows every aspect ungated), then
+     * the two vis-discount lines (lines 124-125).
      */
     @Override
     public void appendHoverText(final ItemStack stack, final Item.TooltipContext context,
                                 final List<Component> tooltip, final TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
+        final AspectList jarAspects = Hover.getJarAspects(stack);
+        if (jarAspects != null && jarAspects.size() > 0) {
+            for (final Aspect aspect : jarAspects.getAspectsSorted()) {
+                tooltip.add(Component.literal(aspect.getName() + " x " + jarAspects.getAmount(aspect)));
+            }
+        }
         tooltip.add(Component.translatable("tc.visdiscount")
                 .append(": " + getVisDiscount(stack, null, null) + "%")
                 .withStyle(ChatFormatting.DARK_PURPLE));
