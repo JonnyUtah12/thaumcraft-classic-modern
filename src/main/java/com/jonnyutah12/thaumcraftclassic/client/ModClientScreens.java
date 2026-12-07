@@ -2,6 +2,7 @@ package com.jonnyutah12.thaumcraftclassic.client;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArcaneWorkbench;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArmor;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFoci;
@@ -37,7 +38,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
  * hazard.</p>
  *
  * <p><b>Coverage.</b> As of this commit every {@code MenuType} the mod
- * registers has a screen here: twelve registrations in
+ * registers has a screen here: fifteen registrations in
  * {@link #registerScreens} — {@code gui_trunk} (TC-M7-04-s-cr1),
  * {@code gui_hand_mirror}, {@code gui_decon_table}, {@code gui_magic_box} and
  * {@code gui_spa} (TC-M7-04-s, carried into main by the golem-visual lane,
@@ -46,18 +47,22 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
  * hex-grid presentation BD-45, NOTE-SCREEN-2 t_32a29c93) —
  * {@code gui_arcane_workbench} (TC-M7-04-m2, the first crafting-table GUI, on
  * the GUI fleet's shared base {@code d6d50e3}), {@code gui_thaumatorium}
- * (TC-M7-04-m2c), {@code gui_research_table} (TC-M7-04-m2b) and the two device
+ * (TC-M7-04-m2c), {@code gui_research_table} (TC-M7-04-m2b), the two device
  * machines of TC-M7-04-m1, {@code gui_alchemy_furnace} (the original's
  * {@code gui_id} 9, registered from the essentia-storage catalog) and
  * {@code gui_arcane_bore} (the original's {@code gui_id} 15, from the devices
- * catalog). The crucible needs no screen: the 1.7.10 crucible ships no GUI at
+ * catalog), {@code gui_pech} (TC-M7-04-m3-b, the original's {@code gui_id} 1),
+ * {@code gui_focus_pouch} (TC-M7-04-m3, the original's {@code gui_id} 5) and
+ * {@code gui_hover_harness} (TC-M7-04-m3-c, the original's {@code gui_id} 17,
+ * from the armour family's catalog). The crucible needs no screen: the 1.7.10
+ * crucible ships no GUI at
  * all — no {@code GuiCrucible} in the reference {@code client/gui/}, and both
  * {@code ClientProxy} and {@code CommonProxy} return null for every crucible
  * gui id — so it is a direct-manipulation block and its
  * {@code docs/content-mapping.csv} {@code gui_crucible} row closes on absence,
- * proved by {@code CrucibleGuiParityTest}. The GUI ids still without a menu
- * type (pech, focus pouch, hover harness, focal manipulator) are separate
- * cards, and one — the book's containerless browser (t_547e7ad8) — is opened
+ * proved by {@code CrucibleGuiParityTest}. The focal manipulator is the last
+ * gui row without a menu type, and one — the book's containerless browser
+ * (t_547e7ad8) — is opened
  * by a payload and must never be paired with a menu factory here (BD-22). A
  * new menu type added without a screen fails
  * {@code MenuTypeScreenCoverageTest}.</p>
@@ -105,6 +110,12 @@ public final class ModClientScreens {
         // why this is the one wiring line that points outside the two catalogs
         // the earlier GUI cards filled.
         event.register(CatalogFoci.GUI_FOCUS_POUCH.get(), FocusPouchScreen::new);
+        // TC-M7-04-m3-c: the hover harness window (gui_id 17, GuiHoverHarness)
+        // over thaumcraft:gui_hover_harness — the one jar slot over the
+        // harness_jar component, the carrier-slot fence and the server-
+        // authoritative close rule (BD-152). Its menu type rides the armour
+        // family's holder (CatalogArmor), the harness item's own catalog.
+        event.register(CatalogArmor.GUI_HOVER_HARNESS.get(), HoverHarnessScreen::new);
     }
 
     private ModClientScreens() {

@@ -50,7 +50,12 @@ class LocalizationFileTest {
             // Screen readout lines (TC-M7-04-m1): the bore's readout rows are
             // hardcoded English strings in GuiArcaneBore:45-73, localized by
             // the port, so they carry the 1.21.1 gui.<ns>.<screen>.<row> shape.
-            "gui.thaumcraft.");
+            "gui.thaumcraft.",
+            // t_a16c417d: the hover harness toggle keybind name — 1.21.1
+            // keybind keys carry the mod namespace (key.<ns>.<name>); the
+            // vanilla key UI translates it (HoverKeyBindings.NAME_KEY, the
+            // original's KeyHandler.java:22 description).
+            "key.thaumcraft.");
 
     /**
      * Keys the shipped code uses with the original 1.7.10 key shape, kept
@@ -106,7 +111,19 @@ class LocalizationFileTest {
             // TC-M3-04-s-iv-b: the Thaumonomicon crafting-page station labels, kept in
             // the original key shape (GuiResearchRecipe:821 / :888, the key printed centred
             // above the ingredient grid of a crafting page).
-            "recipe.type.workbench", "recipe.type.workbenchshapeless");
+            "recipe.type.workbench", "recipe.type.workbenchshapeless",
+            // t_a16c417d: the hover harness's outer-dimension force-off chat line,
+            // the original's own key and wording (EventHandlerEntity.java:226 via
+            // StatCollector.translateToLocal("tc.break.fly"), en_US.lang:760).
+            "tc.break.fly",
+            // t_ce3cc5ea: the hover harness window's title key — the original's
+            // own 1.7.10 key shape (InventoryHoverHarness.func_145825_b returns
+            // "container.hoverharness", InventoryHoverHarness.java:82-84), never
+            // carried by the original's own lang file (measured:
+            // reference/assets/thaumcraft/lang/en_US.lang carries no
+            // container.hoverharness), shipped verbatim with the item's wording so
+            // the port's window title resolves (BD-152).
+            "container.hoverharness");
 
     /**
      * Registry-derived key shape: lower-case id plus up to two optional
@@ -202,7 +219,16 @@ class LocalizationFileTest {
             // func_70005_c_, EntityPech.java:70-80). Only the type-0 key is
             // registry-derived; the Mage (type 1) and Stalker (type 2) keys
             // ride EntityPech.getDisplayName.
-            "entity.thaumcraft.pech.1", "entity.thaumcraft.pech.2");
+            "entity.thaumcraft.pech.1", "entity.thaumcraft.pech.2",
+            // t_a16c417d: the hover harness's outer-dimension force-off chat
+            // line, sent by Hover.onPlayerTick (the original's
+            // EventHandlerEntity.java:226, en_US.lang:760).
+            "tc.break.fly",
+            // t_ce3cc5ea: the hover harness window's title, passed to
+            // Component.translatable by ItemHoverHarness.use (the original's
+            // InventoryHoverHarness.func_145825_b key, InventoryHoverHarness.java:82-84).
+            // It names no content id, so it is code-authored, not a registry key.
+            "container.hoverharness");
 
     /**
      * The shipped multi-meta items and the original-metadata domain their

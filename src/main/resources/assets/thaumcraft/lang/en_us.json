@@ -181,6 +181,8 @@
   "container.thaumcraft.gui_decon_table": "Deconstruction Table",
   "container.thaumcraft.gui_focus_pouch": "Focus Pouch",
   "container.thaumcraft.gui_hand_mirror": "Magic Hand Mirror",
+  "container.thaumcraft.gui_hover_harness": "Thaumostatic Harness",
+  "container.hoverharness": "Thaumostatic Harness",
   "container.thaumcraft.gui_magic_box": "Magic Box",
   "container.thaumcraft.gui_pech": "Pech",
   "container.thaumcraft.gui_research_note": "Research Table",
@@ -230,6 +232,7 @@
   "item.thaumcraft.blockjarfilleditem": "Jar of Essentia",
   "item.thaumcraft.blockjarfilleditem.void": "Void Jar of Essentia",
   "item.thaumcraft.handmirror": "Magic Hand Mirror",
+  "item.thaumcraft.hoverharness": "Thaumostatic Harness",
   "item.thaumcraft.itemamuletrunic.0": "Amulet of Runic Shielding",
   "item.thaumcraft.itemamuletrunic.1": "Amulet of Emergency Shielding",
   "item.thaumcraft.itemamuletvis.0": "Vis Stone",
@@ -338,6 +341,7 @@
   "tc.boss.taint": "An organic rustling comes from the room beyond. The sound of something wrong... something growing...",
   "tc.boss.warden": "Black energy bubbles on the distant pedestal. Something is coming...",
   "tc.boss.enrage": "is enraged by your powerful blows.",
+  "tc.break.fly": "Something disrupts your ability to fly.",
   "tc.discount": "discount",
   "tc.forbidden": "Forbidden knowledge (%s)",
   "tc.forbidden.level.1": "Mostly Harmless",
@@ -531,5 +535,6 @@
   "item.thaumcraft.focusportablehole": "Wand Focus: Portable Hole",
   "item.thaumcraft.focuspech": "Wand Focus: Pech's Curse",
   "item.thaumcraft.focuswarding": "Wand Focus: Warding",
-  "item.thaumcraft.focusprimal": "Wand Focus: Primal"
+  "item.thaumcraft.focusprimal": "Wand Focus: Primal",
+  "key.thaumcraft.hoverharness": "Activate Hover Harness"
 }
