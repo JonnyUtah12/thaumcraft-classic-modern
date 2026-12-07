@@ -1,7 +1,15 @@
 package com.jonnyutah12.thaumcraftclassic.client;
 
+import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.api.foci.FocusUpgradeType;
+import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.aspect.AspectCombinations;
+import com.jonnyutah12.thaumcraftclassic.aspect.AspectList;
+import com.jonnyutah12.thaumcraftclassic.foci.FocusUpgradeList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+
+import java.text.DecimalFormat;
 
 /**
  * The shared, world-free container-panel geometry the port's authored screens
@@ -1417,6 +1425,196 @@ public final class ContainerLayout {
     public static int pouchGridBottom() {
         return pouchSlotY(POUCH_COLUMNS * POUCH_ROWS - 1) + SLOT_FRAME - 1;
     }
+
+    // ------------------------------------------------------------------
+    // Focal manipulator window (gui_focal_manupulator, gui_id 20) —
+    // TC-M7-04-m3-d / t_8225c22f.
+    //
+    // The original is GuiFocalManipulator (494 lines, the largest GUI in the
+    // original): a 192x233 sheet (GuiFocalManipulator.java:47-48 — field_146999_f
+    // / field_147000_g are xSize/ySize per reference/mcp-mappings/fields_1.7.10_
+    // mcp_stable_11.csv:648-649), the focus pouch's player-grid origins (151 /
+    // 209, ContainerFocalManipulator.java:19-27) and the focus-upgrade minigame
+    // in the machine region. Every constant below carries its line cite.
+    // ------------------------------------------------------------------
+
+    /** The original's 192x233 sheet ({@code GuiFocalManipulator.java:47-48}). */
+    public static final int FOCAL_PANEL_WIDTH = 192;
+    public static final int FOCAL_PANEL_HEIGHT = 233;
+    /** The menu's player-grid / hotbar origins (ContainerFocalManipulator.java:19-27). */
+    public static final int FOCAL_PLAYER_GRID_TOP = 151;
+    public static final int FOCAL_HOTBAR_TOP = 209;
+    /**
+     * {@code textures/gui/gui_wandtable.png} — the ARR-overlay row
+     * {@code docs/asset-mapping.csv:488}; the sheet bakes the slot rectangles
+     * in (measured: dark 55-59 frame + 139 interior at the (16,151) anchor),
+     * so the code-only fallback frames the slots and the sheet branch does not
+     * (the Thaumatorium rule).
+     */
+    public static final ResourceLocation FOCAL_SHEET =
+            ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "textures/gui/gui_wandtable.png");
+    /** The whole-sheet blit: {@code func_73729_b(k, l, 0, 0, 192, 233)} (:130). */
+    public static final int FOCAL_SHEET_U = 0;
+    public static final int FOCAL_SHEET_V = 0;
+    public static final int FOCAL_SHEET_W = 192;
+    public static final int FOCAL_SHEET_H = 233;
+    /** The selected-upgrade highlight, sheet (200,0) 16x16 (:145). */
+    public static final int FOCAL_HIGHLIGHT_U = 200;
+    public static final int FOCAL_HIGHLIGHT_V = 0;
+    /** The vis-to-xp arrow, sheet (200,16) 16x16 (:156), drawn at (108,59). */
+    public static final int FOCAL_ARROW_U = 200;
+    public static final int FOCAL_ARROW_V = 16;
+    /** The confirm bar, sheet (8,240) 96x8 (:153) — the bar carries its own yellow glyph row (measured). */
+    public static final int FOCAL_CONFIRM_U = 8;
+    public static final int FOCAL_CONFIRM_V = 240;
+    /** The progress segment, sheet (112+start, 240) width x 8 (:164) — a grey strip the aspect colour tints. */
+    public static final int FOCAL_STRIP_U = 112;
+    public static final int FOCAL_STRIP_V = 240;
+
+    /** The confirm ("Start Upgrade") bar at (48,88) 96x8 (:153, :311-319). */
+    public static final int FOCAL_CONFIRM_X = 48;
+    public static final int FOCAL_CONFIRM_Y = 88;
+    public static final int FOCAL_CONFIRM_WIDTH = 96;
+    public static final int FOCAL_CONFIRM_HEIGHT = 8;
+    /** The offered-upgrade icons, 16x16 at (48 + 16a, 104) (:145, :226, :326-328). */
+    public static final int FOCAL_ICON_X = 48;
+    public static final int FOCAL_ICON_Y = 104;
+    public static final int FOCAL_ICON_PITCH = 16;
+    public static final int FOCAL_ICON_SIZE = 16;
+    /** The applied-upgrade icons, 16x16 at (56 + 16a, 32) (:108-110, :244). */
+    public static final int FOCAL_APPLIED_X = 56;
+    public static final int FOCAL_APPLIED_Y = 32;
+    /** The arrow between the cost boxes, 16x16 at (108,59) (:156). */
+    public static final int FOCAL_ARROW_X = 108;
+    public static final int FOCAL_ARROW_Y = 59;
+    /** The xp readout at (125,64) (:178). */
+    public static final int FOCAL_XP_TEXT_X = 125;
+    public static final int FOCAL_XP_TEXT_Y = 64;
+    /**
+     * The aspect list: translated to (49, 68 - count*2.5), drawn at 0.5 scale
+     * with the name at scaled x 0 and the amount at scaled x 48, rows at
+     * scaled q*10 (:189-193).
+     */
+    public static final int FOCAL_ASPECT_LIST_X = 49;
+    public static final int FOCAL_ASPECT_LIST_Y = 68;
+    public static final float FOCAL_ASPECT_LIST_SCALE = 0.5F;
+    public static final int FOCAL_ASPECT_LIST_ROW_PITCH = 10;
+    public static final int FOCAL_ASPECT_LIST_AMOUNT_X = 48;
+
+    /** The hover boxes (updateScreen, :79-105): vis cost (48,48) 36x36, xp cost (108,58) 36x16. */
+    public static final int FOCAL_VIS_TIP_X = 48;
+    public static final int FOCAL_VIS_TIP_Y = 48;
+    public static final int FOCAL_VIS_TIP_SIZE = 36;
+    public static final int FOCAL_XP_TIP_X = 108;
+    public static final int FOCAL_XP_TIP_Y = 58;
+    public static final int FOCAL_XP_TIP_WIDTH = 36;
+    public static final int FOCAL_XP_TIP_HEIGHT = 16;
+    /**
+     * The upgrade tooltips' FIXED position — {@code drawHoveringTextFixed} at
+     * (baseX + xSize - 36, baseY + 24) = (156, 24) (:72-74, :115-117), not the
+     * mouse-following vanilla placement.
+     */
+    public static final int FOCAL_TIP_X = FOCAL_PANEL_WIDTH - 36;
+    public static final int FOCAL_TIP_Y = 24;
+
+    /** The xp readout's colours: {@code xp > level ? 16151160 : 10092429} (:178). */
+    public static final int FOCAL_XP_COLOR_SUFFICIENT = 10092429;
+    public static final int FOCAL_XP_COLOR_SHORT = 16151160;
+    /**
+     * The progress segment's shader alpha: the original's
+     * {@code glColor4f(c.getRed()/255, ..., 0.9F)} (:163) — (int)(0.9*255) = 229.
+     */
+    public static final int FOCAL_SEGMENT_ALPHA = 229;
+    /**
+     * The code-only stand-ins, SAMPLED from the reference sheet
+     * ({@code reference/decompiled/thaumcraft/assets/thaumcraft/textures/gui/
+     * gui_wandtable.png}): the confirm bar's interior average (76,94,42) over
+     * (12,241)-(99,246), and the highlight's full-region average
+     * (177,211,246) at alpha 48. Measured colours, not invented art (BD-37).
+     */
+    public static final int FOCAL_CONFIRM_FILL = 0xFF4C5E2A;
+    public static final int FOCAL_HIGHLIGHT_FILL = 0x30B1D3F6;
+
+    /**
+     * The minigame rank: the original's {@code gatherInfo} loop (:260-266) —
+     * rank counts up from 1 while the rank slot is filled, and a focus with all
+     * five ranks filled is rank -1 ("fu == 5"). The loop STOPS at the first
+     * empty slot, so a hypothetical non-contiguous list ranks at its first gap.
+     */
+    public static int focalRank(final FocusUpgradeList upgrades) {
+        int rank = 1;
+        while (rank <= FocusUpgradeList.RANKS
+                && upgrades.ranks().get(rank - 1) != FocusUpgradeList.EMPTY_RANK) {
+            rank++;
+        }
+        return rank > FocusUpgradeList.RANKS
+                ? -1
+                : rank;
+    }
+
+    /**
+     * The upgrade application price's vis amount: the original's
+     * {@code int amt = 200; for (q = 1; q < rank; q++) amt *= 2;}
+     * ({@code GuiFocalManipulator.java:334-338} — the GUI's own literal, equal
+     * to {@code TileFocalManipulator.VIS_MULT} doubled per rank past 1).
+     */
+    public static int focalUpgradeAmount(final int rank) {
+        int amt = 200;
+        for (int q = 1; q < rank; q++) {
+            amt *= 2;
+        }
+        return amt;
+    }
+
+    /**
+     * The selected upgrade's preview cost: the original's :340-346 — every cost
+     * aspect carries {@link #focalUpgradeAmount}, reduced to primals through
+     * the same {@code AspectCombinations.reduceToPrimals} the tile's
+     * {@code startCraft} charges with (TileFocalManipulator.java:184-188), so
+     * the window previews exactly the ledger the server opens.
+     */
+    public static AspectList focalPreviewCost(
+            final FocusUpgradeType type, final int rank) {
+        final int amt = focalUpgradeAmount(rank);
+        final AspectList tal =
+                new AspectList();
+        for (final Aspect as : type.cost().getAspects()) {
+            tal.add(as, amt);
+        }
+        return AspectCombinations.reduceToPrimals(tal);
+    }
+
+    /** The xp readout's colour for this level (:178): red while short, green when payable. */
+    public static int focalXpColour(final int xp, final int level) {
+        return xp > level ? FOCAL_XP_COLOR_SHORT : FOCAL_XP_COLOR_SUFFICIENT;
+    }
+
+    /**
+     * One progress segment's width: the original's
+     * {@code (int)((float)amount / table.size * 96.0F)} (:161) — the ledger
+     * drains against the size frozen at craft start.
+     */
+    public static int focalProgressWidth(final int amount, final int total) {
+        return total <= 0 ? 0 : (int)((float) amount / total * 96.0F);
+    }
+
+    /** The segment's shader colour: the aspect's own RGB at the original's 0.9 alpha (:163). */
+    public static int focalSegmentColour(final int rgb) {
+        return (FOCAL_SEGMENT_ALPHA << 24) | (rgb & 0xFFFFFF);
+    }
+
+    /**
+     * The aspect list's amount glyph: the original's
+     * {@code myFormatter.format(al.getAmount(ax) / 100.0F)} with
+     * {@code DecimalFormat("#######.#")} (:38, :192).
+     */
+    public static String focalAmountText(final int amount) {
+        return FOCAL_AMOUNT_FORMAT.format(amount / 100.0F);
+    }
+
+    /** The original's {@code DecimalFormat("#######.#")} (:38). */
+    private static final DecimalFormat FOCAL_AMOUNT_FORMAT =
+            new DecimalFormat("#######.#");
     /**
      * The vanilla player piece cropped to a panel that is shorter than the
      * piece: the pouch's 232 px sheet leaves {@code 232 - 138 = 94} px of the

@@ -106,7 +106,60 @@ class LocalizationFileTest {
             // TC-M3-04-s-iv-b: the Thaumonomicon crafting-page station labels, kept in
             // the original key shape (GuiResearchRecipe:821 / :888, the key printed centred
             // above the ingredient grid of a crafting page).
-            "recipe.type.workbench", "recipe.type.workbenchshapeless");
+            "recipe.type.workbench", "recipe.type.workbenchshapeless",
+            // TC-M7-04-m3-d (t_8225c22f): the focal manipulator window's own lines, kept in
+            // the original 1.7.10 key shape with the original en_US.lang wording — the three
+            // wandtable tooltips (GuiFocalManipulator.java:84/:92/:101, en_US.lang:665-667)
+            // and the twenty-one upgrades' name/text card (FocusUpgradeType.nameKey()/
+            // textKey(), en_US.lang:590-633). The foci card (TC-M6-03-s) deferred these keys
+            // with the GUI. Two values adapt the original's literal "20%"/"10%" to "percent":
+            // valuesCarryNoLegacyMarkup rejects any % that is not a %s/%d/%c placeholder, and
+            // the shipped keys carry no literal percent.
+            "wandtable.text1",
+            "wandtable.text2",
+            "wandtable.text3",
+            "focus.upgrade.alchemistsfire.name",
+            "focus.upgrade.alchemistsfire.text",
+            "focus.upgrade.alchemistsfrost.name",
+            "focus.upgrade.alchemistsfrost.text",
+            "focus.upgrade.architect.name",
+            "focus.upgrade.architect.text",
+            "focus.upgrade.batbombs.name",
+            "focus.upgrade.batbombs.text",
+            "focus.upgrade.chainlightning.name",
+            "focus.upgrade.chainlightning.text",
+            "focus.upgrade.devilbats.name",
+            "focus.upgrade.devilbats.text",
+            "focus.upgrade.dowsing.name",
+            "focus.upgrade.dowsing.text",
+            "focus.upgrade.earthshock.name",
+            "focus.upgrade.earthshock.text",
+            "focus.upgrade.enlarge.name",
+            "focus.upgrade.enlarge.text",
+            "focus.upgrade.extend.name",
+            "focus.upgrade.extend.text",
+            "focus.upgrade.fireball.name",
+            "focus.upgrade.fireball.text",
+            "focus.upgrade.firebeam.name",
+            "focus.upgrade.firebeam.text",
+            "focus.upgrade.frugal.name",
+            "focus.upgrade.frugal.text",
+            "focus.upgrade.iceboulder.name",
+            "focus.upgrade.iceboulder.text",
+            "focus.upgrade.nightshade.name",
+            "focus.upgrade.nightshade.text",
+            "focus.upgrade.potency.name",
+            "focus.upgrade.potency.text",
+            "focus.upgrade.scattershot.name",
+            "focus.upgrade.scattershot.text",
+            "focus.upgrade.seeker.name",
+            "focus.upgrade.seeker.text",
+            "focus.upgrade.silktouch.name",
+            "focus.upgrade.silktouch.text",
+            "focus.upgrade.treasure.name",
+            "focus.upgrade.treasure.text",
+            "focus.upgrade.vampirebats.name",
+            "focus.upgrade.vampirebats.text");
 
     /**
      * Registry-derived key shape: lower-case id plus up to two optional
@@ -202,7 +255,59 @@ class LocalizationFileTest {
             // func_70005_c_, EntityPech.java:70-80). Only the type-0 key is
             // registry-derived; the Mage (type 1) and Stalker (type 2) keys
             // ride EntityPech.getDisplayName.
-            "entity.thaumcraft.pech.1", "entity.thaumcraft.pech.2");
+            "entity.thaumcraft.pech.1", "entity.thaumcraft.pech.2",
+            // TC-M7-04-m3-d (t_8225c22f): the focal manipulator window's own lines —
+            // the three wandtable tooltips (GuiFocalManipulator.java:84/:92/:101,
+            // original en_US.lang:665-667) and the twenty-one upgrades' name/text card
+            // (FocusUpgradeType.nameKey()/textKey(), original en_US.lang:590-633). The
+            // foci card (TC-M6-03-s) deferred these keys with the GUI; no registry id
+            // derives any of them.
+            "wandtable.text1",
+            "wandtable.text2",
+            "wandtable.text3",
+            // the twenty-one upgrade names (en_US.lang:590-633)
+            "focus.upgrade.alchemistsfire.name",
+            "focus.upgrade.alchemistsfire.text",
+            "focus.upgrade.alchemistsfrost.name",
+            "focus.upgrade.alchemistsfrost.text",
+            "focus.upgrade.architect.name",
+            "focus.upgrade.architect.text",
+            "focus.upgrade.batbombs.name",
+            "focus.upgrade.batbombs.text",
+            "focus.upgrade.chainlightning.name",
+            "focus.upgrade.chainlightning.text",
+            "focus.upgrade.devilbats.name",
+            "focus.upgrade.devilbats.text",
+            "focus.upgrade.dowsing.name",
+            "focus.upgrade.dowsing.text",
+            "focus.upgrade.earthshock.name",
+            "focus.upgrade.earthshock.text",
+            "focus.upgrade.enlarge.name",
+            "focus.upgrade.enlarge.text",
+            "focus.upgrade.extend.name",
+            "focus.upgrade.extend.text",
+            "focus.upgrade.fireball.name",
+            "focus.upgrade.fireball.text",
+            "focus.upgrade.firebeam.name",
+            "focus.upgrade.firebeam.text",
+            "focus.upgrade.frugal.name",
+            "focus.upgrade.frugal.text",
+            "focus.upgrade.iceboulder.name",
+            "focus.upgrade.iceboulder.text",
+            "focus.upgrade.nightshade.name",
+            "focus.upgrade.nightshade.text",
+            "focus.upgrade.potency.name",
+            "focus.upgrade.potency.text",
+            "focus.upgrade.scattershot.name",
+            "focus.upgrade.scattershot.text",
+            "focus.upgrade.seeker.name",
+            "focus.upgrade.seeker.text",
+            "focus.upgrade.silktouch.name",
+            "focus.upgrade.silktouch.text",
+            "focus.upgrade.treasure.name",
+            "focus.upgrade.treasure.text",
+            "focus.upgrade.vampirebats.name",
+            "focus.upgrade.vampirebats.text");
 
     /**
      * The shipped multi-meta items and the original-metadata domain their

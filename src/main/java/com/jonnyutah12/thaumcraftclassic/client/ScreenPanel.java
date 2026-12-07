@@ -97,6 +97,36 @@ final class ScreenPanel {
                 panelWidth, ContainerLayout.playerPieceHeight(panelHeight, playerGridTop));
     }
 
+    /**
+     * The flat stand-in for a panel WIDER than vanilla's 176 px whose sheet is
+     * also shorter than the full player piece implies — the focal manipulator's
+     * 192x233 sheet ({@code GuiFocalManipulator.java:47-48}, grid 151): the
+     * machine region fills at the panel width, the 176 px player piece is
+     * blitted at x = 0 cropped to the panel's bottom (1 px of its shadow — the
+     * BD-53 crop at 233), the strip right of the piece takes the panel tone
+     * (the arcane workbench's {@code fillRightStrip} shape), and the frame
+     * closes the panel at its own height rather than {@code panelHeight}'s
+     * 234. {@link #drawSizedBackground} over-samples the 176 px piece at a
+     * 192 px width, so the wide case gets its own method.
+     */
+    static void drawWideCroppedBackground(final GuiGraphics guiGraphics, final int left, final int top,
+                                          final int playerGridTop, final int panelWidth, final int panelHeight) {
+        final int playerPanelTop = ContainerLayout.playerPanelTop(playerGridTop);
+        guiGraphics.fill(left, top, left + panelWidth, top + playerPanelTop,
+                ContainerLayout.PANEL_FILL);
+        final int pieceWidth = Math.min(panelWidth, ContainerLayout.PANEL_WIDTH);
+        guiGraphics.blit(ContainerLayout.PLAYER_PANEL,
+                left, top + playerPanelTop,
+                ContainerLayout.PLAYER_PANEL_U, ContainerLayout.PLAYER_PANEL_V,
+                pieceWidth, ContainerLayout.playerPieceHeight(panelHeight, playerGridTop));
+        if (pieceWidth < panelWidth) {
+            guiGraphics.fill(left + pieceWidth, top + playerPanelTop, left + panelWidth,
+                    top + panelHeight, ContainerLayout.PANEL_FILL);
+        }
+        guiGraphics.renderOutline(left, top, panelWidth, panelHeight,
+                ContainerLayout.PANEL_FRAME);
+    }
+
     /** The panel tone from {@code fromX} to the panel's right edge; skipped when empty. */
     private static void fillRightStrip(final GuiGraphics guiGraphics, final int left, final int top,
                                        final int fromX, final int panelWidth, final int fromY,

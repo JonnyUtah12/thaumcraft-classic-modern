@@ -385,6 +385,108 @@ public final class FocalManipulatorGameTest {
     }
 
     /**
+     * TC-M7-04-m3-d (t_8225c22f): the screen's confirm click rides the
+     * container's button channel with the selected UPGRADE ID —
+     * {@code GuiFocalManipulator.func_73864_a} sends {@code this.selected}
+     * (:320) and {@code ContainerFocalManipulator.func_75140_a} (:30-38) is
+     * the handler the port ships as {@code clickMenuButton}. The handler
+     * always reports "nothing happened" (:37), and the screen's preview math
+     * must price the pressed upgrade exactly as the tile charges it
+     * ({@code focalPreviewCost} runs the same {@code 200 * 2^(rank-1)} +
+     * reduceToPrimals chain as {@code startCraft}, TileFocalManipulator.java:
+     * 172-188) — frugal at rank 1 previews the 800 the end-to-end probe
+     * measures on the ledger.
+     */
+    @GameTest(template = "empty")
+    public static void theConfirmButtonSeamCarriesTheUpgradeIdToStartCraft(final GameTestHelper helper) {
+        final TileFocalManipulator tile = placeFocal(helper);
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        tile.setItem(0, fireFocus());
+        final FocalManipulatorMenu menu = new FocalManipulatorMenu(0, player.getInventory(), tile, player);
+
+        // The unfunded press: the :151 level gate refuses, nothing starts.
+        final Player pauper = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(!menu.clickMenuButton(pauper, FocusUpgrades.FRUGAL.id()),
+                ":37 the handler reports \"nothing happened\" even on a refusal");
+        helper.assertTrue(tile.size == 0, "a refused press starts no craft, size=" + tile.size);
+
+        // The funded press: the button id reaches startCraft and the craft opens.
+        player.experienceLevel = 100;
+        helper.assertTrue(!menu.clickMenuButton(player, FocusUpgrades.FRUGAL.id()),
+                ":37 the handler's return value is unused — it always reports false");
+        helper.assertTrue(tile.size > 0 && tile.upgrade == FocusUpgrades.FRUGAL.id(),
+                ":31 the pressed id (frugal = 1) reached startCraft: size=" + tile.size
+                        + " upgrade=" + tile.upgrade);
+
+        // The screen's preview prices the same upgrade exactly as the ledger charges.
+        final AspectList preview = com.jonnyutah12.thaumcraftclassic.client.ContainerLayout
+                .focalPreviewCost(FocusUpgrades.FRUGAL, 1);
+        helper.assertTrue(preview.visSize() == 800,
+                "GuiFocalManipulator.java:334-346 the rank-1 preview is fames@200 reduced to "
+                        + "4 primals x 200 = 800 (the same ledger focalCraftRunsEndToEnd measures), got "
+                        + preview.visSize());
+        assertPreviewAspects(helper, preview, new int[]{200, 0, 200, 200, 0, 200},
+                "frugal@200 -> aqua 200, terra 200, aer 200, perditio 200");
+        helper.succeed();
+    }
+
+    /**
+     * TC-M7-04-m3-d (t_8225c22f): the BD-153 channel's write-back half. The
+     * platform wraps every index in {@code DataSlot.forContainer}, whose
+     * {@code set} delegates to {@code ContainerData.set} (measured on
+     * 21.1.259's {@code DataSlot$1} bytecode), and the client's
+     * {@code ClientPacketListener} routes every broadcast value through it —
+     * so the menu's {@code set} writes the synced value into the CLIENT tile,
+     * which {@code get} reads back (DeconstructionTableMenu's pattern). The
+     * previous no-op dropped every broadcast client-side, which no server-side
+     * probe could see. Primal slots REPLACE, never accumulate: a draining
+     * ledger re-syncs the same slot (200 -> 100 -> 0) and
+     * {@code AspectList#add} would double-count; value 0 keeps a zero entry
+     * exactly as the tile's own drain ({@code AspectList#reduce}) leaves one.
+     */
+    @GameTest(template = "empty")
+    public static void theDataChannelWriteBackSeamCarriesClientSyncValues(final GameTestHelper helper) {
+        final TileFocalManipulator tile = placeFocal(helper);
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        final FocalManipulatorMenu menu = new FocalManipulatorMenu(0, player.getInventory(), tile, player);
+        final net.minecraft.world.inventory.ContainerData data = menu.focalData();
+
+        data.set(0, 800);
+        data.set(1, 1);
+        data.set(2, FocusUpgrades.FRUGAL.id());
+        helper.assertTrue(data.get(0) == 800 && data.get(1) == 1 && data.get(2) == 1,
+                "the synced values land where get reads them: size=" + data.get(0)
+                        + " rank=" + data.get(1) + " upgrade=" + data.get(2));
+        helper.assertTrue(tile.size == 800 && tile.rank == 1 && tile.upgrade == 1,
+                "the write-back reaches the tile the channel reads (the client mirror's mechanism)");
+
+        // A drain re-sync: 200 -> 100 -> 0 replaces, and 0 keeps its entry.
+        final Aspect aqua = Aspect.getAspect(FocalManipulatorMenu.PRIMAL_SLOTS[0]);
+        data.set(4, 200);
+        data.set(4, 100);
+        helper.assertTrue(data.get(4) == 100 && tile.aspects.getAmount(aqua) == 100,
+                "a re-synced slot replaces (add would double-count to 300), got " + data.get(4));
+        data.set(4, 0);
+        helper.assertTrue(data.get(4) == 0 && tile.aspects.getAmount(aqua) == 0,
+                "the drained slot reads 0, got " + data.get(4));
+        helper.assertTrue(tile.aspects.size() == 1 && menu.ledger().size() == 1,
+                "the zero entry survives like AspectList#reduce leaves it (the screen's 0.0 row), "
+                        + "ledger size=" + menu.ledger().size());
+        helper.succeed();
+    }
+
+    /** Asserts a preview ledger against the expected amounts in the fixed primal order. */
+    private static void assertPreviewAspects(final GameTestHelper helper, final AspectList preview,
+                                             final int[] expected, final String provenance) {
+        for (int i = 0; i < FocalManipulatorMenu.PRIMAL_SLOTS.length; i++) {
+            final Aspect primal = Aspect.getAspect(FocalManipulatorMenu.PRIMAL_SLOTS[i]);
+            helper.assertTrue(primal != null && preview.getAmount(primal) == expected[i],
+                    provenance + ": " + FocalManipulatorMenu.PRIMAL_SLOTS[i] + " expected " + expected[i]
+                            + ", got " + (primal == null ? "no aspect" : preview.getAmount(primal)));
+        }
+    }
+
+    /**
      * Drives the tile's own {@code serverTick()} directly, N calls — the
      * lane's device-tick idiom (ArcaneFurnaceBehaviourGameTest.java:76: "the
      * tiles through {@code serverTick()} directly; no world tick is

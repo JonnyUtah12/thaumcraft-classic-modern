@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.menus;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.aspect.AspectList;
 import com.jonnyutah12.thaumcraftclassic.api.foci.FocusUpgrades;
 import com.jonnyutah12.thaumcraftclassic.items.foci.ItemFocus;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
@@ -30,7 +31,12 @@ import net.minecraft.sounds.SoundSource;
  * <p>BD-153: the 1.7.10 screen read {@code tile.size/rank/upgrade/aspects}
  * directly; 1.21.1 screens read menus, so the tile state travels in the
  * data slots below — the same values over a channel the platform forces,
- * no new rules.</p>
+ * no new rules. The channel's write-back half ({@link ContainerData#set}) is
+ * what carries the synced values into the CLIENT tile on a real client
+ * (TC-M7-04-m3-d measured the platform's {@code DataSlot.forContainer}
+ * delegation there and repaired the previous no-op, which dropped every
+ * broadcast client-side); {@link #ledger()} exposes the mirror the screen
+ * draws.</p>
  */
 public class FocalManipulatorMenu extends AbstractContainerMenu {
 
@@ -61,8 +67,39 @@ public class FocalManipulatorMenu extends AbstractContainerMenu {
 
         @Override
         public void set(final int index, final int value) {
-            // The original screen had no write path to these fields; the
-            // channel is read-only (the craft path runs through button ids).
+            // The write-back half of the channel (BD-153), and the seam the
+            // platform actually uses: addDataSlots wraps every index in
+            // DataSlot.forContainer, whose set delegates to ContainerData.set
+            // (measured on 21.1.259's DataSlot$1 bytecode), and the client's
+            // ClientPacketListener routes every broadcast value through it —
+            // so on the client this writes the synced value into the CLIENT
+            // tile, which get() below then reads back (DeconstructionTableMenu's
+            // pattern, whose javadoc names the same seam). The original screen
+            // had no write path to the tile's fields; the channel is still
+            // read-only from the player's side (the craft runs through button
+            // ids), and the server never calls set (data slots broadcast
+            // server-to-client only).
+            if (index == 0) {
+                FocalManipulatorMenu.this.tile.size = value;
+            } else if (index == 1) {
+                FocalManipulatorMenu.this.tile.rank = value;
+            } else if (index == 2) {
+                FocalManipulatorMenu.this.tile.upgrade = value;
+            } else if (index >= 4) {
+                final Aspect primal = Aspect.getAspect(PRIMAL_SLOTS[index - 4]);
+                if (primal != null) {
+                    // Replace, never accumulate: a draining ledger re-syncs the
+                    // same slot (200 -> 100 -> 0), and AspectList#add would
+                    // double-count. remove drops the old entry, add writes the
+                    // new amount — and value 0 keeps a ZERO entry exactly as
+                    // the tile's own drain (AspectList#reduce) leaves one, so
+                    // the screen's 0.0 rows match the original's. Index 3 has
+                    // no tile field: the research flag is computed from the
+                    // player at construction on both sides.
+                    FocalManipulatorMenu.this.tile.aspects.remove(primal);
+                    FocalManipulatorMenu.this.tile.aspects.add(primal, value);
+                }
+            }
         }
 
         @Override
@@ -155,5 +192,18 @@ public class FocalManipulatorMenu extends AbstractContainerMenu {
     /** The state channel (BD-153) for screens and probes. */
     public ContainerData focalData() {
         return this.data;
+    }
+
+    /**
+     * The aspect ledger the screen draws — the original read
+     * {@code table.aspects} directly ({@code GuiFocalManipulator.java:158-182}).
+     * On the server this is the tile's live ledger; on the client it is the
+     * mirror the channel's write-back keeps. The six primal data slots alone
+     * cannot carry the mirror's shape (a drained zero entry and one never in
+     * the cost both read 0), so the screen reads this for the during-craft
+     * rows and the 0.0 glyphs; {@link #focalData()} stays the wire contract.
+     */
+    public AspectList ledger() {
+        return this.tile.aspects;
     }
 }

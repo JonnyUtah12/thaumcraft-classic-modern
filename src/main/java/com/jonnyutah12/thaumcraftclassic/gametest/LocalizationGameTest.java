@@ -262,7 +262,56 @@ public final class LocalizationGameTest {
             // from the original en_US.lang.
             Map.entry("warp.text.6", "WarpEvents.spawnMist chat line (WarpEvents.java:241, warp.text.6)"),
             Map.entry("warp.text.7", "WarpEvents.suddenlySpiders chat line (WarpEvents.java:321, warp.text.7)"),
-            Map.entry("warp.text.14", "WarpEvents sticky-relief chat line (WarpEvents.java:175, warp.text.14)"));
+            Map.entry("warp.text.14", "WarpEvents sticky-relief chat line (WarpEvents.java:175, warp.text.14)"),
+            // TC-M7-04-m3-d (t_8225c22f): the focal manipulator window's own lines —
+            // the three wandtable tooltips and the twenty-one upgrades' name/text card.
+            // The foci card (TC-M6-03-s) deferred these keys with the GUI; no registry
+            // id derives any of them.
+            Map.entry("wandtable.text1", "FocalManipulatorScreen tooltip (original en_US.lang:665, GuiFocalManipulator.java:84)"),
+            Map.entry("wandtable.text2", "FocalManipulatorScreen tooltip (original en_US.lang:666, GuiFocalManipulator.java:92)"),
+            Map.entry("wandtable.text3", "FocalManipulatorScreen tooltip (original en_US.lang:667, GuiFocalManipulator.java:101)"),
+            Map.entry("focus.upgrade.alchemistsfire.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:622, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.alchemistsfire.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:623, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.alchemistsfrost.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:624, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.alchemistsfrost.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:625, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.architect.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:600, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.architect.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:601, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.batbombs.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:612, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.batbombs.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:613, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.chainlightning.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:604, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.chainlightning.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:605, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.devilbats.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:614, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.devilbats.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:615, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.dowsing.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:632, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.dowsing.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:633, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.earthshock.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:606, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.earthshock.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:607, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.enlarge.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:596, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.enlarge.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:597, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.extend.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:598, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.extend.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:599, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.fireball.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:608, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.fireball.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:609, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.firebeam.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:610, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.firebeam.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:611, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.frugal.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:592, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.frugal.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:593, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.iceboulder.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:620, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.iceboulder.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:621, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.nightshade.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:626, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.nightshade.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:627, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.potency.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:590, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.potency.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:591, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.scattershot.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:618, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.scattershot.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:619, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.seeker.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:630, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.seeker.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:631, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.silktouch.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:628, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.silktouch.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:629, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.treasure.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:594, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.treasure.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:595, FocusUpgradeType.textKey())"),
+            Map.entry("focus.upgrade.vampirebats.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:616, FocusUpgradeType.nameKey())"),
+            Map.entry("focus.upgrade.vampirebats.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:617, FocusUpgradeType.textKey())"));
 
     /**
      * Base name keys of the multi-meta items whose {@code getName} always

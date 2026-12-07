@@ -879,4 +879,155 @@ class ContainerLayoutTest {
         }
         assertEquals(Mth.sin(0.0F), 0.0F, 1.0E-6F, "the port's sine is the vanilla one the formula names");
     }
+
+    // ---------------------------------------------------- focal manipulator (TC-M7-04-m3-d)
+
+    @Test
+    void focalPanelIsTheOriginals192By233WithThePouchGridOrigins() {
+        assertEquals(192, ContainerLayout.FOCAL_PANEL_WIDTH,
+                "GuiFocalManipulator.java:47 sets xSize (field_146999_f) to 192");
+        assertEquals(233, ContainerLayout.FOCAL_PANEL_HEIGHT,
+                "GuiFocalManipulator.java:48 sets ySize (field_147000_g) to 233");
+        assertEquals(151, ContainerLayout.FOCAL_PLAYER_GRID_TOP,
+                "ContainerFocalManipulator.java:21 puts the grid at 151 — the focus pouch's origin");
+        assertEquals(209, ContainerLayout.FOCAL_HOTBAR_TOP,
+                "ContainerFocalManipulator.java:26 puts the hotbar at 209");
+        assertEquals(138, ContainerLayout.playerPanelTop(ContainerLayout.FOCAL_PLAYER_GRID_TOP));
+        assertEquals(234, ContainerLayout.panelHeight(ContainerLayout.FOCAL_PLAYER_GRID_TOP),
+                "the vanilla piece implies 234 — the original's sheet is 1 px shorter");
+        assertEquals(95, ContainerLayout.playerPieceHeight(ContainerLayout.FOCAL_PANEL_HEIGHT,
+                        ContainerLayout.FOCAL_PLAYER_GRID_TOP),
+                "the code-only fallback crops 1 px of the piece's bottom shadow (the BD-53 crop at 233)");
+    }
+
+    @Test
+    void focalSheetRegionsAreTheOriginalsBlits() {
+        assertEquals("thaumcraft:textures/gui/gui_wandtable.png",
+                ContainerLayout.FOCAL_SHEET.toString(),
+                "the original binds textures/gui/gui_wandtable.png (GuiFocalManipulator.java:125);"
+                        + " the ARR-overlay row is docs/asset-mapping.csv:488");
+        assertEquals(0, ContainerLayout.FOCAL_SHEET_U);
+        assertEquals(0, ContainerLayout.FOCAL_SHEET_V);
+        assertEquals(192, ContainerLayout.FOCAL_SHEET_W);
+        assertEquals(233, ContainerLayout.FOCAL_SHEET_H,
+                ":130 blits the whole 192x233 sheet at (0,0)");
+        assertEquals(200, ContainerLayout.FOCAL_HIGHLIGHT_U);
+        assertEquals(0, ContainerLayout.FOCAL_HIGHLIGHT_V, ":145 the selection highlight is sheet (200,0)");
+        assertEquals(200, ContainerLayout.FOCAL_ARROW_U);
+        assertEquals(16, ContainerLayout.FOCAL_ARROW_V, ":156 the arrow is sheet (200,16)");
+        assertEquals(8, ContainerLayout.FOCAL_CONFIRM_U);
+        assertEquals(240, ContainerLayout.FOCAL_CONFIRM_V, ":153 the confirm bar is sheet (8,240) 96x8");
+        assertEquals(112, ContainerLayout.FOCAL_STRIP_U);
+        assertEquals(240, ContainerLayout.FOCAL_STRIP_V,
+                ":164 the progress segments walk sheet (112+start,240)");
+    }
+
+    @Test
+    void focalHitboxesAreTheOriginalsClickAndHoverBoxes() {
+        assertEquals(48, ContainerLayout.FOCAL_CONFIRM_X);
+        assertEquals(88, ContainerLayout.FOCAL_CONFIRM_Y);
+        assertEquals(96, ContainerLayout.FOCAL_CONFIRM_WIDTH);
+        assertEquals(8, ContainerLayout.FOCAL_CONFIRM_HEIGHT,
+                ":311-319 the confirm click box is (48,88) 96x8");
+        assertEquals(48, ContainerLayout.FOCAL_ICON_X);
+        assertEquals(104, ContainerLayout.FOCAL_ICON_Y);
+        assertEquals(16, ContainerLayout.FOCAL_ICON_PITCH);
+        assertEquals(16, ContainerLayout.FOCAL_ICON_SIZE,
+                ":326-328 the offered-icon boxes are 16x16 at (48+16a, 104)");
+        assertEquals(56, ContainerLayout.FOCAL_APPLIED_X);
+        assertEquals(32, ContainerLayout.FOCAL_APPLIED_Y,
+                ":108-110/:244 the applied-icon boxes are 16x16 at (56+16a, 32)");
+        assertEquals(108, ContainerLayout.FOCAL_ARROW_X);
+        assertEquals(59, ContainerLayout.FOCAL_ARROW_Y, ":156 the arrow draws at (108,59)");
+        assertEquals(125, ContainerLayout.FOCAL_XP_TEXT_X);
+        assertEquals(64, ContainerLayout.FOCAL_XP_TEXT_Y, ":178 the xp readout draws at (125,64)");
+        assertEquals(49, ContainerLayout.FOCAL_ASPECT_LIST_X);
+        assertEquals(68, ContainerLayout.FOCAL_ASPECT_LIST_Y,
+                ":189 the aspect list translates to (49, 68 - count*2.5)");
+        assertEquals(0.5F, ContainerLayout.FOCAL_ASPECT_LIST_SCALE, ":190 glScaled(0.5, 0.5, 0.5)");
+        assertEquals(10, ContainerLayout.FOCAL_ASPECT_LIST_ROW_PITCH, ":191-193 rows at scaled q*10");
+        assertEquals(48, ContainerLayout.FOCAL_ASPECT_LIST_AMOUNT_X, ":193 the amount column is scaled x 48");
+        assertEquals(48, ContainerLayout.FOCAL_VIS_TIP_X);
+        assertEquals(48, ContainerLayout.FOCAL_VIS_TIP_Y);
+        assertEquals(36, ContainerLayout.FOCAL_VIS_TIP_SIZE, ":80-82 the vis-cost hover box is (48,48) 36x36");
+        assertEquals(108, ContainerLayout.FOCAL_XP_TIP_X);
+        assertEquals(58, ContainerLayout.FOCAL_XP_TIP_Y);
+        assertEquals(36, ContainerLayout.FOCAL_XP_TIP_WIDTH);
+        assertEquals(16, ContainerLayout.FOCAL_XP_TIP_HEIGHT, ":88-90 the xp-cost hover box is (108,58) 36x16");
+        assertEquals(156, ContainerLayout.FOCAL_TIP_X);
+        assertEquals(24, ContainerLayout.FOCAL_TIP_Y,
+                ":72-74 the upgrade tooltips use the FIXED position (xSize-36, 24) = (156,24)");
+    }
+
+    @Test
+    void focalXpColourGatesStrictlyOnTheLevel() {
+        assertEquals(ContainerLayout.FOCAL_XP_COLOR_SUFFICIENT, ContainerLayout.focalXpColour(8, 100),
+                ":178 payable reads green (10092429)");
+        assertEquals(ContainerLayout.FOCAL_XP_COLOR_SHORT, ContainerLayout.focalXpColour(108, 100),
+                ":178 short reads red (16151160)");
+        assertEquals(ContainerLayout.FOCAL_XP_COLOR_SUFFICIENT, ContainerLayout.focalXpColour(100, 100),
+                "the original's gate is `xp > level` — equal is payable");
+        assertEquals(10092429, ContainerLayout.FOCAL_XP_COLOR_SUFFICIENT);
+        assertEquals(16151160, ContainerLayout.FOCAL_XP_COLOR_SHORT);
+    }
+
+    @Test
+    void focalRankIsTheOriginalsGatherInfoLoop() {
+        assertEquals(1, ContainerLayout.focalRank(
+                        com.jonnyutah12.thaumcraftclassic.foci.FocusUpgradeList.NONE),
+                ":257-263 a bare focus ranks at 1");
+        assertEquals(3, ContainerLayout.focalRank(
+                        com.jonnyutah12.thaumcraftclassic.foci.FocusUpgradeList.of(0, 1, -1, -1, -1)),
+                "two filled ranks put the next at 3");
+        assertEquals(-1, ContainerLayout.focalRank(
+                        com.jonnyutah12.thaumcraftclassic.foci.FocusUpgradeList.of(0, 1, 2, 3, 4)),
+                ":265-266 five filled ranks are rank -1 (fu == 5)");
+        assertEquals(2, ContainerLayout.focalRank(
+                        com.jonnyutah12.thaumcraftclassic.foci.FocusUpgradeList.of(0, -1, 2, -1, -1)),
+                "the loop STOPS at the first empty slot (:260)");
+    }
+
+    @Test
+    void focalUpgradeAmountDoublesPerRankPastTheFirst() {
+        assertEquals(200, ContainerLayout.focalUpgradeAmount(1),
+                "GuiFocalManipulator.java:334 the GUI's own literal 200 (= TileFocalManipulator.VIS_MULT)");
+        assertEquals(400, ContainerLayout.focalUpgradeAmount(2));
+        assertEquals(800, ContainerLayout.focalUpgradeAmount(3));
+        assertEquals(3200, ContainerLayout.focalUpgradeAmount(5),
+                "the rank-5 price the tile card's probe measured on potency's ledger");
+    }
+
+    @Test
+    void focalProgressWidthTruncatesLikeTheOriginal() {
+        assertEquals(24, ContainerLayout.focalProgressWidth(200, 800),
+                ":161 (int)((float)amount / size * 96.0F) — a quarter of the 800 ledger");
+        assertEquals(12, ContainerLayout.focalProgressWidth(100, 800));
+        assertEquals(0, ContainerLayout.focalProgressWidth(0, 800));
+        assertEquals(96, ContainerLayout.focalProgressWidth(800, 800), "a full ledger fills the 96 px bar");
+        assertEquals(0, ContainerLayout.focalProgressWidth(200, 0), "the guard: no divide-by-zero");
+    }
+
+    @Test
+    void focalSegmentColourIsTheAspectAtTheOriginalsAlpha() {
+        assertEquals(0xE5123456, ContainerLayout.focalSegmentColour(0x123456),
+                ":163 glColor4f(rgb, 0.9F) — (int)(0.9*255) = 229 = 0xE5");
+        assertEquals(229, ContainerLayout.FOCAL_SEGMENT_ALPHA);
+    }
+
+    @Test
+    void focalAmountTextIsTheOriginalsDecimalFormat() {
+        assertEquals("2", ContainerLayout.focalAmountText(200),
+                ":38/:192 DecimalFormat(\"#######.#\") over amount / 100.0F");
+        assertEquals("1.5", ContainerLayout.focalAmountText(150));
+        assertEquals("0", ContainerLayout.focalAmountText(0));
+        assertEquals("2.5", ContainerLayout.focalAmountText(250));
+    }
+
+    @Test
+    void focalStandInColoursAreTheSampledSheetValues() {
+        assertEquals(0xFF4C5E2A, ContainerLayout.FOCAL_CONFIRM_FILL,
+                "sampled off reference gui_wandtable.png (12,241)-(99,246): the confirm bar's green");
+        assertEquals(0x30B1D3F6, ContainerLayout.FOCAL_HIGHLIGHT_FILL,
+                "sampled off reference gui_wandtable.png (200,0)-(216,16): the highlight's blue wash");
+    }
 }
