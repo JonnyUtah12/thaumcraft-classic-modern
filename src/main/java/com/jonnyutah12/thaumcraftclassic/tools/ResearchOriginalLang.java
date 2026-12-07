@@ -63,6 +63,21 @@ public final class ResearchOriginalLang {
     /** The 1.7.10 lang file inside a reference-assets / fixture root. */
     public static final String REFERENCE_LANG_PATH = "thaumcraft/lang/en_US.lang";
 
+    /**
+     * The 4 graph-referenced keys the original 4.2.3.5 lang never defined,
+     * authored port-side (BOOK-3b / t_cf05544b) and committed to en_us.json by
+     * design. D-016 option 2 keeps every OTHER graph-referenced key out of the
+     * committed lang; these 4 are the only committed keys the graph may
+     * reference. t_30e7699b's evidence: the gate's committedGraph.isEmpty()
+     * assertion must exempt exactly these 4 before it can pass on a tree
+     * carrying them.
+     */
+    public static final Set<String> AUTHORED_BOOK3B_KEYS = Set.of(
+            "tc.research_name.CAP_iron",
+            "tc.research_text.CAP_iron",
+            "tc.research_name.ROD_wood",
+            "tc.research_text.ROD_wood");
+
     private ResearchOriginalLang() {
     }
 
@@ -337,7 +352,9 @@ public final class ResearchOriginalLang {
      *
      * <p>Fails when a graph-referenced key that the supplied original lang
      * defines is neither committed nor generated; also pins D-016 (the committed
-     * lang defines <b>0</b> of the graph keys) and proves the generated file
+     * lang defines <b>0</b> of the graph keys, with the one designed exception:
+     * the 4 keys BOOK-3b authors ({@link #AUTHORED_BOOK3B_KEYS}) are committed
+     * en_us.json entries and are exempted by name) and proves the generated file
      * reaches the jar with the lang's values verbatim. Graph keys the original
      * lang never defined (the 4 of 4.2.3.5) are reported as pending -- they are
      * authored by BOOK-3b, not generated here.</p>
@@ -348,6 +365,12 @@ public final class ResearchOriginalLang {
         Map<String, String> committed = parseFlatJson(readUtf8(Path.of(committedLangJson)));
         Set<String> committedGraph = new TreeSet<>(graphKeys);
         committedGraph.retainAll(committed.keySet());
+        // The 4 authored BOOK-3b keys are committed en_us.json entries by design;
+        // D-016 option 2 forbids every OTHER committed graph key.
+        Set<String> committedAuthored = new TreeSet<>(committedGraph);
+        committedAuthored.retainAll(AUTHORED_BOOK3B_KEYS);
+        Set<String> unexpectedCommitted = new TreeSet<>(committedGraph);
+        unexpectedCommitted.removeAll(AUTHORED_BOOK3B_KEYS);
 
         Path langPath = Path.of(langFile);
         if (!Files.isRegularFile(langPath)) {
@@ -389,15 +412,17 @@ public final class ResearchOriginalLang {
                 + count(lang.keySet(), "tc.research_page.") + " page)");
         System.out.println("  graph x original lang (must be generated): " + expected.size());
         System.out.println("  committed " + committed.size() + " keys, of which graph-referenced: "
-                + committedGraph.size());
+                + committedGraph.size() + " (authored BOOK-3b exemption: " + committedAuthored.size()
+                + " of " + AUTHORED_BOOK3B_KEYS.size() + ")");
         System.out.println("  jar " + GENERATED_RESOURCE_PATH + ": " + generated.size() + " keys");
         System.out.println("  graph keys with no original string (authored by BOOK-3b): "
                 + pending.size() + (pending.isEmpty() ? "" : " " + preview(pending)));
 
         int failures = 0;
-        if (!committedGraph.isEmpty()) {
-            System.out.println("FAIL: the committed en_us.json defines " + committedGraph.size()
-                    + " graph-referenced keys, D-016 option 2 keeps 0: " + preview(committedGraph));
+        if (!unexpectedCommitted.isEmpty()) {
+            System.out.println("FAIL: the committed en_us.json defines " + unexpectedCommitted.size()
+                    + " graph-referenced keys beyond the 4 authored BOOK-3b keys, D-016 option 2 keeps 0: "
+                    + preview(unexpectedCommitted));
             failures++;
         }
         if (!generatedNotGraph.isEmpty()) {
@@ -416,7 +441,7 @@ public final class ResearchOriginalLang {
                     + "original lang: " + preview(valueMismatch));
             failures++;
         }
-        if (expected.isEmpty() && generated.isEmpty() && committedGraph.isEmpty()) {
+        if (expected.isEmpty() && generated.isEmpty() && unexpectedCommitted.isEmpty()) {
             System.out.println("note: nothing to generate from this overlay source (0 graph keys "
                     + "in the original lang) -- boundaries checked, 0 generated");
         }
@@ -425,7 +450,9 @@ public final class ResearchOriginalLang {
             return 1;
         }
         System.out.println("OK: " + generated.size() + " generated = " + expected.size()
-                + " graph-referenced lang keys, 0 committed, " + pending.size() + " pending");
+                + " graph-referenced lang keys, " + unexpectedCommitted.size()
+                + " committed beyond the authored exemption (" + committedAuthored.size()
+                + " authored), " + pending.size() + " pending");
         return 0;
     }
 

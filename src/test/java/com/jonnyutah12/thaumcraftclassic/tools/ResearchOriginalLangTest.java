@@ -28,8 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>Two of them pin measured facts rather than behaviour: the shipped research
  * graph references exactly 711 {@code tc.*} keys (201 name / 201 text / 309
- * page), and the committed {@code en_us.json} defines <b>0</b> of them — the
- * D-016 pin this card exists to establish.</p>
+ * page), and the committed {@code en_us.json} defines <b>0</b> of them beyond
+ * the 4 keys BOOK-3b authors ({@code AUTHORED_BOOK3B_KEYS}, committed en_us.json
+ * entries by design) — the D-016 pin this card exists to establish.</p>
  */
 class ResearchOriginalLangTest {
 
@@ -175,8 +176,13 @@ class ResearchOriginalLangTest {
         assertTrue(committed.size() > 300, "the committed lang is the port-authored key list");
         Set<String> overlap = new TreeSet<>(graphKeys);
         overlap.retainAll(committed.keySet());
-        assertEquals(Set.of(), overlap,
-                "D-016 option 2: no graph-referenced research string is committed");
+        // The 4 keys the original lang never defined are committed en_us.json
+        // entries by design (BOOK-3b / t_cf05544b); D-016 option 2 keeps every
+        // OTHER graph-referenced research string out of the committed lang.
+        Set<String> unexpected = new TreeSet<>(overlap);
+        unexpected.removeAll(ResearchOriginalLang.AUTHORED_BOOK3B_KEYS);
+        assertEquals(Set.of(), unexpected,
+                "D-016 option 2: no graph-referenced research string is committed beyond the 4 authored keys");
     }
 
     @Test
