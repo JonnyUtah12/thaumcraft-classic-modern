@@ -4,10 +4,14 @@ import com.jonnyutah12.thaumcraftclassic.api.IRunicArmor;
 import com.jonnyutah12.thaumcraftclassic.api.IVisDiscountGear;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.AspectList;
+import com.jonnyutah12.thaumcraftclassic.menus.HoverHarnessMenu;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -15,6 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 /**
  * Thaumostatic Harness (t_cbf098b3): port of
@@ -51,10 +56,15 @@ import net.minecraft.world.item.TooltipFlag;
  *       and the per-tick ENERGY drain ({@code onArmorTick}, lines 98-102 →
  *       {@code Hover.handleHoverArmor}) — and the one-slot jar container with
  *       its {@code "jar"}/{@code "charge"} NBT: t_a16c417d</li>
- *   <li>the right-click GUI open ({@code func_77659_a}, lines 83-92, gui_id
- *       17) and the jar aspect tooltip lines (lines 107-122, reading the
- *       {@code "jar"} NBT): the GUI rides t_ce3cc5ea, the tooltip lines ride
- *       t_a16c417d with the container</li>
+ *   <li>the jar aspect tooltip lines' knowledge gate (undiscovered aspects
+ *       rendering {@code tc.aspect.unknown}, {@code ItemHoverHarness.java:113-117}):
+ *       the port's jar tooltips show every aspect ungated, the established
+ *       {@code ItemJarFilled} convention — the lines themselves ride the
+ *       {@code thaumcraft:harness_jar} component read (t_a16c417d)</li>
+ *   <li>the right-click GUI open ({@code func_77659_a}, lines 83-96, gui_id
+ *       17) LANDED with TC-M7-04-m3-c (t_ce3cc5ea): {@link #use} opens
+ *       {@code thaumcraft:gui_hover_harness} server-side, titled with the
+ *       original's {@code container.hoverharness} key (BD-152)</li>
  *   <li>the worn armour model and texture ({@code getArmorTexture} →
  *       {@code thaumcraft:textures/models/hoverharness.png}, lines 66-68) and
  *       the second icon {@code lightningring} (line 58): TC-M7-01/03 — until
@@ -134,5 +144,35 @@ public class ItemHoverHarness extends ArmorItem
         tooltip.add(Component.translatable("tc.visdiscount")
                 .append(" (Aer): " + getVisDiscount(stack, null, Aspect.getAspect("aer")) + "%")
                 .withStyle(ChatFormatting.DARK_PURPLE));
+    }
+
+    /**
+     * Original {@code ItemHoverHarness.func_77659_a} (onItemRightClick,
+     * {@code ItemHoverHarness.java:83-96}): server side only, the player opens
+     * GUI 17 at their own position. The position arguments were pure 1.7.10
+     * GUI-channel plumbing — {@code ContainerHoverHarness} reads the harness off
+     * {@code InventoryPlayer.getCurrentItem()} ({@code ContainerHoverHarness.java:28},
+     * the port's {@code Inventory#getSelected()}) and never reads the
+     * coordinates — so the port needs no payload: the menu carries the harness
+     * stack itself. The window title is the original's
+     * {@code InventoryHoverHarness.func_145825_b} key
+     * ({@code InventoryHoverHarness.java:82-84}, {@code container.hoverharness}),
+     * shipped in en_us.json with the item's wording (BD-152 — the original's own
+     * lang file never carried the key; the port ships it so the window title
+     * resolves). The client half did nothing in the original, and the arm swing
+     * vanilla already plays is the whole of it — the same resolution
+     * {@code ItemFocusPouch.use} took for gui_id 5.
+     */
+    @Override
+    public InteractionResultHolder<ItemStack> use(final Level level, final Player player,
+                                                  final InteractionHand hand) {
+        final ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide) {
+            return InteractionResultHolder.sidedSuccess(stack, true);
+        }
+        player.openMenu(new SimpleMenuProvider(
+                (menuId, inventory, menuPlayer) -> new HoverHarnessMenu(menuId, inventory),
+                Component.translatable(Hover.CONTAINER_TITLE)));
+        return InteractionResultHolder.consume(stack);
     }
 }

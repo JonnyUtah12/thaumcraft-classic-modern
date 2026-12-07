@@ -879,4 +879,35 @@ class ContainerLayoutTest {
         }
         assertEquals(Mth.sin(0.0F), 0.0F, 1.0E-6F, "the port's sine is the vanilla one the formula names");
     }
+
+    // ---------------------------------------------------- hover harness window
+
+    @Test
+    void hoverHarnessWindowIsTheOriginalsDefaultPanelWithTheOriginalsTwoAnchors() {
+        // ContainerHoverHarness.java:30 — the jar slot's anchor.
+        assertEquals(80, ContainerLayout.HARNESS_JAR_X,
+                "the harness's jar slot sits at x = 80 (ContainerHoverHarness.java:30)");
+        assertEquals(32, ContainerLayout.HARNESS_JAR_Y,
+                "the harness's jar slot sits at y = 32 (ContainerHoverHarness.java:30)");
+        // GuiHoverHarness overrides no size, so the 1.7.10 GuiContainer default
+        // stands — the original's ySize is 166; the port's derived panel is 1 px
+        // taller through vanilla's 1 px label inset (the GolemScreen convention,
+        // GolemLayoutTest.panelIsTheOriginals176x167).
+        assertEquals(ContainerLayout.PANEL_WIDTH, 176,
+                "the harness keeps the vanilla-width panel (GuiHoverHarness overrides no xSize)");
+        assertEquals(167, ContainerLayout.panelHeight(ContainerLayout.PLAYER_GRID_TOP),
+                "the port's derived panel is the original's 166 px ySize + vanilla's 1 px label inset");
+        // GuiHoverHarness.func_146979_b (lines 21-29) — the carrier marker.
+        assertEquals(ContainerLayout.HARNESS_MARKER_X_ORIGIN, 8,
+                "the carrier marker starts at the hotbar's 8 px inset (GuiHoverHarness.func_146979_b)");
+        assertEquals(8, ContainerLayout.harnessMarkerX(0));
+        assertEquals(26, ContainerLayout.harnessMarkerX(1),
+                "the marker walks the 18 px hotbar pitch: 8 + i*18");
+        assertEquals(152, ContainerLayout.harnessMarkerX(8),
+                "the last hotbar slot's marker lands at 8 + 8*18 = 152");
+        assertEquals(16, ContainerLayout.HARNESS_MARKER_SIZE,
+                "the marker is the 16x16 slot square (GuiHoverHarness.func_146979_b)");
+        assertEquals(ContainerLayout.PLAYER_HOTBAR_TOP, 142,
+                "the marker sits on the hotbar row (GuiHoverHarness.func_146979_b)");
+    }
 }

@@ -8,6 +8,7 @@ import com.jonnyutah12.thaumcraftclassic.menus.ArcaneBoreMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.DeconstructionTableMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.FocusPouchMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.HandMirrorMenu;
+import com.jonnyutah12.thaumcraftclassic.menus.HoverHarnessMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.MagicBoxMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.PechMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.ResearchTableMenu;
@@ -114,6 +115,11 @@ class MenuTypeScreenCoverageTest {
         // catalog (TC-M6-02's CatalogFoci), not the two GUI catalogs.
         SCREENS.put(FocusPouchScreen.class, new ScreenUnderTest("CatalogFoci", "GUI_FOCUS_POUCH",
                 FocusPouchMenu.class, "gui_focus_pouch"));
+        // TC-M7-04-m3-c: the hover harness window (original gui_id 17). Its menu
+        // type rides the armour family's catalog (CatalogArmor), the harness
+        // item's own holder.
+        SCREENS.put(HoverHarnessScreen.class, new ScreenUnderTest("CatalogArmor", "GUI_HOVER_HARNESS",
+                HoverHarnessMenu.class, "gui_hover_harness"));
 
         EXPECTED_HOLDERS.put("CatalogTrinketsLoot.GUI_TRUNK", "gui_trunk");
         EXPECTED_HOLDERS.put("CatalogTrinketsLoot.GUI_HAND_MIRROR", "gui_hand_mirror");
@@ -127,6 +133,7 @@ class MenuTypeScreenCoverageTest {
         EXPECTED_HOLDERS.put("CatalogDevices.MENU_ARCANE_BORE", "gui_arcane_bore");
         EXPECTED_HOLDERS.put("CatalogPech.GUI_PECH", "gui_pech");
         EXPECTED_HOLDERS.put("CatalogFoci.GUI_FOCUS_POUCH", "gui_focus_pouch");
+        EXPECTED_HOLDERS.put("CatalogArmor.GUI_HOVER_HARNESS", "gui_hover_harness");
     }
 
     private record ScreenUnderTest(String catalog, String holder, Class<?> menu, String id) {
@@ -201,11 +208,13 @@ class MenuTypeScreenCoverageTest {
                     "a registered menu type with no screen registration: "
                             + expected.catalog() + "." + expected.holder());
         }
-        assertEquals(12, SCREENS.size(), "the twelve gui rows whose menus have a screen on this tree: the five "
+        assertEquals(13, SCREENS.size(), "the thirteen gui rows whose menus have a screen on this tree: the five "
                 + "TC-M7-04-s rows, the workbench, the thaumatorium, the research table, the two device machines "
-                + "TC-M7-04-m1 lands (gui_alchemy_furnace = original gui_id 9, gui_arcane_bore = gui_id 15) and "
-                + "the pech trade window TC-M7-04-m3-b lands (gui_pech = original gui_id 1) and "
-                + "the focus pouch TC-M7-04-m3 lands (gui_focus_pouch = original gui_id 5, the 13th menu type)");
+                + "TC-M7-04-m1 lands (gui_alchemy_furnace = original gui_id 9, gui_arcane_bore = gui_id 15), "
+                + "the pech trade window TC-M7-04-m3-b lands (gui_pech = original gui_id 1), the focus pouch "
+                + "TC-M7-04-m3 lands (gui_focus_pouch = original gui_id 5) and the hover harness "
+                + "TC-M7-04-m3-c lands (gui_hover_harness = original gui_id 17). The golem and research-note "
+                + "screens stay outside this strict table (BD-49/BD-70).");
     }
 
     @Test
@@ -227,6 +236,8 @@ class MenuTypeScreenCoverageTest {
                 "CatalogPech", declared);
         collectDeclaredMenuTypes("src/main/java/com/jonnyutah12/thaumcraftclassic/registration/catalog/CatalogFoci.java",
                 "CatalogFoci", declared);
+        collectDeclaredMenuTypes("src/main/java/com/jonnyutah12/thaumcraftclassic/registration/catalog/CatalogArmor.java",
+                "CatalogArmor", declared);
         assertEquals(EXPECTED_HOLDERS, declared,
                 "the catalogs' MenuType declarations and this test's expectations must agree; a new menu type "
                         + "needs a screen and an entry here");

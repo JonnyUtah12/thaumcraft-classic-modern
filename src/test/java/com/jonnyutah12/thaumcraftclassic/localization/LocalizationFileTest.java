@@ -115,7 +115,15 @@ class LocalizationFileTest {
             // t_a16c417d: the hover harness's outer-dimension force-off chat line,
             // the original's own key and wording (EventHandlerEntity.java:226 via
             // StatCollector.translateToLocal("tc.break.fly"), en_US.lang:760).
-            "tc.break.fly");
+            "tc.break.fly",
+            // t_ce3cc5ea: the hover harness window's title key — the original's
+            // own 1.7.10 key shape (InventoryHoverHarness.func_145825_b returns
+            // "container.hoverharness", InventoryHoverHarness.java:82-84), never
+            // carried by the original's own lang file (measured:
+            // reference/assets/thaumcraft/lang/en_US.lang carries no
+            // container.hoverharness), shipped verbatim with the item's wording so
+            // the port's window title resolves (BD-152).
+            "container.hoverharness");
 
     /**
      * Registry-derived key shape: lower-case id plus up to two optional
@@ -215,7 +223,12 @@ class LocalizationFileTest {
             // t_a16c417d: the hover harness's outer-dimension force-off chat
             // line, sent by Hover.onPlayerTick (the original's
             // EventHandlerEntity.java:226, en_US.lang:760).
-            "tc.break.fly");
+            "tc.break.fly",
+            // t_ce3cc5ea: the hover harness window's title, passed to
+            // Component.translatable by ItemHoverHarness.use (the original's
+            // InventoryHoverHarness.func_145825_b key, InventoryHoverHarness.java:82-84).
+            // It names no content id, so it is code-authored, not a registry key.
+            "container.hoverharness");
 
     /**
      * The shipped multi-meta items and the original-metadata domain their

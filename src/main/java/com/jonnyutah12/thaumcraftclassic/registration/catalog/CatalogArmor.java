@@ -7,11 +7,14 @@ import com.jonnyutah12.thaumcraftclassic.items.armor.ItemGoggles;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ItemHoverHarness;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ItemRobeArmor;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ItemThaumiumArmor;
+import com.jonnyutah12.thaumcraftclassic.menus.HoverHarnessMenu;
 import com.jonnyutah12.thaumcraftclassic.registration.ModItems;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
@@ -56,6 +59,21 @@ public final class CatalogArmor {
 
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
             DeferredRegister.create(Registries.ARMOR_MATERIAL, ThaumcraftClassic.MOD_ID);
+
+    /**
+     * This family's menu types (TC-M7-04-m3-c): the hover harness window, the
+     * {@code gui_hover_harness} csv row (gui_id 17), whose item t_cbf098b3
+     * registered and whose hover behaviour and slot contract t_a16c417d froze
+     * for it. The same holder shape {@code CatalogFoci.MENUS} ships for the
+     * focus pouch.
+     */
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, ThaumcraftClassic.MOD_ID);
+
+    /** GUI_HOVER_HARNESS (original gui_id 17, {@code ContainerHoverHarness}). */
+    public static final DeferredHolder<MenuType<?>, MenuType<HoverHarnessMenu>> GUI_HOVER_HARNESS =
+            MENUS.register("gui_hover_harness",
+                    () -> new MenuType<>(HoverHarnessMenu::new, FeatureFlags.VANILLA_SET));
 
     /**
      * {@code ThaumcraftApi.armorMatThaumium} =
@@ -197,6 +215,9 @@ public final class CatalogArmor {
     /** Forces class initialization (entry registration) from {@code ModRegistration}. */
     public static void init(final IEventBus bus) {
         ARMOR_MATERIALS.register(bus);
+        // TC-M7-04-m3-c: the harness window's menu type (the second half, the
+        // same shape CatalogFoci.init ships for the focus pouch).
+        MENUS.register(bus);
     }
 
     private CatalogArmor() {

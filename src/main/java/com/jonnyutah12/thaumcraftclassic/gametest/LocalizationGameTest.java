@@ -100,6 +100,11 @@ public final class LocalizationGameTest {
             // (GuiResearchBrowser.java:41) and no menu type, so no registry
             // derivation produces this key (BD-22).
             Map.entry("container.thaumcraft.thaumonomicon", "ThaumonomiconScreen.TITLE_KEY"),
+            // t_ce3cc5ea: the hover harness window's title — the original's own
+            // 1.7.10 key shape (InventoryHoverHarness.func_145825_b, lines 82-84),
+            // never carried by the original's lang file; ItemHoverHarness.use
+            // translates it (BD-152).
+            Map.entry("container.hoverharness", "ItemHoverHarness.use window title (the original's InventoryHoverHarness title key)"),
             // stay/follow mode texts on the trunk screen's stay control
             Map.entry("container.thaumcraft.gui_trunk.stay_on", "TrunkScreen stay tooltip (TC-M7-04-m4)"),
             Map.entry("container.thaumcraft.gui_trunk.stay_off", "TrunkScreen follow tooltip (TC-M7-04-m4)"),
