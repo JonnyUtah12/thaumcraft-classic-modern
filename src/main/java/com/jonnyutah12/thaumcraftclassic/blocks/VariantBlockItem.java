@@ -1,6 +1,5 @@
 package com.jonnyutah12.thaumcraftclassic.blocks;
 
-import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -81,7 +80,10 @@ public class VariantBlockItem extends BlockItem {
         stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
                 new net.minecraft.world.item.component.BlockItemStateProperties(
                         java.util.Map.of(VariantStateItems.VARIANT_PROPERTY, Integer.toString(variant))));
-        stack.set(ModDataComponents.ITEM_META.get(), variant);
+        // BD-17: the authoritative meta plus the custom_model_data mirror the
+        // family's model overrides key on (BlockCosmeticOpaque's side-0 face
+        // per meta), so a placed-state stack draws its own variant's art.
+        com.jonnyutah12.thaumcraftclassic.items.ItemMetaAppearance.mirror(stack, variant);
         return stack;
     }
 }

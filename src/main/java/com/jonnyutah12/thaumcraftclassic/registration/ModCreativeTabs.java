@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.registration;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.items.PerMetaTabContent;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResources;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -40,6 +41,12 @@ import java.util.List;
  * from the raw registry would ship scaffolding to players. Enforced by
  * {@code CreativeTabGameTest}.</p>
  *
+ * <p>Multi-meta items implementing {@link PerMetaTabContent} expand into one
+ * component-carrying stack per declared meta — the 1.21.1 form of the
+ * original's {@code getSubItems} (BD-17 / t_d9ff8c69) — so every meta of a
+ * family is searchable by its own per-meta name, exactly as the original's
+ * tab listed each resource but the defunct zombie brain.</p>
+ *
  * <p>The label is the 1.21.1 registry-entry convention
  * {@code itemGroup.<namespace>.<id>} — vanilla resolves the tab title from
  * the registered tab id, NOT the pre-1.20.5 {@code item_category.*} form.
@@ -71,7 +78,23 @@ public final class ModCreativeTabs {
                     .icon(ModCreativeTabs::iconStack)
                     .displayItems((params, output) -> {
                         for (final Item item : BuiltInRegistries.ITEM) {
-                            if (isShippedCatalogItem(item)) {
+                            if (!isShippedCatalogItem(item)) {
+                                continue;
+                            }
+                            if (item instanceof PerMetaTabContent perMeta) {
+                                // BD-17 / t_d9ff8c69: the original's getSubItems
+                                // enumeration — one item_meta-carrying stack per
+                                // declared meta, so every meta of a family is
+                                // searchable by its own per-meta name. The display
+                                // stacks are copies; the max-stack rule rides the
+                                // picked-up stack, not the tab entry (the
+                                // original's tab stacks carried no NBT).
+                                for (final int meta : perMeta.tabMetas()) {
+                                    final ItemStack stack = new ItemStack(item);
+                                    stack.set(ModDataComponents.ITEM_META.get(), meta);
+                                    output.accept(stack);
+                                }
+                            } else {
                                 output.accept(item);
                             }
                         }

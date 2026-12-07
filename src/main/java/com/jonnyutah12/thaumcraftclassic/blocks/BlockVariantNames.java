@@ -108,6 +108,15 @@ public final class BlockVariantNames {
         put(table, "blockcrystal", "blockCrystal", range(0, 7));
         put(table, "blockcustomore", "blockCustomOre", range(0, 7));
         put(table, "blockcandle", "blockCandle", range(0, 15));
+        // t_d9ff8c69 (BD-17 text): the jar family. The original shipped
+        // tile.blockJar.<meta>.name for all four metas (en_US.lang:219-222,
+        // "Warded Jar" / "Brain in a Jar" / "Node in a Jar" / "Void Jar"), and
+        // BlockJarItem.func_77667_c (BlockJarItem.java:18-20,
+        // unlocalizedName + "." + meta) is the per-meta mechanism — so the
+        // blockjar item must be a VariantBlockItem for the names to resolve.
+        // Its tab entry stays the 1.7.10 default (one meta-0 stack): the class
+        // carries no getSubItems override (the artifact's blockjar row records it).
+        put(table, "blockjar", "blockJar", new int[] {0, 1, 2, 3});
         // TC-M5-04-s taint: the original named metas 0-2 of blockTaint — the
         // same three its getSubItems lists (BlockTaint.java:49-53) — and 0-4
         // of blockTaintFibres, matching that class' five-state range.

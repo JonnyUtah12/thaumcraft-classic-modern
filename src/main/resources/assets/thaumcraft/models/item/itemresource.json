@@ -2,5 +2,121 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "thaumcraft:item/alumentum"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 0
+      },
+      "model": "thaumcraft:itemmeta/itemresource_0"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "thaumcraft:itemmeta/itemresource_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "thaumcraft:itemmeta/itemresource_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "thaumcraft:itemmeta/itemresource_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "thaumcraft:itemmeta/itemresource_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "thaumcraft:itemmeta/itemresource_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "thaumcraft:itemmeta/itemresource_6"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "thaumcraft:itemmeta/itemresource_7"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "thaumcraft:itemmeta/itemresource_8"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "thaumcraft:itemmeta/itemresource_9"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "thaumcraft:itemmeta/itemresource_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "thaumcraft:itemmeta/itemresource_11"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "thaumcraft:itemmeta/itemresource_12"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "thaumcraft:itemmeta/itemresource_13"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "thaumcraft:itemmeta/itemresource_14"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "thaumcraft:itemmeta/itemresource_15"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "thaumcraft:itemmeta/itemresource_16"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "thaumcraft:itemmeta/itemresource_17"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 18
+      },
+      "model": "thaumcraft:itemmeta/itemresource_18"
+    }
+  ]
 }

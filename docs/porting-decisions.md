@@ -911,3 +911,349 @@ client with no state to write.
 queryable and gated on a code-only jar; the alchemical furnace's 27-icon face machine, the
 remaining lit-swap wiring and the TER art stay BD-58, and the item-side per-meta work stays
 BD-17 / `t_f04c44fb`.
+
+## D-024 — The slice-4 world art routes per scene: a TER on the MOD bus where tile data drives the pixels, a published block state where the appearance is state-addressable, a decline where 4.2.3.5 ships no renderer (BD-58 slice 4, `t_843a3456`)
+
+**Status: Accepted.**
+
+**Numbering — and what D-020/D-023 do and do not decide.** The slice-4 card asked for this
+decision as "D-021", but `main` already owns `D-021` (the BD ledger id-space rule,
+`t_9a2c9f91`), `D-022` (SPINE-4 block models, `t_4f36e7d7`) and `D-023` (the BD-58 lit/tint
+slice, `t_065502ba`), so under the append-don't-renumber rule (D-021) this decision appends
+as **D-024** — the same renumbering the lane's own D-019/D-020 underwent at landing (the
+provenance note under D-021). The card body's "D-020 covers the lit/tint slices" was the
+branch-local number on `wt/t_065502ba` @ `0e3d49e` (measured: that tip carries the lit/tint
+decision under `## D-020 — Appearance the original recomputed per frame becomes a published
+block state, not a renderer`); on `main` it is **D-023**, and `main`'s D-020 is the
+Thaumonomicon book-lane merge (`t_ee886c7e`), which decides nothing about rendering.
+**Neither decides the TER route for the six slice-4 scenes.** D-023 rule 4 explicitly declines
+a TER for its own three devices ("no `ModelData`/`ModelTransformer`, no BE-aware model, no TER
+for these three") and its consequences leave the slice-4 world art open; BD-58 names the
+jar/crystal/table/mirror cells and records that "there is no `TileEntityRenderer` wired for the
+jar/crystal/table/armature tiles (the port ships no BEER for them)". This entry is the decision
+those cells were waiting for.
+
+**Context.** BD-18/BD-58 slice 4 is the world-side art of six scenes: jar (stack + contained
+fluid), crystal, table (tablecloth + contents), armourer's stand/dummy, mirror (+ portal quad),
+spa water. The citation audit (`t_54f3d1e7`, workspace table) verified every line range against
+`reference/decompiled/` and refuted five of the card's own citations (the `blockjar_v1..v5`
+range — correct: `v0..v3`; `BlockArmourersStandRenderer`/`BlockEntityDummyRenderer` — phantoms;
+`BlockMirrorRenderer` — nonexistent; `models/pillar`/`models/door` — the former belongs to the
+infusion pillar, the latter a phantom string; `BlockSpa.java:69-71`/`water_still` — refuted
+doubly). The card posed two routes: (1) a per-scene `BlockEntityRenderer` registered via
+"RegisterRenderersEvent.RegisterRenderers" on the MOD bus, or (2) a "ModelData /
+BlockStateRenderer" route. Measured on the compiled NeoForge **21.1.259** jar
+(`gradle.properties` `neo_version`), neither name is exact: no top-level `RegisterRenderersEvent`
+class exists in the jar (0 hits) and neither does any `BlockStateRenderer` class (0 hits); the
+real BER registration site is the nested class
+`net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers`, whose
+`registerBlockEntityRenderer(BlockEntityType<? extends T>, BlockEntityRendererProvider<T>)`
+method (javap-verified) is the hook; `ModelData` does exist
+(`net.neoforged.neoforge.client.model.data.ModelData` + `ModelDataManager`) but has zero
+consumers in the port (0 hits under `src/main`) and feeds model data — it draws no geometry by
+itself. The model-driven route this tree actually uses, and that D-022/D-023 already decided, is
+the blockstate-JSON → port-authored-model route. D-017's discipline applies to this decision's
+own text: no phantom class names.
+
+**Decision.** Per scene:
+
+1. **Jar — split along the original's own renderer boundary: the stack on the published-model
+   route (shipped), the fluid + label a TER.** The two-box stack is fixed geometry the original's
+   ISMR draws (`BlockJarRenderer.java:17-45`, `:47-60`) and SPINE-4 already ships it
+   (`blockjar.json` variant=0..3 → `blockjar_v0..v3`, the D-022 rule 3 stand-in). The contained
+   fluid is continuous per-tile data the ISMR never drew: fill level =
+   `amount / maxAmount * 0.625` (`TileJarRenderer.java:110-112`), aspect tint (`:114-116`),
+   brightness `max(200, light)` (`:118-123`), the `animatedglow` liquid icon on six faces
+   (`:124-131`; `BlockJar.java:59` registers `thaumcraft:animatedglow`), gated on
+   `amount > 0` (`:47-50`), plus the aspect-filter label — facing rotation, crooked jitter,
+   `textures/models/label.png` quad, `drawTag` (`:52-85`). A blockstate cannot carry a
+   0..maxAmount fill meter and ~70 aspect tags; D-023 state-ified the lamps because their
+   condition was binary, this one is continuous. The TER attaches to the two registered jar tile
+   types (`CatalogEssentiaStorage.java:110-117`, `:146-152` — `TileJarFillable` meta 0,
+   `TileJarFillableVoid` meta 3); the brain/node tiles (`TileJarBrain`/`TileJarNode`,
+   `BlockJar.java:91-101`) are not shipped in the port, so their scenes (brain model + brine,
+   node scale pulse) have no tile to attach to and stay out of slice 4. Sprites:
+   `textures/block/animatedglow.png`, `textures/models/label.png` — published rows.
+
+2. **Crystal — TER.** The world art is per-instance seeded geometry: one main shard at size 1.1
+   plus five satellite shards at 0.8, each seeded `Random(meta + x + y*z)`, additive blend,
+   lightmap `210*shade`, colour from `BlockCustomOreItem.colors[md+1]`
+   (`TileCrystalRenderer.java:70-105`, `:41-68`); the original's own ISMR declines world drawing
+   (`BlockCrystalRenderer.java:31-33`, `renderWorldBlock` false — inventory-only `:14-29`). No
+   model can express it. Attaches to `TILE_CRYSTAL` (`CatalogDecorativeBlocks.java:77`; variants
+   0-6 carry `TileCrystal`, `BlockCrystal.java:148-150`); variant 7's `TileEldritchCrystal` is
+   not shipped (TC-M6-04f), so its scene stays there. Sprite: `textures/models/crystal.png` —
+   published row. The `blockcrystal_cluster` stand-in (all 8 variants) stays until the art lands.
+
+3. **Table — published-model route, no TER.** The tablecloth is pure metadata: fixed geometry
+   (`ModelTable.java:12-39` — top 16×4×16, two legs 4×8×4, crossbar 16×4×8, rendered at 0.0625
+   scale), gated `md < 6` (`TileTableRenderer.java:22`), one extra 90° Y-rotation at meta 1
+   (`:27-29`), bind `textures/models/table.png` (`:24`), `renderAll()` (`:32`). Every input is a
+   blockstate property — D-023's principle applies in full: a state-addressable appearance ships
+   as a published block state + port-authored model, and a TER here would add per-frame cost for
+   nothing. The research-table contents the original drew (inkwell + notes,
+   `BlockTableRenderer.java:20-23`) are item-side appearance — BD-17 / `t_f04c44fb`, out of
+   slice-4 scope. Sprite: `textures/models/table.png` — published row. The `blocktable_table`
+   stand-in stays until the cloth variants land.
+
+4. **Armourer's stand / dummy — declined; no route.** The card's citations are phantoms:
+   `BlockArmourersStandRenderer` and `BlockEntityDummyRenderer.java` exist nowhere in
+   `reference/decompiled/` (0 files, 0 content hits tree-wide including baubles — the audit's
+   exhaustive search); the only armour renderers in 4.2.3.5 are golem gear models and armour
+   items. The port ships no armour-stand block (0 hits under `src/main`). There is no scene to
+   route: nothing to register, nothing to model, no sprite to publish. The decline is recorded,
+   not silent — it stands unless a new source is found.
+
+5. **Mirror + portal quad — split: the frame on the model route (shipped), the pane + portal a
+   TER.** The meta-6 frame-icon swap (`mirrorframe`/`mirrorframe2`, `BlockMirror.java:48-50`
+   getIcon) is state-addressable and SPINE-4 already ships it (`blockmirror.json` +
+   `blockmirror_v0..v11`, D-022). The pane and portal are tile-driven: linked/unlinked pane quads
+   (`textures/blocks/mirrorpanetrans.png` `TileMirrorRenderer.java:621` / `mirrorpane.png`
+   `:627-630`) and six directional portal-tunnel renderers (`textures/misc/tunnel.png` `:27`,
+   `particlefield.png` `:28`; `drawPlaneYPos` `:34-122` … `drawPlaneXPos` `:479-574`), all riding
+   the tile's link state + orientation (`:575-645`, `:646`). Link state is tile-to-tile — not
+   state-addressable; the port's `TileMirror`/`TileMirrorEssentia` track it. One renderer instance
+   serves both tile classes, as in the original (`ClientProxy.java:496-498`). Sprites:
+   `mirrorpane`, `mirrorpanetrans`, `tunnel`, `particlefield` — published rows.
+   **Prerequisite (measured on main):** the mirror `BlockEntityType`s exist
+   (`CatalogFurniture.java:142-147`) but `wireDeviceTiles` registers no tile factory for the
+   mirror variants — a placed mirror currently spawns no tile, so a TER would have nothing to
+   render; the implementation card wires variants 0-5 → `TileMirror`, 6-11 → `TileMirrorEssentia`
+   first (the unmerged attempt-2 WIP did exactly this; its salvage is not a settled
+   implementation). Phantom names that must never be cited: `BlockMirrorRenderer`
+   (nonexistent), `models/pillar` (belongs to `TileInfusionPillarRenderer.java:17,28` — the
+   infusion pillar, a different block), `models/door` (0 hits tree-wide).
+
+6. **Spa water — no port-side renderer; the platform's fluid renderer draws it.** The spa's water
+   surface is a placed fluid block: `TileSpa.func_145845_h` places fluid above the spa every 40
+   ticks (`TileSpa.java:174-205` — 5×5 scan `:189-198`, mix ON → `blockFluidPure` `:182-183`, mix
+   OFF → the tank fluid's own block `:185`), rendered by the platform's fluid renderer; the
+   original ships no water sprite (`water_still`: 0 hits tree-wide — the card's
+   `BlockSpa.java:69-71` cite is refuted doubly: no such file, no such string) and registers no
+   spa TER (`ClientProxy` carries no `TileSpaRenderer`; `GuiSpa` `:376`). The port's `TileSpa`
+   already implements the placement (`tiles/TileSpa.java` javadoc `:30-34`; `TILE_SPA` binds
+   `blockstonedevice` meta 11, `CatalogFurniture.java:166-168`, `:249`). Route: keep the
+   placement green and let vanilla fluid rendering draw the surface — no TER, no custom model, no
+   sprite. This overrides the unmerged salvage WIP's "spa water: TER" idea (pre-audit; the audit
+   found no spa TER and no water sprite in the original). The mutation probe
+   (`spawaterfollowsthetank`) measures the placed fluid against the tank, not renderer pixels.
+
+**The bus rule — applies to every TER above (scenes 1, 2, 5).**
+
+1. Register through `EntityRenderersEvent.RegisterRenderers#registerBlockEntityRenderer` — the
+   nested class that actually exists on 21.1.259; the card body's "RegisterRenderersEvent
+   .RegisterRenderers" names a class absent from the compiled jar (measured), and D-017's
+   phantom-class rejection applies to this decision's own vocabulary.
+2. MOD bus: `@EventBusSubscriber(modid = ThaumcraftClassic.MOD_ID,
+   bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)`. FML's default bus is the game bus,
+   where these events never fire — the `OreBlockColors` lesson D-023 rule 6 recorded for colour
+   subscribers bites renderer registration identically: a subscriber missing `bus = Bus.MOD` is
+   silently dead. `main`'s precedent: `client/entity/ModEntityRenderers.java:84`.
+3. `Dist.CLIENT`: renderer classes must never load on a dedicated server or the game-test server.
+4. Gate consequence: the implementation cards' probes must extend D-023's source-text probe shape
+   (which fails any `RegisterColorHandlersEvent` subscriber omitting the bus) to every
+   `EntityRenderersEvent.RegisterRenderers` subscriber.
+
+**Constraints restated.** D-004: all render code is port-authored and committed;
+`reference/assets/` ships textures/lang/sounds/shader only — never copy model files, never copy
+PNGs (the original's `ModelTable`/`ModelJar`/`ModelBrain` classes are transcribed as port-authored
+geometry/plan code; the cloth model and every stand-in are port-authored JSON). Published-sprite
+contract (D-022 rule 4): every sprite a model or renderer names must be a published row of
+`docs/asset-mapping.csv`; verified for this decision — `animatedglow`, `models/label.png`,
+`models/crystal.png`, `models/table.png`, `blocks/mirrorpane.png`, `blocks/mirrorpanetrans.png`,
+`misc/tunnel.png`, `misc/particlefield.png` are all published rows; the slice-4 card's
+unpublished sprite set carries no asset-mapping row at all (measured: 0 hits across `docs/`) and
+no route above names it — none may. No new dependencies.
+
+**Consequences.** `t_cf6613be` (jar + crystal) and `t_9a611ffb` (table + mirror + spa) build on
+these routes; the armature scene stays declined; the spa route overrides the salvage WIP, whose
+other five scene routes this entry confirms (its javadoc's "D-021" label is rewritten to D-024 at
+landing, per the provenance-note precedent). BD-58 is the ledger row owning the remaining
+dynamic-appearance cells; the slice-4 cards' "BD-18 TER cell" label predates the D-021 ledger
+reconcile (`main`'s BD-18 is the taint row), so the docs card narrows the right cell. RED→GREEN
+gates, the mutation proof and the Curio-less leg belong to `t_9b8c0c39` / `t_f8616fa1`; the
+citation audit recorded the green baseline at the parent tip (build exit 0,
+`runGameTestServer` 139/139) — slice-4's RED arises at the implementation cards' probe commits.
+
+**Gate evidence for this entry (docs-only).** `JAVA_HOME=~/opt/jdk21 ./gradlew --no-daemon
+--rerun-tasks build` → exit 0 (the doc-contract tests, `BehavioralDeviationLedgerContractTest`
+7/7 and `ContentMappingIdContractTest` included, green with the entry; unit census from the XML:
+**1324 tests / 0 failures / 0 errors / 2 pre-existing skips**, 139 result files);
+`python3 scripts/check_docs_cites.py` → exit 0 ("155 cites, 0 stale, 0 legacy"); the
+conflict-marker grep → empty. Decision facts measured: javap on the compiled NeoForge 21.1.259
+jar (`registerBlockEntityRenderer` present; `RegisterRenderersEvent`, `BlockStateRenderer`
+absent); port greps (0 `ModelData` consumers; the mirror tile factory unwired; 0 armour-stand
+hits; the unpublished sprite set absent from `docs/`); citation audit `t_54f3d1e7` (workspace
+table).
+
+## D-025 — Static custom-renderer items port as baked element models over the original model textures, not as client item renderers (BD-17 follow-up, `t_3b8cd6dd`)
+
+**Status: Accepted.**
+
+**Numbering.** The card named no D-number; `main` owns D-001..D-024 (max D-024,
+`t_843a3456`), so under the append-don't-renumber rule (D-021) this decision appends
+as **D-025**. Sibling BD-17 lanes running in parallel (`t_acdb5314` jar/thaumometer
+items, `t_af3c986a` per-meta families) may also append D-rows; the landing card
+(`t_881b000b`) reconciles numbers if they collide.
+
+**Context.** 4.2.3.5 drew two of the port's items through custom renderers.
+`ItemTrunkSpawnerRenderer` (registered at `ClientProxy.java:404`) drew the vanilla
+`ModelChest` over `textures/models/trunk.png` (`ItemTrunkSpawnerRenderer.java:26,39`);
+the vanilla chest boxes are copied box-for-box by TC's own `ModelTrunk.java:15-33` —
+lid 14x5x14 at texture (0,0) rotation point (1,7,15), body 14x10x14 at texture (0,19)
+rotation point (1,6,1), knob 2x4x1 at texture (0,0) rotation point (8,7,15), texture
+64x64 — and match the 1.12.2 MCP `ModelChest` verbatim. `TileArcaneWorkbenchRenderer`
+(a TER, `TileArcaneWorkbenchRenderer.java:23,27`) drew `ModelArcaneWorkbench` over
+`textures/models/worktable.png`: top 16x8x16 at texture (0,0) rotation point (-8,0,-8),
+base 16x4x16 at texture (0,32) rotation point (-8,12,-8), four legs 4x4x4 at texture
+(72,0) (`ModelArcaneWorkbench.java:14-53`), texture 128x64. SPINE-3 (D-018 clause 3)
+shipped flat sprites for these ids as an explicit stopgap — "because the port ships no
+item renderer — stated in the model, the CSV rows and BD-17". This card closes that gap.
+
+Both originals draw STATIC geometry: the trunk renderer draws a closed chest with no
+per-frame state (its only variable is the EQUIPPED-type translate; the lid never
+animates for the item), and the workbench TER draws a fixed table (the wand flourish at
+`:29-42` is tile-data-driven and belongs to the block's world rendering, not the item).
+
+**Decision.**
+
+1. **Baked element models, not client item renderers.**
+   `models/item/trunkspawner.json` carries the chest as three element boxes — body
+   [1,0,1]-[15,10,15], lid [1,9,1]-[15,14,15] (the original's 1-unit rim overlap kept),
+   knob [7,7,0]-[9,11,1] on the north face — and `models/item/tilearcaneworkbench.json`
+   carries the table as six boxes — top [0,8,0]-[16,16,16], base [0,0,0]-[16,4,16],
+   four 4x4x4 corner legs at y[4..8]. 1.7.10 model space is +Y-down (`ModelBiped`'s
+   head sits at y[-8..0] and renders upright); the chest converts as
+   `item_y = 16 - model_y`, the table through the TER's own placement (translate y+1.0,
+   rotate 180 about X: `item = (model+8, 16-model_y, 8-model_z)`). The port registers
+   NO `IClientItemRenderer` (measured: 0 hits for `IClientItemRenderer`/
+   `RegisterItemRenderers` in `src/main/java` on `main`), so no shared renderer
+   registration is touched and the sibling lanes' per-meta mechanism (D-018 model/tint
+   hooks + the `custom_model_data` mirror) stays the only appearance mechanism.
+2. **The parent is `minecraft:block/block`, never `minecraft:item/generated`.**
+   Measured in the 1.21.1 decompiled sources: `ModelBakery.loadBlockModel` maps
+   `builtin/generated` to GENERATION_MARKER, and the bake routes any model rooted there
+   through `ItemModelGenerator.generateBlockModel`, which rebuilds the element list from
+   layer0..layer4 ONLY — declared `elements` are dropped, and a model with no layer0
+   renders nothing. `block/block` is the vanilla element-model root (gui_light + display
+   transforms, no textures of its own; measured in the 1.21.1 client jar). The prior-art
+   branch (`wt/t_f04c44fb` @ `675871a`) shipped its trunkspawner box model under
+   `minecraft:item/generated` — structurally gate-green but bake-invisible; this decision
+   and `PortedRendererItemModelsTest` pin the trap shut.
+3. **UVs are the 1.7.10 `ModelBox` unwrap on the original texture sizes**, expressed in
+   the 1.21.1 uv convention — texture pixels on the 16-grid (measured:
+   `models/block/button_pressed.json` in the 1.21.1 client jar maps its 5..11 x 6..10
+   top face to uv [5,6,11,10] on the 16x16 stone texture). trunk.png 64x64 → u=v=px/4;
+   worktable.png 128x64 → u=px/8, v=px/4. Side-row order west|north|east|south (the
+   `ModelBox` constructor's quads i[0..5]); both textures are symmetric under
+   re-ordering of the side row (worktable: verified repeating wood/felt pattern; trunk:
+   the lid's metal bands land on west+east exactly where the unwrap puts them — px x=0
+   and x=40 of the y[14..19] side row), so the mapping is visually pinned, not assumed.
+   The `y_max` face's v-flip in the original quad is not replicated — invisible on the
+   wood/felt grain, noted for the record.
+4. **The blocker check held: both sprites are published rows.** `docs/asset-mapping.csv`
+   on `main` (lines 1044/1079): `textures/models/trunk.png` →
+   `ItemTrunkSpawnerRenderer (item); RenderTravelingTrunk (entity-render);
+   models/item/trunkspawner.json (SPINE-3)` and `textures/models/worktable.png` →
+   `TileArcaneWorkbenchRenderer (block-entity); models/item/tilearcaneworkbench.json
+   (SPINE-3); ... SPINE-4: tilearcaneworkbench` — both ARR-overlay with path-literal
+   evidence. No new PNG ships (D-004); the models name the published overlay paths.
+   (The card cites the `items`→`item` / `blocks`→`block` remap as "D-005"; on `main`
+   that remap is cited inside D-018 clause 2 and enforced by
+   `scripts/check_asset_paths.py` gate 2 — `main`'s D-005 section is the Baubles
+   decision and the remap has no section of its own. Noted, not renumbered.)
+5. **Scope boundary.** The workbench block's world rendering stays SPINE-4's stand-in
+   (blockstate → `block/tilearcaneworkbench_bench`, cube_all woodplain); the ITEM now
+   carries the 3D table the original's TER drew in-world. The original's item itself was
+   a flat woodplain face (`BlockTable.java:45,50-51` — the icon the block item drew);
+   this card follows the card's goal (the original 3D-ish model presentation on the
+   item) and records the divergence. The block-side 3D rendering belongs to the BD-58/
+   TER lane, not this card. No registered id changes (both ids already existed).
+
+**Verification.** RED: `PortedRendererItemModelsTest` 2/3 failed against the flat
+models — "trunkspawner must parent minecraft:block/block ... expected:
+<minecraft:block/block> but was: <minecraft:item/generated>". GREEN on
+`wt/t_3b8cd6dd`: the test class 3/3; `./gradlew build` exit 0 (**1327 unit tests /
+0 failures / 0 errors / 2 skipped** over 140 XML — main's 1324 + the 3 new arms;
+`checkAssetPathsCodeOnlyJar` + `checkAssetPathsOverlayJar` both ran);
+`runGameTestServer` exit 0 **All 608 required tests passed** with `ItemModelCoverage-
+GameTest` green (107/107 items modelled, 0 broken chains) and overlay sprite
+resolution **120 refs / 0 unresolved** (the `.worktrees/reference` symlink feeds the
+real overlay tree into worktree builds, so probe 4 gated this card's sprites);
+`-Ptc.noCurios runGameTestServer` exit 0 **All 608 required tests passed**.
+Mutations: M1 — `trunkspawner.json` restored from `origin/main` (flat generated art) →
+test exit 1, 2 failures naming the model; M2 — leg1 up-face uv v1 shifted 0→0.5 →
+test exit 1, 1 failure (`uvRectsFollowTheModelBoxUnwrap...`); both restored
+sha256-identical and re-run green.
+
+## D-026 — Per-meta appearance ships as item-model overrides keyed on the custom_model_data mirror of item_meta, plus MOD-bus color handlers for the tinted families — not per-meta ids, not client item renderers (BD-17 closeout, `t_881b000b`)
+
+**Status: Accepted.**
+
+**Numbering.** `main` owns D-001..D-024; the sibling BD-17 lane appended D-025 (`t_3b8cd6dd`, baked element
+models for the two static renderer items); no sibling appended past it, so under the append-don't-renumber
+rule (D-021) this decision appends as **D-026**.
+
+**Context.** BD-17 recorded that 4.2.3.5 gives meta-carrying families a distinct icon (and sometimes a
+distinct renderer) per meta, while the port registers one id per family with one model (D-018 clause 1) —
+so every meta of a family drew the meta-0 art and the four custom-renderer items used flat art. The fix
+lanes (t_4822af29 RED gate, t_af3c986a sprite+tint families, t_acdb5314 jar/thaumometer, t_3b8cd6dd
+trunk/workbench, t_d9ff8c69 names+tabs) closed the item-side half; this decision records the mechanism
+they converged on. The expected set was never hardcoded: `PerMetaAppearanceExpectations.java` (generated
+by `scripts/derive_per_meta_expectations.py` from the 4.2.3.5 decompile, drift-gated by `--check`) names
+the 9 appearance + 5 text families with file:line citations, and `PerMetaAppearanceGameTest` turned RED→GREEN
+as the mechanisms landed (RED baseline: 4 families failing; GREEN: 9 families, 0 failing).
+
+**Decision.**
+
+1. **Item-model overrides keyed on `minecraft:custom_model_data`, mirrored from `thaumcraft:item_meta`.**
+   One registered id per family stays (D-018 clause 1 — per-meta ids were rejected: they churn the catalog,
+   the lang keys, the creative tab, `content-mapping.csv` and the loot/recipe data).
+   `ItemMetaAppearance.mirror(stack, meta)` writes the authoritative `item_meta` component and the
+   `minecraft:custom_model_data` mirror in one call from every meta-carrying factory, so label and sprite
+   can never disagree. The family base model carries the `overrides` array; per-meta models live under
+   `models/itemmeta/` (never `models/item/`, so `ItemModelCoverageGameTest`'s dead-model converse never
+   sees them).
+2. **The override predicate is a JSON OBJECT.** Measured against the 1.21.1 jar: `ItemOverride$Deserializer`
+   reads `predicate` via `GsonHelper.getAsJsonObject` + `ResourceLocation.parse` + `convertToFloat`, and
+   the only int-component model property `ItemProperties` registers is `minecraft:custom_model_data`
+   (`thaumcraft:item_meta` is NOT a registered model predicate). The flat form
+   (`"predicate": "custom_model_data", "value": N`) the prior-art branch (`wt/t_f04c44fb` @ `675871a`)
+   ships is rejected at load in a real client and would silently render meta-0 art;
+   `DynamicItemAppearanceTest` pins the object form. Override values ascend (the matcher picks the closest
+   value at or below the stack's).
+3. **Tinted families tint; they do not swap sprites.** The artifact's tint halves (`itemessence` per-aspect
+   overlay, `itemshard` ore colours, `itemresource` meta-13 label band) ship as MOD-bus color handlers
+   reading the stack's own carried state (the aspect component) — the 1.21.1 form of the original's
+   `getRenderPasses`/tint passes. Scoped to the three artifact families with a recorded colour half;
+   bauble/crystal/wisp/mana-bean tints belong to families the artifact does not measure.
+4. **Dynamic renderer items resolve from the stack, not a renderer.** The filled jar mirrors a
+   `(isVoid?8:0)+fillBucket` key at stack()/dropFor() and resolves 10 object-form overrides (jar block
+   elements + liquid box at the bucket height, liquid faces on tintindex 1) tinted with the carried
+   aspect's color; the thaumometer gains the `thaumcraft:scan_reading` component the client scan loop
+   writes/clears, selecting a reading-variant override tinted with the reading's aspect color. No TESR, no
+   `IClientItemRenderer` (the port ships none — D-025).
+5. **Per-meta text is a component function.** Display names and creative-tab entries resolve from
+   `item_meta`/`block_state` (lang keys verbatim from the original, e.g. `blockjar`'s four
+   `tile.blockJar.<meta>.name` keys); `PerMetaTabContent` is the 1.21.1 form of `getSubItems`. No new
+   registry ids.
+6. **Constraints honoured.** D-004 (overlay-only): zero new PNGs; every sprite named by the new models is a
+   published `docs/asset-mapping.csv` row, pinned by the unit arms + `checkAssetPaths*`. D-018: one id per
+   family; the models are port-authored. The asset-mapping layout (`items`→`item`, `blocks`→`block`) is
+   cited inside D-018 clause 2 and enforced by `scripts/check_asset_paths.py` gate 2 — the closeout card's
+   "D-005" label for that remap does not match main's D-005 section (Baubles); same note as D-025, not
+   renumbered.
+7. **Gates.** `ItemModelCoverageGameTest` stays green (107/107, 0 broken chains) under the new override
+   models; `generate_itemmeta_models.py --check` (build gate `checkItemMetaModels`) derives the four sprite
+   families' models from the artifact and — as of this closeout — treats a committed `models/itemmeta/`
+   model named by a base model's overrides array as OWNED by that mechanism (the sibling dynamic lanes pin
+   theirs from there), reddening only on a file neither the table derives nor any overrides array names.
+   Mutation proofs per lane are recorded on their cards; the closeout re-ran the three legs on the
+   integrated tree (quotes in the closeout commit message).
+
+**Fidelity impact.** The measured families now resolve a distinct selection per meta server-side; pixel
+rendering itself is not headless-verifiable (the game-test harness is a dedicated server), so the
+structural pin + cited original geometry is the verifiable proxy. The recorded residuals stay in BD-17's
+row (BD-58 dynamic block look, the warded-glass 47-frame client selection, the empty-phial overlay,
+jar-fill quantization, scanner box approximation, reading-hue expression, AspectFilter label icon,
+workbench-block stand-in).
