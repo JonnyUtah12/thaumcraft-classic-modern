@@ -105,6 +105,10 @@ public final class ModClientScreens {
         // why this is the one wiring line that points outside the two catalogs
         // the earlier GUI cards filled.
         event.register(CatalogFoci.GUI_FOCUS_POUCH.get(), FocusPouchScreen::new);
+        // TC-M6-05-tile (t_0d5e85b6): the focal manipulator's window shell
+        // (gui_id 20, GuiFocalManipulator) over the tile card's menu contract;
+        // the screen lane (t_8225c22f) replaces the shell's drawing.
+        event.register(CatalogFurniture.MENU_FOCAL_MANIPULATOR.get(), FocalManipulatorScreen::new);
     }
 
     private ModClientScreens() {

@@ -184,7 +184,7 @@ Thaumcraft:TileEssentiaCrystalizer,thaumcraft:tileessentiacrystalizer,tile_entit
 Thaumcraft:TileEldritchNothing,thaumcraft:tileeldritchnothing,tile_entity,TileEldritchNothing,done,tested,,class=TileEldritchNothing
 Thaumcraft:TileEldritchLock,thaumcraft:tileeldritchlock,tile_entity,TileEldritchLock,done,tested,,class=TileEldritchLock
 Thaumcraft:TileEldritchCrabSpawner,thaumcraft:tileeldritchcrabspawner,tile_entity,TileEldritchCrabSpawner,done,tested,,class=TileEldritchCrabSpawner
-Thaumcraft:TileFocalManipulator,thaumcraft:tilefocalmanipulator,tile_entity,TileFocalManipulator,not_started,not_tested,,class=TileFocalManipulator
+Thaumcraft:TileFocalManipulator,thaumcraft:tilefocalmanipulator,tile_entity,TileFocalManipulator,done,tested,authored t_0d5e85b6 from reference/decompiled TileFocalManipulator.java (values file:line cited in tile); tile bound to blockstonedevice variant 13; NBT under the original's ItemsSynced key (TileThaumcraftInventory.java:87-117); BD-152/BD-153,class=TileFocalManipulator
 Thaumcraft:TileFluxScrubber,thaumcraft:tilefluxscrubber,tile_entity,TileFluxScrubber,not_started,not_tested,,class=TileFluxScrubber
 Thaumcraft:TileEldritchTrap,thaumcraft:tileeldritchtrap,tile_entity,TileEldritchTrap,not_started,not_tested,,class=TileEldritchTrap
 Thaumcraft:WandCasting,thaumcraft:wandcasting,item,,done,tested,id case change only (D-001),class=ItemWandCasting

@@ -14,6 +14,7 @@ import com.jonnyutah12.thaumcraftclassic.entities.EntityItemGrate;
 import com.jonnyutah12.thaumcraftclassic.items.ItemArcaneDoor;
 import com.jonnyutah12.thaumcraftclassic.items.ItemKey;
 import com.jonnyutah12.thaumcraftclassic.menus.DeconstructionTableMenu;
+import com.jonnyutah12.thaumcraftclassic.menus.FocalManipulatorMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.MagicBoxMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.ResearchTableMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.SpaMenu;
@@ -21,6 +22,7 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneDoor;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileBanner;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileChestHungry;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileDeconstructionTable;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileFocalManipulator;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileGrate;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileLifter;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileMagicBox;
@@ -166,6 +168,13 @@ public final class CatalogFurniture {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileSpa>> TILE_SPA =
             BLOCK_ENTITY_TYPES.register("tilespa",
                     () -> BlockEntityType.Builder.of(TileSpa::new, blockById("blockstonedevice")).build(null));
+    // TC-M6-05-tile (t_0d5e85b6): the focal manipulator's tile. The original
+    // hosts it on blockStoneDevice meta 13 (BlockStoneDevice.java:254
+    // `return new TileFocalManipulator();`) and the use gate at
+    // BlockStoneDevice.java:430-440 opens gui 20 for it.
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileFocalManipulator>> TILE_FOCAL_MANIPULATOR =
+            BLOCK_ENTITY_TYPES.register("tilefocalmanipulator",
+                    () -> BlockEntityType.Builder.of(TileFocalManipulator::new, blockById("blockstonedevice")).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileBanner>> TILE_BANNER =
             BLOCK_ENTITY_TYPES.register("tilebanner",
                     () -> BlockEntityType.Builder.of(TileBanner::new, blockById("blockwoodendevice")).build(null));
@@ -221,6 +230,21 @@ public final class CatalogFurniture {
                             final net.minecraft.network.RegistryFriendlyByteBuf buf) -> new ResearchTableMenu(windowId, inv,
                                     (TileResearchTable) inv.player.level().getBlockEntity(buf.readBlockPos()))));
 
+    /**
+     * TC-M6-05-tile (t_0d5e85b6): {@code gui_focal_manupulator} — the window id
+     * keeps the original's container-key misspelling (D-001; content-mapping.csv
+     * row {@code Thaumcraft:GUI_FOCAL_MANUPULATOR}, original gui_id 20, handler
+     * {@code GuiFocalManipulator}). The factory reads the block pos off the
+     * wire and binds the player, the shape the spa/research-table menus above
+     * ship; the craft contract lives in {@link FocalManipulatorMenu}
+     * (ContainerFocalManipulator.java:15-80).
+     */
+    public static final DeferredHolder<MenuType<?>, MenuType<FocalManipulatorMenu>> MENU_FOCAL_MANIPULATOR =
+            MENUS.register("gui_focal_manupulator", () -> IMenuTypeExtension.create(
+                    (final int windowId, final net.minecraft.world.entity.player.Inventory inv,
+                            final net.minecraft.network.RegistryFriendlyByteBuf buf) -> new FocalManipulatorMenu(windowId, inv,
+                                    (TileFocalManipulator) inv.player.level().getBlockEntity(buf.readBlockPos()), inv.player)));
+
     // --- entity ------------------------------------------------------------------
 
     public static final DeferredHolder<EntityType<?>, EntityType<EntityItemGrate>> ENTITY_ITEM_GRATE =
@@ -244,9 +268,11 @@ public final class CatalogFurniture {
         final net.minecraft.world.level.block.Block wooden = blockById("blockwoodendevice");
         final net.minecraft.world.level.block.Block airy = blockById("blockairy");
         final net.minecraft.world.level.block.Block cosmetic = blockById("blockcosmeticsolid");
-        // blockStoneDevice: 9 wand recharge pedestal, 11 arcane spa.
+        // blockStoneDevice: 9 wand recharge pedestal, 11 arcane spa, 13 focal
+        // manipulator (BlockStoneDevice.java:254: meta 13 -> TileFocalManipulator).
         host(stone, 9, "blockstonedevice", TileWandPedestal::new);
         host(stone, 11, "blockstonedevice", TileSpa::new);
+        host(stone, 13, "blockstonedevice", TileFocalManipulator::new);
         // blockMetalDevice: 5/6 item grate (open/closed).
         host(metal, 5, "blockmetaldevice", TileGrate::new);
         host(metal, 6, "blockmetaldevice", TileGrate::new);

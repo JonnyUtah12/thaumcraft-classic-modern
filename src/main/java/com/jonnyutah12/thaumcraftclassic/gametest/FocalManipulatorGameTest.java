@@ -182,7 +182,7 @@ public final class FocalManipulatorGameTest {
                 "ContainerFocalManipulator.java:26: hotbar slot 0 sits at 16,209, got "
                         + hotbar.x + "," + hotbar.y);
 
-        // BD-18 channel: size, rank, upgrade, vampbat flag, then 6 primal amounts.
+        // BD-153 channel: size, rank, upgrade, vampbat flag, then 6 primal amounts.
         helper.assertTrue(menu.focalData().getCount() == 10,
                 "the data channel is 4 tile fields + 6 primal amounts, got " + menu.focalData().getCount());
         helper.assertTrue(menu.focalData().get(0) == 0 && menu.focalData().get(2) == -1,
@@ -192,22 +192,28 @@ public final class FocalManipulatorGameTest {
 
     /**
      * The full craft path. Expected literals:
-     * TileFocalManipulator.java:150 xp = rank * 8; :172-176 amt = 200 * 2^(rank-1);
-     * :81 cadence %5; :90 drain cap min(100, amount); :151/:187-189 xp gate and
-     * deduction. Primal expansions from api/aspects/Aspect.java:
+     * TileFocalManipulator.java:150-151 xp = rank * 8 LEVELS (field_71068_ca =
+     * experienceLevel, reference/mcp-mappings/fields_1.7.10_mcp_stable_11.csv);
+     * :172-176 amt = 200 * 2^(rank-1); :81 cadence %5; :90 drain cap
+     * min(100, amount); :151/:187-189 the level gate and the level deduction
+     * (func_82242_a adjusts the same level the gate reads). Primal expansions
+     * from api/aspects/Aspect.java:
      * fames = {victus, vacuos} (:59), victus = {aqua, terra} (:29),
      * vacuos = {aer, perditio} (:23) -> frugal@200 = {aqua 200, terra 200, aer 200, perditio 200} = 800;
      * telum = {instrumentum, ignis} (:57), instrumentum = {humanus, ordo} (:55),
      * humanus = {bestia, cognitio} (:52), bestia = {motus, victus} (:47),
      * cognitio = {ignis, spiritus} (:50), motus = {aer, ordo} (:26),
      * spiritus = {victus, mortuus} (:37), mortuus = {victus, perditio} (:34)
-     * -> potency@400 = {ignis 800, ordo 800, aer 400, aqua 1200, terra 800, perditio 400} = 4400.
+     * -> potency@400 = {aqua 1200, terra 1200, ignis 800, aer 400, ordo 800, perditio 400} = 4800
+     * (12 primal leaves x 400).
      */
     @GameTest(template = "empty")
     public static void focalCraftRunsEndToEndOnTheOriginalRules(final GameTestHelper helper) {
         final TileFocalManipulator tile = placeFocal(helper);
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.giveExperiencePoints(100);
+        // The :151 gate reads the LEVEL (field_71068_ca = experienceLevel), so
+        // the test funds LEVELS, not points.
+        player.experienceLevel = 100;
         final ItemStack focus = fireFocus();
 
         // --- startCraft gates (TileFocalManipulator.java:140-203) ---
@@ -220,21 +226,22 @@ public final class FocalManipulatorGameTest {
                 ":144-148 a bare focus computes rank 1, got " + tile.rank);
         final Player pauper = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.assertTrue(!tile.startCraft(FocusUpgrades.FRUGAL.id(), pauper),
-                ":151-152 xp 0 < rank*8 = 8 refuses the craft");
+                ":151-152 xp levels 0 < rank*8 = 8 refuses the craft");
         final Player creative = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(!tile.startCraft(FocusUpgrades.FRUGAL.id(), creative),
-                ":151 the xp gate reads the cumulative total; a fresh creative player carries 0");
+                ":151 the xp gate reads the experience LEVEL (field_71068_ca); a fresh creative player carries 0");
 
         helper.assertTrue(tile.startCraft(FocusUpgrades.FRUGAL.id(), player),
-                ":194 a rank-1 frugal press on a 100-xp player starts the craft");
+                ":194 a rank-1 frugal press on a 100-level player starts the craft");
         helper.assertTrue(tile.size == 800,
                 "Aspect.java:59+29+23: fames@200 reduces to 4 primals x 200 = 800, got " + tile.size);
         assertAspects(helper, tile, new int[]{200, 0, 200, 200, 0, 200},
                 "frugal@200 -> aqua 200, terra 200, aer 200, perditio 200");
         helper.assertTrue(tile.upgrade == 1,
                 "TileFocalManipulator.java:186 upgrade = the pressed id (frugal = 1), got " + tile.upgrade);
-        helper.assertTrue(player.totalExperience == 92,
-                ":150+187-189 rank 1 costs exactly 8 XP: 100 - 8 = 92, got " + player.totalExperience);
+        helper.assertTrue(player.experienceLevel == 92,
+                ":150-151+187-189 rank 1 costs exactly 8 XP LEVELS (func_82242_a(-xp) on the gated field): 100 - 8 = 92, got "
+                        + player.experienceLevel);
 
         // --- completion with vis (TileFocalManipulator.java:81-104) ---
         final BlockPos tilePos = tile.getBlockPos();
@@ -247,9 +254,12 @@ public final class FocalManipulatorGameTest {
         VisNetHandler.addSource(helper.getLevel().dimension(), source);
         try {
             // cap 100 (/aspect) at cadence %5: two cadences drain 4x200.
-            // runFor drives the WORLD (the tile's serverTick carries a
-            // game-time guard, so manual calls no-op in a frozen test tick).
-            helper.runFor(10, () -> {});
+            // The probe drives the tile's serverTick() directly, one call per
+            // device tick — the ArcaneFurnaceBehaviourGameTest idiom (":76: the
+            // tiles through serverTick() directly; no world tick is requested");
+            // the tile's `ticks` counter starts at 0, so calls 5 and 10 are the
+            // first two %5 cadences.
+            ticks(tile, 10);
             helper.assertTrue(tile.size == 0,
                     ":90+81 cap 100 x 4 aspects per %5 cadence drains 800 in two cadences (tick 10), got "
                             + tile.size);
@@ -257,8 +267,8 @@ public final class FocalManipulatorGameTest {
                     ":133 completion resets rank to -1, got " + tile.rank);
             helper.assertTrue(ItemFocus.upgrades(focus).ranks().equals(java.util.List.of(1, -1, -1, -1, -1)),
                     ":102 completion applies frugal (id 1) at rank 1, got " + ItemFocus.upgrades(focus).ranks());
-            helper.assertTrue(player.totalExperience == 92,
-                    "completion takes no further XP, got " + player.totalExperience);
+            helper.assertTrue(player.experienceLevel == 92,
+                    "completion takes no further XP, got " + player.experienceLevel);
         } finally {
             VisNetHandler.removeSource(helper.getLevel().dimension(), source);
         }
@@ -279,14 +289,14 @@ public final class FocalManipulatorGameTest {
         // x400 = aqua 1200, terra 1200, ignis 800, aer 400, ordo 800,
         // perditio 400; visSize 4800 (:185). Ticks %5 drain min(100, amount)
         // per aspect (:90, :93).
-        helper.runFor(4, () -> {}); // tile ticks 151-154 drain nothing (:81)
+        ticks(tile, 4); // tile ticks 11-14 drain nothing (:81)
         assertAspects(helper, tile, new int[]{1200, 800, 1200, 400, 800, 400},
                 ":81 no drain before tile tick 5: telum x 400 = aqua 1200, ignis 800, "
                         + "terra 1200, aer 400, ordo 800, perditio 400");
         helper.assertTrue(tile.size == 4800,
                 ":185 12 primal leaves x 400 = 4800, got " + tile.size);
-        helper.assertTrue(player.totalExperience == 76,
-                ":150 rank 2 costs 16 XP: 92 - 16 = 76, got " + player.totalExperience);
+        helper.assertTrue(player.experienceLevel == 76,
+                ":150-151 rank 2 costs 16 XP LEVELS: 92 - 16 = 76, got " + player.experienceLevel);
 
         final ProbeSource bigSource = new ProbeSource(helper.getLevel(), tilePos.above(2));
         for (final String primal : new String[]{"aqua", "ignis", "terra", "aer", "ordo", "perditio"}) {
@@ -294,18 +304,22 @@ public final class FocalManipulatorGameTest {
         }
         VisNetHandler.addSource(helper.getLevel().dimension(), bigSource);
         try {
-            helper.runFor(1, () -> {}); // first cadence
+            ticks(tile, 1); // first cadence
             assertAspects(helper, tile, new int[]{1100, 700, 1100, 300, 700, 300},
                     ":90 the first cadence drains cap 100 per aspect: 4800 - 600 = 4200");
 
-            helper.runFor(50, () -> {}); // cadences 2..11: 1100 drained per aspect (capped per entry)
-            helper.assertTrue(tile.size == 200,
-                    ":90 eleven cadences drain 1100/aspect: only aqua+terra keep 100 each, got "
-                            + tile.size);
-            helper.assertTrue(ItemFocus.upgrades(focus).ranks().equals(java.util.List.of(-1, -1, -1, -1, -1)),
-                    ":99 an unfinished craft must not apply the upgrade");
+            ticks(tile, 50); // cadences 2..11: 1100 drained per aspect (capped per entry)
+            helper.assertTrue(tile.aspects.visSize() == 200,
+                    ":90+99 eleven cadences drain 1100/aspect: only aqua+terra keep 100 each, got visSize "
+                            + tile.aspects.visSize());
+            helper.assertTrue(tile.size == 4800,
+                    ":99+131-134 the drain loop never touches `size` (it is the original's in-progress "
+                            + "flag, set at :185 and reset only at completion); got " + tile.size);
+            helper.assertTrue(ItemFocus.upgrades(focus).ranks().equals(java.util.List.of(1, -1, -1, -1, -1)),
+                    ":99 an unfinished rank-2 craft must not apply potency; the frugal from the completed "
+                            + "rank-1 craft remains, got " + ItemFocus.upgrades(focus).ranks());
 
-            helper.runFor(5, () -> {}); // 12th cadence empties aqua/terra
+            ticks(tile, 5); // 12th cadence empties aqua/terra
             helper.assertTrue(tile.size == 0,
                     ":99 visSize hits 0 at the 12th cadence -> completion, got " + tile.size);
             helper.assertTrue(tile.rank == -1, ":133 the completion resets rank to -1, got " + tile.rank);
@@ -323,19 +337,19 @@ public final class FocalManipulatorGameTest {
     public static void craftFailsWithoutVisAndWhenTheFocusVanishes(final GameTestHelper helper) {
         final TileFocalManipulator tile = placeFocal(helper);
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.giveExperiencePoints(100);
+        player.experienceLevel = 100;
         final ItemStack focus = fireFocus();
         tile.setItem(0, focus);
         helper.assertTrue(tile.startCraft(FocusUpgrades.FRUGAL.id(), player),
                 "the craft starts (no vis source is registered for this probe)");
-        helper.runFor(25, () -> {});
+        ticks(tile, 25);
         helper.assertTrue(tile.size == 800,
                 ":89-96 with no vis source nothing drains: the ledger stays at 800, got " + tile.size);
         helper.assertTrue(ItemFocus.upgrades(focus).ranks().equals(java.util.List.of(-1, -1, -1, -1, -1)),
                 ":99 an un-drained craft must not apply the upgrade, got " + ItemFocus.upgrades(focus).ranks());
 
         tile.setItem(0, ItemStack.EMPTY);
-        helper.runFor(10, () -> {});
+        ticks(tile, 10);
         helper.assertTrue(tile.size == 0,
                 ":82-85 an emptied focus slot completes the craft (craftfail arm), got size " + tile.size);
         helper.assertTrue(ItemFocus.upgrades(focus).ranks().equals(java.util.List.of(-1, -1, -1, -1, -1)),
@@ -348,7 +362,7 @@ public final class FocalManipulatorGameTest {
     public static void focalTileStateRoundTripsThroughNbt(final GameTestHelper helper) {
         final TileFocalManipulator tile = placeFocal(helper);
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.giveExperiencePoints(100);
+        player.experienceLevel = 100;
         final ItemStack focus = fireFocus();
         tile.setItem(0, focus);
         helper.assertTrue(tile.startCraft(FocusUpgrades.FRUGAL.id(), player), "the craft starts");
@@ -368,6 +382,19 @@ public final class FocalManipulatorGameTest {
         helper.assertTrue(fresh.getItem(0).getItem() == focus.getItem(),
                 "the focus in slot 0 round-trips, got " + fresh.getItem(0));
         helper.succeed();
+    }
+
+    /**
+     * Drives the tile's own {@code serverTick()} directly, N calls — the
+     * lane's device-tick idiom (ArcaneFurnaceBehaviourGameTest.java:76: "the
+     * tiles through {@code serverTick()} directly; no world tick is
+     * requested"). 1.21.1's GameTestHelper has no synchronous tick-advance
+     * seam, and the tile's drain math is a pure function of its call count.
+     */
+    private static void ticks(final TileFocalManipulator tile, final int n) {
+        for (int i = 0; i < n; i++) {
+            tile.serverTick();
+        }
     }
 
     /** Asserts the tile ledger against the expected amounts in the fixed primal order. */

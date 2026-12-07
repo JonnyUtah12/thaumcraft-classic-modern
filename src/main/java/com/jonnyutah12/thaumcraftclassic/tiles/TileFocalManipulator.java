@@ -46,11 +46,14 @@ import javax.annotation.Nullable;
  * (reference/decompiled/thaumcraft/thaumcraft/common/tiles/TileFocalManipulator.java).
  * One focus slot; a button press starts a 200-vis-per-rank-doubling upgrade
  * craft ({@code VIS_MULT} 200 at rank 1, doubled per extra rank,
- * TileFocalManipulator.java:172-176), paid in {@code 8 * rank} XP
- * (XP_MULT, :150) and in the upgrade's aspect cost reduced to primals
- * (:178-185). Every 5th tick the tile drains up to 100 vis per aspect from the
- * vis network (:81-96); when the ledger hits zero the focus receives the
- * upgrade (:99-104).</p>
+ * TileFocalManipulator.java:172-176), paid in {@code 8 * rank} XP LEVELS
+ * ({@code XP_MULT}, :150-151 — the gate reads {@code field_71068_ca}, which
+ * reference/mcp-mappings/fields_1.7.10_mcp_stable_11.csv names
+ * {@code experienceLevel}, "The current experience level the player is on")
+ * and in the upgrade's aspect cost reduced to primals (:178-185). Every 5th
+ * tick the tile drains up to 100 vis per aspect from the vis network
+ * (:81-96); when the ledger hits zero the focus receives the upgrade
+ * (:99-104).</p>
  *
  * <p>Deviations: BD-152 (the client {@code reset} flag / GUI-refresh path is
  * not ported — the 1.21.1 screen reads the menu's data slots instead) and
@@ -132,8 +135,10 @@ public class TileFocalManipulator extends BlockEntity
     /**
      * Original {@code startCraft} (TileFocalManipulator.java:140-203): the rank
      * is one past the last filled upgrade slot; the price is {@code rank * 8}
-     * XP (:150-151) and {@code 200 * 2^(rank-1)} of each of the upgrade's cost
-     * aspects (:172-182), reduced to primals (:184).
+     * XP LEVELS (:150-151, the gate reads {@code field_71068_ca} =
+     * {@code experienceLevel} per reference/mcp-mappings/
+     * fields_1.7.10_mcp_stable_11.csv) and {@code 200 * 2^(rank-1)} of each of
+     * the upgrade's cost aspects (:172-182), reduced to primals (:184).
      */
     public boolean startCraft(final int id, final Player p) {
         final ItemStack focusStack = this.getItem(0);
@@ -144,7 +149,10 @@ public class TileFocalManipulator extends BlockEntity
                 this.rank++;
             }
             final int xp = this.rank * XP_MULT;
-            if (p.totalExperience < xp) {
+            // Original :151 `if (p.field_71068_ca < xp)` — field_71068_ca is
+            // experienceLevel (reference/mcp-mappings/fields_1.7.10_mcp_stable_11.csv),
+            // so the gate reads the LEVEL, not the cumulative points.
+            if (p.experienceLevel < xp) {
                 return false;
             }
             final FocusUpgradeType[] ut = focus.getPossibleUpgradesByRank(focusStack, this.rank);
@@ -180,8 +188,18 @@ public class TileFocalManipulator extends BlockEntity
                 this.aspects = AspectCombinations.reduceToPrimals(tal);
                 this.size = this.aspects.visSize();
                 this.upgrade = id;
+                // Original :187-189 `if (!p.field_71075_bZ.field_75098_d) {
+                // p.func_82242_a(-xp); }` — field_71075_bZ = capabilities and
+                // field_75098_d = isCreativeMode (reference/mcp-mappings/
+                // fields_1.7.10_mcp_stable_11.csv), and func_82242_a adjusts the
+                // SAME level the :151 gate reads (the decompile's own consistency:
+                // TileInfusionMatrix.java:426-427 pairs `field_71068_ca > 0` with
+                // `func_82242_a(-1)`, which the port's TileInfusionMatrix maps to
+                // `experienceLevel--`). 1.21.1's level-adjust seam is
+                // Player#giveExperienceLevels (mcsources net/minecraft/world/
+                // entity/player/Player.java:1763).
                 if (!p.isCreative()) {
-                    p.giveExperiencePoints(-xp);
+                    p.giveExperienceLevels(-xp);
                 }
                 setChanged();
                 this.level.playSound(null, this.worldPosition.getX(), this.worldPosition.getY(),
@@ -335,25 +353,55 @@ public class TileFocalManipulator extends BlockEntity
                 && player.distanceToSqr(this.worldPosition.getCenter()) <= 64.0;
     }
 
-    // --- NBT (original read/writeCustomNBT, TileFocalManipulator.java:32-50) ---
+    // --- NBT (original read/writeCustomNBT, TileFocalManipulator.java:32-50
+    // + the TileThaumcraftInventory item pass, TileThaumcraftInventory.java:87-117) ---
 
     @Override
     protected void saveAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        // Original TileFocalManipulator.writeCustomNBT (:44-50): the aspect
+        // ledger (AspectList.writeToNBT writes the "Aspects" list of
+        // {key, amount} entries, AspectList.java:216-228) + size/upgrade/rank.
         this.aspects.writeToNBT(tag, AspectList.NBT_TAG);
         tag.putInt("size", this.size);
         tag.putInt("upgrade", this.upgrade);
         tag.putInt("rank", this.rank);
+        // Original TileThaumcraftInventory.writeCustomNBT
+        // (TileThaumcraftInventory.java:103-117): SYNCED slots persist under
+        // "ItemsSynced" with the entry carrying the "Slot" byte and the item's
+        // own fields written FLAT into the same compound (func_77955_b);
+        // TileFocalManipulator's syncedSlots = {0} (TileFocalManipulator.java:29),
+        // so the focus rides this key. (The non-synced "Items" pass at
+        // :139-158 carries nothing for this tile: slot 0 is synced.) The item
+        // payload's own key names are the platform's (1.21.1's id/count/
+        // components vs 1.7.10's id/Count/Damage/tag); the container structure
+        // — list key, Slot byte, flat entry — is the original's.
         final ListTag items = new ListTag();
         for (int i = 0; i < this.itemStacks.length; i++) {
             if (this.itemStacks[i] != null && !this.itemStacks[i].isEmpty()) {
                 final CompoundTag entry = new CompoundTag();
                 entry.putByte("Slot", (byte) i);
-                entry.put("Item", this.itemStacks[i].save(registries));
+                // The original's `itemStacks[i].func_77955_b(nbttagcompound1)`
+                // (TileThaumcraftInventory.java:109-110) writes the item's own
+                // fields into the SAME compound beside "Slot". 1.21.1's
+                // single-arg ItemStack#save (mcsources
+                // net/minecraft/world/item/ItemStack.java:419) returns the
+                // encoded compound and CompoundTag#merge (:544) lays it flat
+                // beside "Slot". The four-arg save(registries, outputTag) seam
+                // is NOT the equivalent: NeoForge's wrapEncodingExceptions
+                // (neoforge-21.1.259-sources, net/neoforged/neoforge/common/
+                // util/DataComponentUtil.java:22-29) uses the passed tag for
+                // error logging only and returns a fresh tag — measured on a
+                // game leg: that form left the entry without "id" and the
+                // round-trip probe dropped the focus.
+                final Tag saved = this.itemStacks[i].save(registries);
+                if (saved instanceof final CompoundTag savedTag) {
+                    entry.merge(savedTag);
+                }
                 items.add(entry);
             }
         }
-        tag.put("Items", items);
+        tag.put("ItemsSynced", items);
     }
 
     @Override
@@ -364,11 +412,18 @@ public class TileFocalManipulator extends BlockEntity
         this.size = tag.getInt("size");
         this.upgrade = tag.getInt("upgrade");
         this.rank = tag.getInt("rank");
+        // Original TileThaumcraftInventory.readCustomNBT
+        // (TileThaumcraftInventory.java:87-101): read the "ItemsSynced" list,
+        // guard the entry's "Slot" byte against the inventory length, and load
+        // the item from the SAME compound (1.7.10 ItemStack.func_77949_a reads
+        // the flat entry; 1.21.1's ItemStack.parseOptional reads id/count/
+        // components and ignores the "Slot" key beside them).
         this.itemStacks[0] = ItemStack.EMPTY;
-        for (final Tag entry : tag.getList("Items", Tag.TAG_COMPOUND)) {
+        for (final Tag entry : tag.getList("ItemsSynced", Tag.TAG_COMPOUND)) {
             final CompoundTag item = (CompoundTag) entry;
-            if ((item.getByte("Slot") & 255) == 0 && item.contains("Item", Tag.TAG_COMPOUND)) {
-                this.itemStacks[0] = ItemStack.parseOptional(registries, item.getCompound("Item"));
+            final int slot = item.getByte("Slot") & 255;
+            if (slot >= 0 && slot < this.itemStacks.length && item.contains("id", Tag.TAG_STRING)) {
+                this.itemStacks[slot] = ItemStack.parseOptional(registries, item);
             }
         }
     }
