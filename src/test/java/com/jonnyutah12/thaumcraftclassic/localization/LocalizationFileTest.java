@@ -123,7 +123,16 @@ class LocalizationFileTest {
             // reference/assets/thaumcraft/lang/en_US.lang carries no
             // container.hoverharness), shipped verbatim with the item's wording so
             // the port's window title resolves (BD-152).
-            "container.hoverharness");
+            "container.hoverharness",
+            // t_cf05544b (BOOK-3b scope 1): the four research display keys the original
+            // 4.2.3.5 never defined — ConfigResearch.java:212/:276 register CAP_iron and
+            // ROD_wood as bare autoUnlock stubs with no name/text pages, and their keys
+            // are the only graph-referenced display keys absent from the player's
+            // en_US.lang. Port-authored under D-016; the note tooltip translatable()s
+            // them in the original key shape (ItemResearchNotes:372-373), so the keys
+            // ride the legacy shape like the rest of the tc.research family.
+            "tc.research_name.CAP_iron", "tc.research_text.CAP_iron",
+            "tc.research_name.ROD_wood", "tc.research_text.ROD_wood");
 
     /**
      * Registry-derived key shape: lower-case id plus up to two optional

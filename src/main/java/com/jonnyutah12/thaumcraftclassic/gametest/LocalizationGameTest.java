@@ -274,7 +274,23 @@ public final class LocalizationGameTest {
             // from the original en_US.lang.
             Map.entry("warp.text.6", "WarpEvents.spawnMist chat line (WarpEvents.java:241, warp.text.6)"),
             Map.entry("warp.text.7", "WarpEvents.suddenlySpiders chat line (WarpEvents.java:321, warp.text.7)"),
-            Map.entry("warp.text.14", "WarpEvents sticky-relief chat line (WarpEvents.java:175, warp.text.14)"));
+            Map.entry("warp.text.14", "WarpEvents sticky-relief chat line (WarpEvents.java:175, warp.text.14)"),
+            // t_cf05544b (BOOK-3b scope 1): the display keys of the two stub
+            // entries the original registered without strings
+            // (ConfigResearch.java:212/:276). ItemResearchNotes.appendHoverText
+            // translatable()s them dynamically out of the shipped graph
+            // (entry.nameKey()/textKey(), :372-373), so no literal code site
+            // names them; the original en_US.lang defines no string for either
+            // key, so the port authors the four under D-016 — the one family in
+            // this map whose values are NOT the original's wording.
+            Map.entry("tc.research_name.CAP_iron",
+                    "ItemResearchNotes note tooltip, CAP_iron stub entry (D-016 port-authored)"),
+            Map.entry("tc.research_text.CAP_iron",
+                    "ItemResearchNotes note tooltip, CAP_iron stub entry (D-016 port-authored)"),
+            Map.entry("tc.research_name.ROD_wood",
+                    "ItemResearchNotes note tooltip, ROD_wood stub entry (D-016 port-authored)"),
+            Map.entry("tc.research_text.ROD_wood",
+                    "ItemResearchNotes note tooltip, ROD_wood stub entry (D-016 port-authored)"));
 
     /**
      * Base name keys of the multi-meta items whose {@code getName} always
