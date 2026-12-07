@@ -1,0 +1,422 @@
+{
+  "what": "Measured inventory of every 1.7.10 formatting code carried by the 309 Thaumonomicon page values (the tc.research_page.* values of the player's extracted original lang). The build-time conversion (D-016 option 2, ResearchOriginalLang) carries these values verbatim, so the inventory applies to the converted artifact unchanged.",
+  "source": "../reference/assets/thaumcraft/lang/en_US.lang (Thaumcraft 4.2.3.5, player-extracted; kept outside the repository, see docs/licensing-and-attribution.md)",
+  "generatedBy": "scripts/measure_page_formatting.py",
+  "regenerate": "python3 scripts/measure_page_formatting.py",
+  "verify": "python3 scripts/measure_page_formatting.py --check",
+  "scope": {
+    "pageKeys": 309,
+    "expectedPageKeys": 309,
+    "totalCharsInValues": 114402,
+    "note": "Page values only. The shipped graph carries 310 page textKeys; the 310th is recorded under adjacentKeys.",
+    "examplePolicy": "exampleExcerpt is a verbatim window of the page value around the code's first occurrence (paired image tags are quoted whole); exampleKey names the page so the full value can be read from the source lang."
+  },
+  "totals": {
+    "sectionCodeOccurrences": 370,
+    "sectionCodeDistinctPages": 86,
+    "tagOccurrences": 620,
+    "allCodeOccurrences": 990,
+    "pagesWithAtLeastOneCode": 284,
+    "pagesWithoutAnyCode": 25
+  },
+  "codes": [
+    {
+      "spelling": "§0",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 black (BLACK)",
+      "occurrences": 58,
+      "pages": 32,
+      "exampleKey": "tc.research_page.RESEARCH.1",
+      "exampleExcerpt": "items and creatures with a §5Thaumometer§0<BR><BR>(2) Taking the research points y",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§2",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 dark green (DARK_GREEN)",
+      "occurrences": 5,
+      "pages": 4,
+      "exampleKey": "tc.research_page.ASPECTS.2",
+      "exampleExcerpt": "here are only 6 of them: §6Aer§0 (air), §2Terra§0 (earth), §cIgnis§0 (fire), §3Aqu",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§3",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 dark aqua (DARK_AQUA)",
+      "occurrences": 3,
+      "pages": 2,
+      "exampleKey": "tc.research_page.ASPECTS.2",
+      "exampleExcerpt": "), §2Terra§0 (earth), §cIgnis§0 (fire), §3Aqua§0 (Water), §7Ordo§0 (order), §8Perd",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§4",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 dark red (DARK_RED)",
+      "occurrences": 1,
+      "pages": 1,
+      "exampleKey": "tc.research_page.NODES.2",
+      "exampleExcerpt": "its lens makes them clearly visible.<BR>§4Important:§0 Caution must be taken when ",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§5",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 dark purple (DARK_PURPLE)",
+      "occurrences": 31,
+      "pages": 18,
+      "exampleKey": "tc.research_page.RESEARCH.1",
+      "exampleExcerpt": "ning blocks, items and creatures with a §5Thaumometer§0<BR><BR>(2) Taking the rese",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§6",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 gold (GOLD)",
+      "occurrences": 3,
+      "pages": 3,
+      "exampleKey": "tc.research_page.ASPECTS.2",
+      "exampleExcerpt": "f aspects and there are only 6 of them: §6Aer§0 (air), §2Terra§0 (earth), §cIgnis§",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§7",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 gray (GRAY)",
+      "occurrences": 4,
+      "pages": 4,
+      "exampleKey": "tc.research_page.ASPECTS.2",
+      "exampleExcerpt": "h), §cIgnis§0 (fire), §3Aqua§0 (Water), §7Ordo§0 (order), §8Perditio§0 (entropy).<",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§8",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 dark gray (DARK_GRAY)",
+      "occurrences": 6,
+      "pages": 5,
+      "exampleKey": "tc.research_page.ASPECTS.2",
+      "exampleExcerpt": "e), §3Aqua§0 (Water), §7Ordo§0 (order), §8Perditio§0 (entropy).<BR>These form the ",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§c",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 red (RED)",
+      "occurrences": 4,
+      "pages": 3,
+      "exampleKey": "tc.research_page.ASPECTS.2",
+      "exampleExcerpt": "them: §6Aer§0 (air), §2Terra§0 (earth), §cIgnis§0 (fire), §3Aqua§0 (Water), §7Ordo",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§e",
+      "class": "section-colour",
+      "meaning1710": "1.7.10 yellow (YELLOW)",
+      "occurrences": 1,
+      "pages": 1,
+      "exampleKey": "tc.research_page.RUNICARMOR.2",
+      "exampleExcerpt": "es over time and requires §2Terra§0 and §eAer§0 vis to replenish its charge which ",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§l",
+      "class": "section-format",
+      "meaning1710": "1.7.10 bold (BOLD)",
+      "occurrences": 83,
+      "pages": 30,
+      "exampleKey": "tc.research_page.RESEARCH.2",
+      "exampleExcerpt": "§l      §n(1) Exploration§r<BR><BR>You can",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§m",
+      "class": "section-format",
+      "meaning1710": "1.7.10 strikethrough (STRIKETHROUGH)",
+      "occurrences": 1,
+      "pages": 1,
+      "exampleKey": "tc.research_page.ELDRITCHMAJOR.1",
+      "exampleExcerpt": "through I see wonders. No, not wonders. §mWhat I see is§r<BR>§oWhat I see is I see",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§n",
+      "class": "section-format",
+      "meaning1710": "1.7.10 underline (UNDERLINE)",
+      "occurrences": 51,
+      "pages": 45,
+      "exampleKey": "tc.research_page.RESEARCH.2",
+      "exampleExcerpt": "§l      §n(1) Exploration§r<BR><BR>You cannot perf",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§o",
+      "class": "section-format",
+      "meaning1710": "1.7.10 italic (ITALIC)",
+      "occurrences": 2,
+      "pages": 2,
+      "exampleKey": "tc.research_page.ELDRITCHMAJOR.1",
+      "exampleExcerpt": ". No, not wonders. §mWhat I see is§r<BR>§oWhat I see is I see i see I sEee i§r<IMG",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "§r",
+      "class": "section-reset",
+      "meaning1710": "1.7.10 reset (RESET)",
+      "occurrences": 117,
+      "pages": 57,
+      "exampleKey": "tc.research_page.RESEARCH.2",
+      "exampleExcerpt": "§l      §n(1) Exploration§r<BR><BR>You cannot perform research with",
+      "equivalent1211": {
+        "exists": "yes (as data; no automatic parser)",
+        "note": "1.21.1 ChatFormatting carries every 1.7.10 section code with the same char and semantics, and Style.applyLegacyFormat implements the legacy flag behaviour (a colour clears k/l/m/n/o; RESET yields Style.EMPTY). 1.21.1 has NO automatic section-sign string parser -- the decompiled sources carry U+00A7 only in ChatFormatting itself plus strip-only/debug call sites (ChunkMap debug output, LegacyQueryHandler, LegacyServerPinger) -- so the page renderer must parse the pairs into Style (BOOK-3b scope). Not a platform wall."
+      }
+    },
+    {
+      "spelling": "<BR>",
+      "class": "tag",
+      "meaning1710": "line break; the renderer replaces it with a newline before wrapping (TCFontRenderer.java:630-631)",
+      "occurrences": 541,
+      "pages": 256,
+      "exampleKey": "tc.research_page.RESEARCH.1",
+      "exampleExcerpt": "There are several steps in this process:<BR>(1) Exploring the world and examining bl",
+      "equivalent1211": {
+        "exists": "yes",
+        "note": "A real newline is a hard line break on the wrap path: StringSplitter.splitLines treats '\\n' as a line break (1.21.1 StringSplitter.java:195-215, 265) and JSON lang spells it \\n. Caveat: single-line draw calls ignore '\\n'; the renderer must use the split/wrap path -- the original did the same, replacing <BR> with '\\n' before wrapping (TCFontRenderer.java:630-631)."
+      }
+    },
+    {
+      "spelling": "<IMG>",
+      "class": "tag",
+      "meaning1710": "inline image; payload is domain:path:x:y:width:height:scale, bound and drawn as a scaled, centred crop (TCFontRenderer.java:576-592, 644-649)",
+      "occurrences": 29,
+      "pages": 26,
+      "exampleKey": "tc.research_page.RESEARCH.3",
+      "exampleExcerpt": "you discovered.<IMG>thaumcraft:textures/misc/research1.png:0:0:255:208:.5</IMG>You will initially n",
+      "equivalent1211": {
+        "exists": "no",
+        "note": "No 1.21.1 component embeds an arbitrary texture. The original parsed domain:path:x:y:width:height:scale, bound the texture and drew the crop scaled and centred (TCFontRenderer.java:576-592, 644-649); all 29 payloads in the file are thaumcraft:textures/misc/research*.png. Custom drawing required (BOOK-3b)."
+      }
+    },
+    {
+      "spelling": "</IMG>",
+      "class": "tag",
+      "meaning1710": "closing tag of the inline-image payload",
+      "occurrences": 29,
+      "pages": 26,
+      "exampleKey": "tc.research_page.RESEARCH.3",
+      "exampleExcerpt": "you discovered.<IMG>thaumcraft:textures/misc/research1.png:0:0:255:208:.5</IMG>You will initially not be able to examin",
+      "equivalent1211": {
+        "exists": "no",
+        "note": "No 1.21.1 component embeds an arbitrary texture. The original parsed domain:path:x:y:width:height:scale, bound the texture and drew the crop scaled and centred (TCFontRenderer.java:576-592, 644-649); all 29 payloads in the file are thaumcraft:textures/misc/research*.png. Custom drawing required (BOOK-3b)."
+      }
+    },
+    {
+      "spelling": "<LINE>",
+      "class": "tag",
+      "meaning1710": "horizontal rule; the renderer substitutes a '\\n@n@\\n' placeholder and blits a 96x4 slice of textures/gui/gui_researchbook.png at (24,184) (TCFontRenderer.java:573-575, 632-637)",
+      "occurrences": 21,
+      "pages": 20,
+      "exampleKey": "tc.research_page.RESEARCH.1",
+      "exampleExcerpt": "and recipes with the §5Research Table§0.<LINE>",
+      "equivalent1211": {
+        "exists": "no",
+        "note": "1.21.1 has no component or draw primitive for an inline horizontal rule. The original substituted a '\\n@n@\\n' placeholder and blitted a 96x4 slice of textures/gui/gui_researchbook.png at (24,184) (TCFontRenderer.java:573-575, 632-637). Custom drawing required (BOOK-3b)."
+      }
+    }
+  ],
+  "absentFromBrief": {
+    "§1": {
+      "occurrences": 0,
+      "note": "1.7.10 dark blue; not used by any page value."
+    },
+    "§9": {
+      "occurrences": 0,
+      "note": "1.7.10 blue; not used by any page value."
+    },
+    "§a": {
+      "occurrences": 0,
+      "note": "1.7.10 green; not used by any page value."
+    },
+    "§b": {
+      "occurrences": 0,
+      "note": "1.7.10 aqua; not used by any page value."
+    },
+    "§d": {
+      "occurrences": 0,
+      "note": "1.7.10 light purple; not used by any page value."
+    },
+    "§f": {
+      "occurrences": 0,
+      "note": "1.7.10 white; not used by any page value."
+    },
+    "§k": {
+      "occurrences": 0,
+      "note": "1.7.10 obfuscated; not used by any page value."
+    },
+    "<BR/>": {
+      "occurrences": 0,
+      "note": "line break, self-closing spelling; accepted by the renderer but not used by any page value"
+    },
+    "<LINE/>": {
+      "occurrences": 0,
+      "note": "horizontal rule, self-closing spelling; accepted by the renderer but not used by any page value"
+    },
+    "#l": {
+      "occurrences": 0,
+      "note": "link code named by the card brief; measured 0 (BD-59 agrees)."
+    },
+    "$#": {
+      "occurrences": 0,
+      "note": "colour prefix named by the card brief; measured 0 (BD-59 agrees)."
+    },
+    "$-prefixed codes": {
+      "occurrences": 0,
+      "note": "scanned for '$' followed by a letter or '#': 0 occurrences."
+    },
+    "&0-&f/&k/&l/&m/&n/&o/&r": {
+      "occurrences": 0,
+      "note": "scanned for '&' followed by an alphanumeric: 0 occurrences. The file's only '&' is the literal ampersand in tc.research_name.PLANTS ('Plants & Trees'), outside the 309 page values."
+    },
+    "backslash escapes (\\n etc.)": {
+      "occurrences": 0,
+      "note": "the whole reference file contains zero backslash characters, so no Properties-style escape occurs in any page value and the converter's unescape never fires."
+    }
+  },
+  "nonCodeObservations": {
+    "percentChars": 15,
+    "percentNote": "literal percent signs in prose ('% chance that ...', '% more', '%.'); no %s/%d/%f-style format specifier occurs.",
+    "angleBracketAccounting": {
+      "lt": 620,
+      "gt": 620,
+      "allInsideClassifiedTags": true
+    }
+  },
+  "coverage": {
+    "pagesWithAtLeastOneCode": 284,
+    "codeFreePageKeys": [
+      "tc.research_page.HUNGRYCHEST.1",
+      "tc.research_page.CAP_gold.1",
+      "tc.research_page.ROD_greatwood.1",
+      "tc.research_page.ROD_silverwood.1",
+      "tc.research_page.ROD_silverwood_staff.1",
+      "tc.research_page.ROD_blaze_staff.1",
+      "tc.research_page.FOCUSSHOCK.1",
+      "tc.research_page.FOCUSHELLBAT.1",
+      "tc.research_page.PHIAL.1",
+      "tc.research_page.TABLE.1",
+      "tc.research_page.ENCHANT.2",
+      "tc.research_page.ELEMENTALPICK.2",
+      "tc.research_page.COREGATHER.2",
+      "tc.research_page.TINYHAT.1",
+      "tc.research_page.TINYFEZ.1",
+      "tc.research_page.TINYBOWTIE.1",
+      "tc.research_page.TINYGLASSES.1",
+      "tc.research_page.TINYDART.1",
+      "tc.research_page.TINYVISOR.1",
+      "tc.research_page.TINYARMOR.1",
+      "tc.research_page.TINYHAMMER.1",
+      "tc.research_page.ARCANESTONE.1",
+      "tc.research_page.ETHEREALBLOOM.2",
+      "tc.research_page.MIRRORESSENTIA.2",
+      "tc.research_page.NODESTABILIZER.2"
+    ]
+  },
+  "adjacentKeys": [
+    {
+      "key": "focus.upgrade.vampirebats.text",
+      "why": "the shipped graph carries 310 page textKeys: the 309 tc.research_page.* plus this one (VAMPBAT page 0, BD-59). It is outside the tc.research_page namespace and outside this card's 309-page scope; measured here for completeness.",
+      "carriesFormattingCodes": false
+    }
+  ],
+  "crossChecksVsBD59": {
+    "<BR>": {
+      "bd59": {
+        "occurrences": 541,
+        "pages": 256
+      },
+      "measured": {
+        "occurrences": 541,
+        "pages": 256
+      },
+      "match": true
+    },
+    "section-total": {
+      "bd59": {
+        "occurrences": 370,
+        "pages": 86
+      },
+      "measured": {
+        "occurrences": 370,
+        "pages": 86
+      },
+      "match": true
+    },
+    "#l": {
+      "bd59": {
+        "occurrences": 0
+      },
+      "measured": {
+        "occurrences": 0
+      },
+      "match": true
+    },
+    "$#": {
+      "bd59": {
+        "occurrences": 0
+      },
+      "measured": {
+        "occurrences": 0
+      },
+      "match": true
+    }
+  },
+  "equivalenceSources": [
+    "1.21.1 decompiled sources (NeoForm cache, sourcesAndCompiledWithNeoForge): net/minecraft/ChatFormatting.java, net/minecraft/network/chat/Style.java (applyLegacyFormat), net/minecraft/client/StringSplitter.java (newline handling), and the whole-tree U+00A7 scan (no automatic section-sign parser).",
+    "1.7.10 original renderer: decompiled thaumcraft/client/lib/TCFontRenderer.java:563-655 (<BR>/<BR/>/<LINE>/<LINE/>/<IMG> handling) and vanilla FontRenderer section-code parsing.",
+    "docs/BEHAVIORAL_DEVIATIONS.md BD-59 (prior partial measurement, cross-checked above)."
+  ]
+}
