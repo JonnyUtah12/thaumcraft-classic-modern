@@ -85,3 +85,6 @@ origin/wt/t_fc16890d,be184c5c36977f7868d3ddf6158c73175125a514,BD-115,BD-115,t_23
 origin/wt/t_fc16890d,be184c5c36977f7868d3ddf6158c73175125a514,BD-116,BD-116,t_23520cdc,yes,"Eldritch Crab: the shell-break hurt rides the family's hurt seam, not vanilla's `hurt`"
 origin/wt/t_b6fd6bcc-foci,25abecb206dc4276a37d1267bd5d96fd742744ae,BD-71,BD-150,t_b6fd6bcc,yes,"Focus stored on the wand as a tag id, not an ItemStack (TC-M6-02-i / t_b6fd6bcc)"
 origin/wt/t_b6fd6bcc-foci,25abecb206dc4276a37d1267bd5d96fd742744ae,BD-74,BD-151,t_b6fd6bcc,yes,Focus upgrade state and the upgrade-dependent price variants are not modelled (TC-M6-02-i / t_b6fd6bcc)
+origin/wt/t_2510437e,75fe21de841222977b2f5daf390f8bb478e9ccb5,BD-152,BD-153,t_2510437e,yes,"Thaumonomicon page markup: `<IMG>` inline image (BOOK-3b, t_77554687; measured inventory `docs/research-page-formatting-inventory.json`, t_aa83fa15)"
+origin/wt/t_2510437e,75fe21de841222977b2f5daf390f8bb478e9ccb5,BD-153,BD-154,t_2510437e,yes,"Thaumonomicon page markup: `</IMG>` image closer (BOOK-3b, t_77554687; measured inventory `docs/research-page-formatting-inventory.json`, t_aa83fa15)"
+origin/wt/t_2510437e,75fe21de841222977b2f5daf390f8bb478e9ccb5,BD-154,BD-155,t_2510437e,yes,"Thaumonomicon page markup: `<LINE>` horizontal rule (BOOK-3b, t_77554687; measured inventory `docs/research-page-formatting-inventory.json`, t_aa83fa15)"
