@@ -249,8 +249,18 @@ public class TileSpa extends BlockEntity implements WorldlyContainer, com.jonnyu
     // --- inventory: one bath-salt slot (sides except DOWN) ---
 
     private static boolean isBathSalts(final ItemStack stack) {
-        return stack.is(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
-                com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic.MOD_ID, "itembathsalts")));
+        // An empty slot is NEVER bath salts. Measured on the game-test server
+        // (t_9b8c0c39's spa probe): while thaumcraft:itembathsalts is unregistered,
+        // BuiltInRegistries.ITEM.get resolves it to minecraft:air, and
+        // ItemStack.EMPTY.getItem() is ALSO Items.AIR — so the bare
+        // stack.is(lookup) matched the empty slot and opened the mix-ON gate with
+        // no salts anywhere (the spa dispensed blockfluidpure from an empty slot).
+        // The original's gate requires a real bath-salts stack; !isEmpty() restores
+        // that, and keeps the gate closed while the item is unregistered (a real
+        // salts stack then compares against the AIR-resolved lookup and fails).
+        return !stack.isEmpty()
+                && stack.is(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
+                        com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic.MOD_ID, "itembathsalts")));
     }
 
     @Override

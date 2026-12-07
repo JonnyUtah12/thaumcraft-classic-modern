@@ -1085,3 +1085,175 @@ jar (`registerBlockEntityRenderer` present; `RegisterRenderersEvent`, `BlockStat
 absent); port greps (0 `ModelData` consumers; the mirror tile factory unwired; 0 armour-stand
 hits; the unpublished sprite set absent from `docs/`); citation audit `t_54f3d1e7` (workspace
 table).
+
+## D-025 — Static custom-renderer items port as baked element models over the original model textures, not as client item renderers (BD-17 follow-up, `t_3b8cd6dd`)
+
+**Status: Accepted.**
+
+**Numbering.** The card named no D-number; `main` owns D-001..D-024 (max D-024,
+`t_843a3456`), so under the append-don't-renumber rule (D-021) this decision appends
+as **D-025**. Sibling BD-17 lanes running in parallel (`t_acdb5314` jar/thaumometer
+items, `t_af3c986a` per-meta families) may also append D-rows; the landing card
+(`t_881b000b`) reconciles numbers if they collide.
+
+**Context.** 4.2.3.5 drew two of the port's items through custom renderers.
+`ItemTrunkSpawnerRenderer` (registered at `ClientProxy.java:404`) drew the vanilla
+`ModelChest` over `textures/models/trunk.png` (`ItemTrunkSpawnerRenderer.java:26,39`);
+the vanilla chest boxes are copied box-for-box by TC's own `ModelTrunk.java:15-33` —
+lid 14x5x14 at texture (0,0) rotation point (1,7,15), body 14x10x14 at texture (0,19)
+rotation point (1,6,1), knob 2x4x1 at texture (0,0) rotation point (8,7,15), texture
+64x64 — and match the 1.12.2 MCP `ModelChest` verbatim. `TileArcaneWorkbenchRenderer`
+(a TER, `TileArcaneWorkbenchRenderer.java:23,27`) drew `ModelArcaneWorkbench` over
+`textures/models/worktable.png`: top 16x8x16 at texture (0,0) rotation point (-8,0,-8),
+base 16x4x16 at texture (0,32) rotation point (-8,12,-8), four legs 4x4x4 at texture
+(72,0) (`ModelArcaneWorkbench.java:14-53`), texture 128x64. SPINE-3 (D-018 clause 3)
+shipped flat sprites for these ids as an explicit stopgap — "because the port ships no
+item renderer — stated in the model, the CSV rows and BD-17". This card closes that gap.
+
+Both originals draw STATIC geometry: the trunk renderer draws a closed chest with no
+per-frame state (its only variable is the EQUIPPED-type translate; the lid never
+animates for the item), and the workbench TER draws a fixed table (the wand flourish at
+`:29-42` is tile-data-driven and belongs to the block's world rendering, not the item).
+
+**Decision.**
+
+1. **Baked element models, not client item renderers.**
+   `models/item/trunkspawner.json` carries the chest as three element boxes — body
+   [1,0,1]-[15,10,15], lid [1,9,1]-[15,14,15] (the original's 1-unit rim overlap kept),
+   knob [7,7,0]-[9,11,1] on the north face — and `models/item/tilearcaneworkbench.json`
+   carries the table as six boxes — top [0,8,0]-[16,16,16], base [0,0,0]-[16,4,16],
+   four 4x4x4 corner legs at y[4..8]. 1.7.10 model space is +Y-down (`ModelBiped`'s
+   head sits at y[-8..0] and renders upright); the chest converts as
+   `item_y = 16 - model_y`, the table through the TER's own placement (translate y+1.0,
+   rotate 180 about X: `item = (model+8, 16-model_y, 8-model_z)`). The port registers
+   NO `IClientItemRenderer` (measured: 0 hits for `IClientItemRenderer`/
+   `RegisterItemRenderers` in `src/main/java` on `main`), so no shared renderer
+   registration is touched and the sibling lanes' per-meta mechanism (D-018 model/tint
+   hooks + the `custom_model_data` mirror) stays the only appearance mechanism.
+2. **The parent is `minecraft:block/block`, never `minecraft:item/generated`.**
+   Measured in the 1.21.1 decompiled sources: `ModelBakery.loadBlockModel` maps
+   `builtin/generated` to GENERATION_MARKER, and the bake routes any model rooted there
+   through `ItemModelGenerator.generateBlockModel`, which rebuilds the element list from
+   layer0..layer4 ONLY — declared `elements` are dropped, and a model with no layer0
+   renders nothing. `block/block` is the vanilla element-model root (gui_light + display
+   transforms, no textures of its own; measured in the 1.21.1 client jar). The prior-art
+   branch (`wt/t_f04c44fb` @ `675871a`) shipped its trunkspawner box model under
+   `minecraft:item/generated` — structurally gate-green but bake-invisible; this decision
+   and `PortedRendererItemModelsTest` pin the trap shut.
+3. **UVs are the 1.7.10 `ModelBox` unwrap on the original texture sizes**, expressed in
+   the 1.21.1 uv convention — texture pixels on the 16-grid (measured:
+   `models/block/button_pressed.json` in the 1.21.1 client jar maps its 5..11 x 6..10
+   top face to uv [5,6,11,10] on the 16x16 stone texture). trunk.png 64x64 → u=v=px/4;
+   worktable.png 128x64 → u=px/8, v=px/4. Side-row order west|north|east|south (the
+   `ModelBox` constructor's quads i[0..5]); both textures are symmetric under
+   re-ordering of the side row (worktable: verified repeating wood/felt pattern; trunk:
+   the lid's metal bands land on west+east exactly where the unwrap puts them — px x=0
+   and x=40 of the y[14..19] side row), so the mapping is visually pinned, not assumed.
+   The `y_max` face's v-flip in the original quad is not replicated — invisible on the
+   wood/felt grain, noted for the record.
+4. **The blocker check held: both sprites are published rows.** `docs/asset-mapping.csv`
+   on `main` (lines 1044/1079): `textures/models/trunk.png` →
+   `ItemTrunkSpawnerRenderer (item); RenderTravelingTrunk (entity-render);
+   models/item/trunkspawner.json (SPINE-3)` and `textures/models/worktable.png` →
+   `TileArcaneWorkbenchRenderer (block-entity); models/item/tilearcaneworkbench.json
+   (SPINE-3); ... SPINE-4: tilearcaneworkbench` — both ARR-overlay with path-literal
+   evidence. No new PNG ships (D-004); the models name the published overlay paths.
+   (The card cites the `items`→`item` / `blocks`→`block` remap as "D-005"; on `main`
+   that remap is cited inside D-018 clause 2 and enforced by
+   `scripts/check_asset_paths.py` gate 2 — `main`'s D-005 section is the Baubles
+   decision and the remap has no section of its own. Noted, not renumbered.)
+5. **Scope boundary.** The workbench block's world rendering stays SPINE-4's stand-in
+   (blockstate → `block/tilearcaneworkbench_bench`, cube_all woodplain); the ITEM now
+   carries the 3D table the original's TER drew in-world. The original's item itself was
+   a flat woodplain face (`BlockTable.java:45,50-51` — the icon the block item drew);
+   this card follows the card's goal (the original 3D-ish model presentation on the
+   item) and records the divergence. The block-side 3D rendering belongs to the BD-58/
+   TER lane, not this card. No registered id changes (both ids already existed).
+
+**Verification.** RED: `PortedRendererItemModelsTest` 2/3 failed against the flat
+models — "trunkspawner must parent minecraft:block/block ... expected:
+<minecraft:block/block> but was: <minecraft:item/generated>". GREEN on
+`wt/t_3b8cd6dd`: the test class 3/3; `./gradlew build` exit 0 (**1327 unit tests /
+0 failures / 0 errors / 2 skipped** over 140 XML — main's 1324 + the 3 new arms;
+`checkAssetPathsCodeOnlyJar` + `checkAssetPathsOverlayJar` both ran);
+`runGameTestServer` exit 0 **All 608 required tests passed** with `ItemModelCoverage-
+GameTest` green (107/107 items modelled, 0 broken chains) and overlay sprite
+resolution **120 refs / 0 unresolved** (the `.worktrees/reference` symlink feeds the
+real overlay tree into worktree builds, so probe 4 gated this card's sprites);
+`-Ptc.noCurios runGameTestServer` exit 0 **All 608 required tests passed**.
+Mutations: M1 — `trunkspawner.json` restored from `origin/main` (flat generated art) →
+test exit 1, 2 failures naming the model; M2 — leg1 up-face uv v1 shifted 0→0.5 →
+test exit 1, 1 failure (`uvRectsFollowTheModelBoxUnwrap...`); both restored
+sha256-identical and re-run green.
+
+## D-026 — Per-meta appearance ships as item-model overrides keyed on the custom_model_data mirror of item_meta, plus MOD-bus color handlers for the tinted families — not per-meta ids, not client item renderers (BD-17 closeout, `t_881b000b`)
+
+**Status: Accepted.**
+
+**Numbering.** `main` owns D-001..D-024; the sibling BD-17 lane appended D-025 (`t_3b8cd6dd`, baked element
+models for the two static renderer items); no sibling appended past it, so under the append-don't-renumber
+rule (D-021) this decision appends as **D-026**.
+
+**Context.** BD-17 recorded that 4.2.3.5 gives meta-carrying families a distinct icon (and sometimes a
+distinct renderer) per meta, while the port registers one id per family with one model (D-018 clause 1) —
+so every meta of a family drew the meta-0 art and the four custom-renderer items used flat art. The fix
+lanes (t_4822af29 RED gate, t_af3c986a sprite+tint families, t_acdb5314 jar/thaumometer, t_3b8cd6dd
+trunk/workbench, t_d9ff8c69 names+tabs) closed the item-side half; this decision records the mechanism
+they converged on. The expected set was never hardcoded: `PerMetaAppearanceExpectations.java` (generated
+by `scripts/derive_per_meta_expectations.py` from the 4.2.3.5 decompile, drift-gated by `--check`) names
+the 9 appearance + 5 text families with file:line citations, and `PerMetaAppearanceGameTest` turned RED→GREEN
+as the mechanisms landed (RED baseline: 4 families failing; GREEN: 9 families, 0 failing).
+
+**Decision.**
+
+1. **Item-model overrides keyed on `minecraft:custom_model_data`, mirrored from `thaumcraft:item_meta`.**
+   One registered id per family stays (D-018 clause 1 — per-meta ids were rejected: they churn the catalog,
+   the lang keys, the creative tab, `content-mapping.csv` and the loot/recipe data).
+   `ItemMetaAppearance.mirror(stack, meta)` writes the authoritative `item_meta` component and the
+   `minecraft:custom_model_data` mirror in one call from every meta-carrying factory, so label and sprite
+   can never disagree. The family base model carries the `overrides` array; per-meta models live under
+   `models/itemmeta/` (never `models/item/`, so `ItemModelCoverageGameTest`'s dead-model converse never
+   sees them).
+2. **The override predicate is a JSON OBJECT.** Measured against the 1.21.1 jar: `ItemOverride$Deserializer`
+   reads `predicate` via `GsonHelper.getAsJsonObject` + `ResourceLocation.parse` + `convertToFloat`, and
+   the only int-component model property `ItemProperties` registers is `minecraft:custom_model_data`
+   (`thaumcraft:item_meta` is NOT a registered model predicate). The flat form
+   (`"predicate": "custom_model_data", "value": N`) the prior-art branch (`wt/t_f04c44fb` @ `675871a`)
+   ships is rejected at load in a real client and would silently render meta-0 art;
+   `DynamicItemAppearanceTest` pins the object form. Override values ascend (the matcher picks the closest
+   value at or below the stack's).
+3. **Tinted families tint; they do not swap sprites.** The artifact's tint halves (`itemessence` per-aspect
+   overlay, `itemshard` ore colours, `itemresource` meta-13 label band) ship as MOD-bus color handlers
+   reading the stack's own carried state (the aspect component) — the 1.21.1 form of the original's
+   `getRenderPasses`/tint passes. Scoped to the three artifact families with a recorded colour half;
+   bauble/crystal/wisp/mana-bean tints belong to families the artifact does not measure.
+4. **Dynamic renderer items resolve from the stack, not a renderer.** The filled jar mirrors a
+   `(isVoid?8:0)+fillBucket` key at stack()/dropFor() and resolves 10 object-form overrides (jar block
+   elements + liquid box at the bucket height, liquid faces on tintindex 1) tinted with the carried
+   aspect's color; the thaumometer gains the `thaumcraft:scan_reading` component the client scan loop
+   writes/clears, selecting a reading-variant override tinted with the reading's aspect color. No TESR, no
+   `IClientItemRenderer` (the port ships none — D-025).
+5. **Per-meta text is a component function.** Display names and creative-tab entries resolve from
+   `item_meta`/`block_state` (lang keys verbatim from the original, e.g. `blockjar`'s four
+   `tile.blockJar.<meta>.name` keys); `PerMetaTabContent` is the 1.21.1 form of `getSubItems`. No new
+   registry ids.
+6. **Constraints honoured.** D-004 (overlay-only): zero new PNGs; every sprite named by the new models is a
+   published `docs/asset-mapping.csv` row, pinned by the unit arms + `checkAssetPaths*`. D-018: one id per
+   family; the models are port-authored. The asset-mapping layout (`items`→`item`, `blocks`→`block`) is
+   cited inside D-018 clause 2 and enforced by `scripts/check_asset_paths.py` gate 2 — the closeout card's
+   "D-005" label for that remap does not match main's D-005 section (Baubles); same note as D-025, not
+   renumbered.
+7. **Gates.** `ItemModelCoverageGameTest` stays green (107/107, 0 broken chains) under the new override
+   models; `generate_itemmeta_models.py --check` (build gate `checkItemMetaModels`) derives the four sprite
+   families' models from the artifact and — as of this closeout — treats a committed `models/itemmeta/`
+   model named by a base model's overrides array as OWNED by that mechanism (the sibling dynamic lanes pin
+   theirs from there), reddening only on a file neither the table derives nor any overrides array names.
+   Mutation proofs per lane are recorded on their cards; the closeout re-ran the three legs on the
+   integrated tree (quotes in the closeout commit message).
+
+**Fidelity impact.** The measured families now resolve a distinct selection per meta server-side; pixel
+rendering itself is not headless-verifiable (the game-test harness is a dedicated server), so the
+structural pin + cited original geometry is the verifiable proxy. The recorded residuals stay in BD-17's
+row (BD-58 dynamic block look, the warded-glass 47-frame client selection, the empty-phial overlay,
+jar-fill quantization, scanner box approximation, reading-hue expression, AspectFilter label icon,
+workbench-block stand-in).

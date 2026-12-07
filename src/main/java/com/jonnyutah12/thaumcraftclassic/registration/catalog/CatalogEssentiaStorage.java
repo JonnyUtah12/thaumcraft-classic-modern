@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.registration.catalog;
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockArcaneFurnace;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockJar;
+import com.jonnyutah12.thaumcraftclassic.blocks.VariantBlockItem;
 import com.jonnyutah12.thaumcraftclassic.items.ItemJarFilled;
 import com.jonnyutah12.thaumcraftclassic.items.ItemPhial;
 import com.jonnyutah12.thaumcraftclassic.menus.AlchemyFurnaceMenu;
@@ -80,7 +81,13 @@ public final class CatalogEssentiaStorage {
 
     // --- blocks ------------------------------------------------------------
 
-    /** thaumcraft:blockjar — warded jar (0) / void jar (3). */
+    /**
+     * thaumcraft:blockjar — warded (0) / brain (1) / node (2) / void (3).
+     * The item is a {@link com.jonnyutah12.thaumcraftclassic.blocks.VariantBlockItem}
+     * so each variant stack names itself ({@code block.thaumcraft.blockjar.<meta>},
+     * the original's {@code tile.blockJar.<meta>.name}, BlockJarItem.java:18-20;
+     * t_d9ff8c69, BD-17).
+     */
     public static final DeferredBlock<BlockJar> BLOCK_JAR = BLOCKS.register("blockjar", BlockJar::new);
 
     /** thaumcraft:blockarcanefurnace — base (0) / nozzle (1). */
@@ -90,7 +97,7 @@ public final class CatalogEssentiaStorage {
     // --- items -------------------------------------------------------------
 
     public static final DeferredItem<BlockItem> ITEM_JAR =
-            ITEMS.register("blockjar", () -> new BlockItem(BLOCK_JAR.get(), new Item.Properties()));
+            ITEMS.register("blockjar", () -> new VariantBlockItem(BLOCK_JAR.get(), new Item.Properties()));
 
     public static final DeferredItem<BlockItem> ITEM_ARCANE_FURNACE =
             ITEMS.register("blockarcanefurnace",

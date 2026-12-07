@@ -1,3 +1,23 @@
 {
-  "parent": "thaumcraft:block/blockcosmeticopaque_v0"
+  "parent": "thaumcraft:block/blockcosmeticopaque_v0",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 0
+      },
+      "model": "thaumcraft:itemmeta/blockcosmeticopaque_0"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "thaumcraft:itemmeta/blockcosmeticopaque_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "thaumcraft:itemmeta/blockcosmeticopaque_2"
+    }
+  ]
 }
