@@ -77,6 +77,38 @@ public final class TcFxPlans {
     /** The base count every {@code blockSparkle} call passes (PacketFXBlockSparkle:7?). */
     public static final int SPARKLE_BASE_COUNT = 7;
 
+    // ---- TC-M7-04-m3-d FX card (t_672932c2): the focal manipulator's device stream ----
+    // TileFocalManipulator.java:107-129 — one FXGeneric sparkle over the device
+    // per client tick while size > 0, at (x + 0.5, y + 1.25, z + 0.5) jittered
+    // by (rand.nextFloat() - rand.nextFloat()) * 0.3 per axis.
+
+    /** The original's per-axis jitter: two draws spanning ±0.3 (:111-113). */
+    public static final float FOCAL_STREAM_JITTER = 0.3F;
+    /** The original's spawn height above the block: {@code y + 1.25} (:112). */
+    public static final double FOCAL_STREAM_Y_OFFSET = 1.25;
+    /** The stream's red floor: {@code 0.5 + rand * 0.4} (:117). */
+    public static final float FOCAL_STREAM_R_BASE = 0.5F;
+    /** The stream's green/blue span: {@code 1.0 - rand * 0.4} (:118-119). */
+    public static final float FOCAL_STREAM_COLOR_SPAN = 0.4F;
+    /** The stream's alpha: {@code 0.8} (:120). */
+    public static final float FOCAL_STREAM_ALPHA = 0.8F;
+    /** The stream's age base: {@code 6 + rand(5)} ticks (:125). */
+    public static final int FOCAL_STREAM_AGE_BASE = 6;
+    /** The stream's age span (:125). */
+    public static final int FOCAL_STREAM_AGE_SPAN = 5;
+    /** The stream's scale base: {@code 0.7 + rand * 0.4} (:127). */
+    public static final float FOCAL_STREAM_SCALE_BASE = 0.7F;
+    /** The stream's scale span (:127). */
+    public static final float FOCAL_STREAM_SCALE_SPAN = 0.4F;
+    /**
+     * The stream's frame window: {@code drawGenericParticles(..., 112, 9, 1, ...)}
+     * (:122-124) — the v=0.4375 sheet row, cells 112..120, the same 9-frame strip
+     * the build-time slicer publishes as {@code sparkle_0..sparkle_8} and
+     * {@code particles/sparkle.json} names.
+     */
+    public static final int FOCAL_STREAM_FRAME_START = 112;
+    public static final int FOCAL_STREAM_FRAME_COUNT = 9;
+
     /** The bubble burst base count of {@code PacketFXBlockBubble} (particleCount(1)). */
     public static final int BUBBLE_BASE_COUNT = 1;
     /** The original spawns four bubbles per loop iteration (PacketFXBlockBubble:53-77). */
@@ -196,6 +228,52 @@ public final class TcFxPlans {
                     new TcSparkleOptions(jittered, SPARKLE_ALPHA, scale, age, delay),
                     x, y, z, vx, vy, vz));
         }
+        return plan;
+    }
+
+    /**
+     * The focal manipulator's device stream (TC-M7-04-m3-d FX card, t_672932c2):
+     * the original's client tick branch (TileFocalManipulator.java:107-129) —
+     * one {@code FXGeneric} sparkle over the device per client tick while a
+     * craft is in flight. The original hands {@code drawGenericParticles} the
+     * spawn as positional arguments; Java evaluates them left to right, so the
+     * draw order is part of the fidelity claim and this plan reproduces it:
+     * the three jitter pairs (x, y, z — two {@code nextFloat} draws each), the
+     * colour triple ({@code 0.5 + r*0.4}, {@code 1 - r*0.4}, {@code 1 - r*0.4}),
+     * the age ({@code 6 + nextInt(5)}) and the scale ({@code 0.7 + r*0.4}) —
+     * eleven draws in all. The motion is the original's {@code (0, 0, 0)}
+     * (:114-116 — the sparkles hang and fade where they spawn), the frame
+     * window is {@code (112, 9, 1)} (:122-124 — the v=0.4375 row the
+     * {@code sparkle} family slices), the alpha is {@code 0.8} (:120) and the
+     * delay is {@code 0} (:126). 1.21.1's client has no block-entity ticker
+     * (measured: ClientLevel carries no ticker path), so
+     * {@code FocalManipulatorBlockEntityRenderer} drives the tile's
+     * {@code clientTick()} per frame and the tile self-gates to the original's
+     * 20-per-second cadence — the seam translation BD-159 records.
+     *
+     * @return the single spawn the original's client tick would emit
+     */
+    public static List<ParticleSpawn> focalManipulatorStream(final BlockPos pos,
+            final RandomSource rand) {
+        // The original's jitter: (nextFloat() - nextFloat()) * 0.3 per axis,
+        // x then y then z (:111-113).
+        final double jx = (rand.nextFloat() - rand.nextFloat()) * FOCAL_STREAM_JITTER;
+        final double jy = (rand.nextFloat() - rand.nextFloat()) * FOCAL_STREAM_JITTER;
+        final double jz = (rand.nextFloat() - rand.nextFloat()) * FOCAL_STREAM_JITTER;
+        // The bluish-white sparkle tint (:117-119) — the same formula the GUI's
+        // idle stream uses (GuiFocalManipulator.java:211-213).
+        final int color = rgb(
+                FOCAL_STREAM_R_BASE + rand.nextFloat() * FOCAL_STREAM_COLOR_SPAN,
+                1.0F - rand.nextFloat() * FOCAL_STREAM_COLOR_SPAN,
+                1.0F - rand.nextFloat() * FOCAL_STREAM_COLOR_SPAN);
+        final int age = FOCAL_STREAM_AGE_BASE + rand.nextInt(FOCAL_STREAM_AGE_SPAN);
+        final float scale = FOCAL_STREAM_SCALE_BASE + rand.nextFloat() * FOCAL_STREAM_SCALE_SPAN;
+        final List<ParticleSpawn> plan = new ArrayList<>(1);
+        plan.add(new ParticleSpawn(ModParticles.SPARCLE.get(),
+                new TcSparkleOptions(color, FOCAL_STREAM_ALPHA, scale, age, 0),
+                pos.getX() + 0.5 + jx, pos.getY() + FOCAL_STREAM_Y_OFFSET + jy,
+                pos.getZ() + 0.5 + jz,
+                0.0, 0.0, 0.0));
         return plan;
     }
 
