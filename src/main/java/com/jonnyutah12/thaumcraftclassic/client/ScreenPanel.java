@@ -216,6 +216,40 @@ final class ScreenPanel {
     }
 
     /**
+     * One whole particle-sheet frame downscaled onto a {@code size}-px screen
+     * square (TC-M7-04-m3-d FX card, t_672932c2): the focal manipulator GUI's
+     * sparkle quad draws the original's 16 px sheet cell onto a ±4 px quad
+     * (GuiFocalManipulator.java:386-389), so the screen rect and the texel
+     * window differ — unlike {@link #drawSheet}, whose window is 1:1. The same
+     * bytes gate applies: the sliced frame ships in the overlay build, the
+     * caller keeps its stand-in in the code-only jar (D-004).
+     *
+     * @return true when the sprite's bytes are present and the quad was drawn
+     */
+    static boolean drawSprite(final GuiGraphics guiGraphics, final ResourceLocation sprite,
+                              final int left, final int top, final int x, final int y,
+                              final int size, final int shaderColour) {
+        final OptionalInt edge = AspectTagRenderer.tagTextureSize(sprite);
+        if (edge.isEmpty()) {
+            return false;
+        }
+        final int texEdge = edge.getAsInt();
+        guiGraphics.setColor(((shaderColour >> 16) & 0xFF) / 255.0F,
+                ((shaderColour >> 8) & 0xFF) / 255.0F,
+                (shaderColour & 0xFF) / 255.0F,
+                ((shaderColour >>> 24) & 0xFF) / 255.0F);
+        try {
+            // The 11-arg blit (GuiGraphics.java:852) takes an INDEPENDENT texel
+            // window: the whole texEdge-sized sprite onto the size-sized square.
+            guiGraphics.blit(sprite, left + x, top + y, size, size,
+                    0.0F, 0.0F, texEdge, texEdge, texEdge, texEdge);
+        } finally {
+            guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+        return true;
+    }
+
+    /**
      * A filled plate with a vanilla outline: the shared primitive for a drawn
      * button, which is what the research table's combine plate, its two page
      * rails, its camera plate and its two clear boxes all are (TC-M7-04-m2b).

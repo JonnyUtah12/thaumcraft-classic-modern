@@ -7,6 +7,8 @@ import com.jonnyutah12.thaumcraftclassic.api.foci.FocusUpgradeType;
 import com.jonnyutah12.thaumcraftclassic.api.foci.FocusUpgrades;
 import com.jonnyutah12.thaumcraftclassic.visnet.VisNetHandler;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
+import com.jonnyutah12.thaumcraftclassic.client.fx.TcEffects;
+import com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans;
 import com.jonnyutah12.thaumcraftclassic.foci.FocusUpgradeList;
 import com.jonnyutah12.thaumcraftclassic.items.foci.ItemFocus;
 import com.jonnyutah12.thaumcraftclassic.menus.FocalManipulatorMenu;
@@ -23,6 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
@@ -32,6 +35,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 
@@ -60,7 +64,12 @@ import javax.annotation.Nullable;
  * BD-157 (state reaches the 1.21.1 screen over a {@code ContainerData}
  * channel; the original screen read the tile fields directly). The original's
  * per-render particle stream (client branch, :107-129) and
- * {@code getRenderBoundingBox} belong to the renderer lane (TC-M7).</p>
+ * {@code getRenderBoundingBox} (:52-57) landed with the TC-M7 FX card
+ * (t_672932c2): {@link #clientTick()} carries the stream behind
+ * {@link #STREAM_INTERVAL_MS}, {@link #focalRenderBoundingBox} carries the
+ * box, and the device's {@code BlockEntityRenderer} drives both — BD-159
+ * records the seam translation (1.21.1's client has no block-entity ticker,
+ * and the culling seam moved onto the renderer).</p>
  */
 public class TileFocalManipulator extends BlockEntity
         implements WorldlyContainer, BlockDeviceBase.TickingDeviceTile, MenuProvider,
@@ -70,6 +79,17 @@ public class TileFocalManipulator extends BlockEntity
     public static final int XP_MULT = 8;
     /** Original {@code VIS_MULT} (TileFocalManipulator.java:25). */
     public static final int VIS_MULT = 200;
+    /**
+     * The device stream's cadence gate: the original's client branch fires
+     * once per client tick (TileFocalManipulator.java:107 — {@code updateEntity}
+     * runs at 20 ticks/second), and 1.21.1's client has no block-entity ticker
+     * to reproduce it on (measured: ClientLevel carries no ticker path;
+     * BlockDeviceBase's ticker is server-only), so
+     * {@code FocalManipulatorBlockEntityRenderer} drives {@link #clientTick()}
+     * per frame and this wall-clock gate restores the original's 20-per-second
+     * rate. BD-159 records the translation.
+     */
+    public static final int STREAM_INTERVAL_MS = 50;
 
     // Original fields (TileFocalManipulator.java:18-22); the client-only
     // `reset` flag is not ported (BD-156).
@@ -78,6 +98,14 @@ public class TileFocalManipulator extends BlockEntity
     public int upgrade = -1;
     public int rank = -1;
     int ticks = 0;
+
+    /**
+     * The client-side stream gate's last emission (milliseconds, wall clock —
+     * the same clock the original's GUI sparkle streams ran on,
+     * GuiFocalManipulator.java:123). Transient client state: never persisted,
+     * the original's client tile carried none because its tick WAS the cadence.
+     */
+    private long lastStreamMs = 0;
 
     private final ItemStack[] itemStacks = new ItemStack[1];
 
@@ -130,6 +158,47 @@ public class TileFocalManipulator extends BlockEntity
             this.aspects = new AspectList();
             setChanged();
         }
+    }
+
+    /**
+     * The original's client tick branch (TileFocalManipulator.java:107-129):
+     * while a craft is in flight ({@code size > 0}) the client streams one
+     * generic sparkle over the device per tick. 1.21.1's client has no
+     * block-entity ticker (measured — BD-159), so the device's
+     * {@code FocalManipulatorBlockEntityRenderer} drives this method per frame
+     * and the {@link #STREAM_INTERVAL_MS} gate restores the original's
+     * 20-per-second cadence. The spawn geometry is {@link TcFxPlans}'s pure
+     * plan (seeded-testable); the client tile only learns {@code size} over
+     * the {@link #getUpdateTag}/{@link #getUpdatePacket} sync below — the
+     * platform's default empty update tag left every client tile permanently
+     * idle (measured: BlockEntity.java:213-219).
+     */
+    public void clientTick() {
+        if (this.level == null || this.size <= 0) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        if (now - this.lastStreamMs >= STREAM_INTERVAL_MS) {
+            this.lastStreamMs = now;
+            TcEffects.spawn(this.level,
+                    TcFxPlans.focalManipulatorStream(this.worldPosition, this.level.random));
+        }
+    }
+
+    /**
+     * The original's {@code getRenderBoundingBox} (TileFocalManipulator.java:52-57,
+     * {@code @SideOnly(Side.CLIENT)}): the culling box stretched one block up
+     * and down — {@code (x, y - 1, z)} to {@code (x + 1, y + 1, z + 1)}.
+     * 1.21.1 moved the seam onto the renderer
+     * ({@code IBlockEntityRendererExtension#getRenderBoundingBox}, consumed by
+     * the BER frustum test at ClientHooks.java:949), so the box computation
+     * lives here as a pure static and {@code FocalManipulatorBlockEntityRenderer}
+     * delegates to it; the union of the block below and the block itself is
+     * {@code AABB.encapsulatingFullBlocks(pos.below(), pos)} — the same
+     * two-block form vanilla's BannerRenderer uses (BannerRenderer.java:152-156).
+     */
+    public static AABB focalRenderBoundingBox(final BlockPos pos) {
+        return AABB.encapsulatingFullBlocks(pos.below(), pos);
     }
 
     /**
@@ -426,5 +495,28 @@ public class TileFocalManipulator extends BlockEntity
                 this.itemStacks[slot] = ItemStack.parseOptional(registries, item);
             }
         }
+    }
+
+    // --- client sync (the device stream's state channel — t_672932c2) ---
+    // The platform's defaults leave a client tile permanently idle:
+    // BlockEntity.getUpdateTag returns an EMPTY tag and getUpdatePacket returns
+    // null (BlockEntity.java:213-219, measured on 21.1.259), so without these
+    // overrides a client-side TileFocalManipulator never learns size/upgrade/
+    // rank/aspects and the renderer-driven stream (clientTick) could never
+    // start. The TileInfusionMatrix shape (TileInfusionMatrix.java:662-671):
+    // the full state rides the update tag, and the block-change path
+    // (setChanged -> blockEntityChanged -> ChunkHolder's BER broadcast) carries
+    // it to tracking clients mid-craft.
+
+    @Override
+    public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+        // The same bytes the original's client tile read: saveAdditional writes
+        // the aspect ledger + size/upgrade/rank + the synced slot.
+        return this.saveWithoutMetadata(registries);
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

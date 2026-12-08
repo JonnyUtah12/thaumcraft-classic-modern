@@ -26,6 +26,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
@@ -94,9 +95,16 @@ import java.util.Objects;
  * colour at 0.9 for the segments (the {@code AspectTagRenderer} fallback
  * idiom). The sheet bakes the slot rectangles in (measured), so the fallback
  * frames the slots and the sheet branch does not — the Thaumatorium rule. The
- * sparkle streams (:166-173, :200-216, :285-305, :372-394) are NOT ported:
- * additive GUI blending has no 1.21.1 path (BD-18 family) and the particle
- * sheet is overlay-only — BD-158, follow-up card t_672932c2.</p>
+ * sparkle streams (:166-173, :200-216, :285-305, :372-394) landed with the FX
+ * card (t_672932c2, closing BD-158): {@link FocalSparkles} carries the spawn
+ * geometry, the timing and the frame walk as pure math, the screen carries the
+ * original's time-keyed map (:42 — two sparkles in the same millisecond
+ * overwrite, the original's own quirk), the overlay path blits the sliced
+ * {@code sparkle_<frame>.png} cell (cells 112..120, the v=0.4375 row both the
+ * GUI and the tile's stream index) through {@link ScreenPanel#drawSprite}'s
+ * bytes gate and the code-only jar stands the quad in with a brighter tint at
+ * a reduced alpha — the additive {@code glBlendFunc(770, 1)} has no 1.21.1 GUI
+ * path (the BD-54 family); BD-158's row records the choice.</p>
  *
  * <p><b>Not proved here:</b> rendered pixels (the game-test harness is a
  * dedicated server and never fires {@code RegisterMenuScreensEvent}). The
@@ -117,6 +125,20 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
     private int lastSize = -1;
     /** The last frame's focus stack, for the reset flag's slot-change trigger. */
     private ItemStack lastFocus = ItemStack.EMPTY;
+
+    // --- the sparkle streams (GuiFocalManipulator :36-42, landed by t_672932c2) ---
+
+    /** The frame's wall-clock ms — the original's {@code time} (:36, set at :123). */
+    private long time;
+    /** The idle stream's next deadline — the original's {@code nextSparkle} (:37). */
+    private long nextSparkle;
+    /**
+     * The live sparkles keyed by spawn millisecond — the original's
+     * {@code HashMap<Long, Sparkle>} (:42). The time key is the original's own:
+     * two sparkles spawned in the same millisecond overwrite each other, and
+     * the screen keeps the field shape so the quirk survives.
+     */
+    private final HashMap<Long, FocalSparkles.Sparkle> sparkles = new HashMap<>();
 
     /** The per-frame derivation of {@code gatherInfo} (:251-283) — pure reads of the synced stack. */
     private record Minigame(ItemStack focus, ItemFocus itemFocus, int rank,
@@ -146,6 +168,9 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
                        final float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderMinigameTooltips(guiGraphics, mouseX, mouseY);
+        // The sparkle pass is the last draw — the original ran it in the
+        // foreground layer (func_146979_b) at z = 200, over everything (:377).
+        this.renderSparkles(guiGraphics);
     }
 
     // ------------------------------------------------------------------ the frame
@@ -153,6 +178,9 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
     @Override
     protected void renderBg(final GuiGraphics guiGraphics, final float partialTick,
                             final int mouseX, final int mouseY) {
+        // The original's first statement (:123): the frame's wall clock, which
+        // both sparkle streams' timing keys off.
+        this.time = System.currentTimeMillis();
         final Minigame game = this.minigame();
         this.applyResetTransitions(game);
 
@@ -196,8 +224,10 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
 
         // The offered icons (:220-228); the rank == 0 && focus arm of the
         // original's else-if (:229-234) needs no port — the recomputation
-        // above IS the gatherInfo.
+        // above IS the gatherInfo. The original's idle sparkle stream (:200-216)
+        // shares this rank > 0 scope and fires before the icons draw.
         if (game.rank() > 0) {
+            this.spawnIdleSparkle(game);
             for (int a = 0; a < game.possible().size(); a++) {
                 this.drawUpgradeIcon(guiGraphics, game.possible().get(a),
                         ContainerLayout.FOCAL_ICON_X + a * ContainerLayout.FOCAL_ICON_PITCH,
@@ -245,7 +275,8 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
         // The draining progress segments (:158-176): the ledger against the
         // size frozen at craft start, each segment the aspect's own colour at
         // 0.9 over the sheet's grey strip. The sparkles the original emitted
-        // from the bar's leading edge (:166-173) are BD-158's.
+        // from the bar's leading edge (:166-173) ride the same loop — one
+        // 1/66 roll per aspect per frame, the aspect's own colour.
         final AspectList ledger = this.menu.ledger();
         if (ledger.size() > 0) {
             int start = 0;
@@ -264,6 +295,7 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
                                 width, ContainerLayout.FOCAL_CONFIRM_HEIGHT, colour);
                     }
                     start += width;
+                    this.spawnDrainSparkle(start, game.rank(), aspect.getColor());
                 }
             }
         }
@@ -309,6 +341,89 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
                 0, 0, ContainerLayout.FOCAL_ICON_SIZE, ContainerLayout.FOCAL_ICON_SIZE)) {
             ScreenPanel.frameArea(guiGraphics, this.leftPos, this.topPos,
                     x, y, ContainerLayout.FOCAL_ICON_SIZE, ContainerLayout.FOCAL_ICON_SIZE);
+        }
+    }
+
+    // ------------------------------------------------------------------ the sparkle streams
+
+    /**
+     * The world's random source — the original read {@code world.rand}
+     * (:166, :202, :207-213) for both streams. Null only before the first
+     * client level exists; the spawn sites skip then.
+     */
+    private net.minecraft.util.RandomSource sparkleRandom() {
+        return this.minecraft != null && this.minecraft.level != null
+                ? this.minecraft.level.random
+                : null;
+    }
+
+    /**
+     * The drain stream (:166-173): one {@code nextInt(66) == 0} roll per
+     * aspect per frame, spawned at the bar's leading edge ({@code 48 + start}
+     * AFTER this frame's segment), tinted the aspect's own colour, flying the
+     * applied-icon row in nine frame steps.
+     */
+    private void spawnDrainSparkle(final int leadingEdge, final int rank, final int aspectRgb) {
+        final net.minecraft.util.RandomSource rand = this.sparkleRandom();
+        if (rand != null && FocalSparkles.drainRoll(rand)) {
+            this.sparkles.put(this.time,
+                    FocalSparkles.drainSparkle(this.time, leadingEdge, rank, aspectRgb));
+        }
+    }
+
+    /**
+     * The idle stream (:200-216): whenever the deadline passes, one sparkle
+     * above the rank-th applied icon at the {@code size > 0 ? 10 : 500} +
+     * {@code rand(200)} ms cadence, in the bluish-white roll, motionless.
+     */
+    private void spawnIdleSparkle(final Minigame game) {
+        final net.minecraft.util.RandomSource rand = this.sparkleRandom();
+        if (rand == null || !FocalSparkles.idleDue(this.time, this.nextSparkle)) {
+            return;
+        }
+        this.nextSparkle = FocalSparkles.idleDeadline(this.time,
+                this.menu.focalData().get(0) > 0, rand);
+        this.sparkles.put(this.time, FocalSparkles.idleSparkle(rand, this.time, game.rank()));
+    }
+
+    /**
+     * The frame walk + draw (:285-305): every live sparkle draws its current
+     * frame, an elapsed 50 ms advances one frame and steps the position by the
+     * motion, and a sparkle whose frame reaches 9 is removed. The original
+     * iterated a snapshot of the key set (:287) so the in-loop remove/put is
+     * safe — the same shape here.
+     */
+    private void renderSparkles(final GuiGraphics guiGraphics) {
+        for (final Long key : List.copyOf(this.sparkles.keySet())) {
+            FocalSparkles.Sparkle sparkle = this.sparkles.get(key);
+            this.drawSparkle(guiGraphics, sparkle);
+            if (sparkle.nextframe() < this.time) {
+                sparkle = FocalSparkles.advance(sparkle, this.time);
+            }
+            if (FocalSparkles.expired(sparkle)) {
+                this.sparkles.remove(key);
+            } else {
+                this.sparkles.put(key, sparkle);
+            }
+        }
+    }
+
+    /**
+     * One sparkle quad (:372-394): the ±4 px box around the sparkle's
+     * panel-relative position, the frame's sliced sheet cell through the bytes
+     * gate at the original's colour and 0.9 alpha, or — code-only jar, no
+     * particle-sheet bytes (D-004) — the brighter-tint reduced-alpha stand-in
+     * (FocalSparkles' recorded choice; BD-158's row).
+     */
+    private void drawSparkle(final GuiGraphics guiGraphics, final FocalSparkles.Sparkle sparkle) {
+        final int x = (int) sparkle.x() - FocalSparkles.QUAD_HALF;
+        final int y = (int) sparkle.y() - FocalSparkles.QUAD_HALF;
+        if (!ScreenPanel.drawSprite(guiGraphics, FocalSparkles.sprite(sparkle.frame()),
+                this.leftPos, this.topPos, x, y, FocalSparkles.QUAD_SIZE,
+                FocalSparkles.tint(sparkle))) {
+            ScreenPanel.fillArea(guiGraphics, this.leftPos, this.topPos, x, y,
+                    FocalSparkles.QUAD_SIZE, FocalSparkles.QUAD_SIZE,
+                    FocalSparkles.standInTint(sparkle));
         }
     }
 

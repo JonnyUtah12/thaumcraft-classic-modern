@@ -30,6 +30,10 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * TC-M6-05-tile (t_0d5e85b6) acceptance: the focal manipulator's block/tile
  * binding, the 1.7.10 container contract, the craft rules and the end-to-end
@@ -484,6 +488,212 @@ public final class FocalManipulatorGameTest {
                     provenance + ": " + FocalManipulatorMenu.PRIMAL_SLOTS[i] + " expected " + expected[i]
                             + ", got " + (primal == null ? "no aspect" : preview.getAmount(primal)));
         }
+    }
+
+    // ------------------------------------------------------- TC-M7-04-m3-d FX card (t_672932c2)
+
+    /**
+     * A scripted RandomSource for the draw-order pin: queued answers, recorded
+     * calls. The original hands {@code drawGenericParticles} positional
+     * arguments (TileFocalManipulator.java:108-128), evaluated left to right —
+     * the order IS the fidelity claim, and a seeded stream alone cannot show it.
+     */
+    private static final class ScriptedRandom implements net.minecraft.util.RandomSource {
+        final List<String> calls = new ArrayList<>();
+        private final ArrayDeque<Integer> ints = new ArrayDeque<>();
+        private final ArrayDeque<Float> floats = new ArrayDeque<>();
+
+        ScriptedRandom withInts(final int... values) {
+            for (final int v : values) {
+                ints.add(v);
+            }
+            return this;
+        }
+
+        ScriptedRandom withFloats(final float... values) {
+            for (final float v : values) {
+                floats.add(v);
+            }
+            return this;
+        }
+
+        @Override
+        public net.minecraft.util.RandomSource fork() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public net.minecraft.world.level.levelgen.PositionalRandomFactory forkPositional() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void setSeed(final long seed) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int nextInt() {
+            calls.add("nextInt");
+            return ints.removeFirst();
+        }
+
+        @Override
+        public int nextInt(final int bound) {
+            calls.add("nextInt:" + bound);
+            return ints.removeFirst();
+        }
+
+        @Override
+        public long nextLong() {
+            calls.add("nextLong");
+            return 0;
+        }
+
+        @Override
+        public boolean nextBoolean() {
+            calls.add("nextBoolean");
+            return false;
+        }
+
+        @Override
+        public float nextFloat() {
+            calls.add("nextFloat");
+            return floats.removeFirst();
+        }
+
+        @Override
+        public double nextDouble() {
+            calls.add("nextDouble");
+            return 0;
+        }
+
+        @Override
+        public double nextGaussian() {
+            calls.add("nextGaussian");
+            return 0;
+        }
+    }
+
+    /**
+     * TC-M7-04-m3-d FX card (t_672932c2): the device stream's spawn plan is
+     * the original's client tick branch (TileFocalManipulator.java:107-129) —
+     * one {@code FXGeneric} sparkle while {@code size > 0}, at
+     * {@code (x + 0.5, y + 1.25, z + 0.5)} jittered {@code ±0.3} per axis
+     * (:111-113), motion {@code (0, 0, 0)} (:114-116), the bluish-white roll
+     * {@code (0.5 + r*0.4, 1 - r*0.4, 1 - r*0.4)} (:117-119), alpha {@code 0.8}
+     * (:120), the v=0.4375 row's 9-frame strip (:122-124 — the {@code sparkle}
+     * family's cells 112..120), age {@code 6 + rand(5)} (:125), delay {@code 0}
+     * (:126), scale {@code 0.7 + r*0.4} (:127). The draw order pinned here is
+     * the original's argument-evaluation order: six jitter floats, three colour
+     * floats, the age int, the scale float.
+     */
+    @GameTest(template = "empty")
+    public static void focalDeviceStreamPlanIsTheOriginalsGenericSparkle(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(7, 40, -3);
+        // Jitter pairs (x, y, z) then the colour triple then the scale float;
+        // the age int sits between the colour and the scale draws.
+        final ScriptedRandom rand = new ScriptedRandom()
+                .withFloats(0.75F, 0.25F,   // x: (0.75 - 0.25) * 0.3 = +0.15
+                        0.5F, 0.125F,        // y: 0.375 * 0.3 = +0.1125
+                        0.25F, 0.75F,        // z: -0.5 * 0.3 = -0.15
+                        0.25F,               // r: 0.5 + 0.25 * 0.4 = 0.6
+                        0.5F,                // g: 1 - 0.5 * 0.4 = 0.8
+                        0.5F,                // b: 1 - 0.5 * 0.4 = 0.8
+                        0.5F)                // scale: 0.7 + 0.5 * 0.4 = 0.9
+                .withInts(2);                // age: 6 + 2 = 8
+        final List<com.jonnyutah12.thaumcraftclassic.client.fx.ParticleSpawn> plan =
+                com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans.focalManipulatorStream(pos, rand);
+
+        helper.assertTrue(plan.size() == 1,
+                ":107-129 the client tick emits exactly one sparkle per tick, got " + plan.size());
+        final com.jonnyutah12.thaumcraftclassic.client.fx.ParticleSpawn spawn = plan.get(0);
+        helper.assertTrue(spawn.type() == com.jonnyutah12.thaumcraftclassic.registration.ModParticles.SPARCLE.get(),
+                ":108-109 drawGenericParticles builds an FXGeneric — the port's thaumcraft:sparkle type");
+        // The spawn point: (x + 0.5 + jitter, y + 1.25 + jitter, z + 0.5 + jitter).
+        helper.assertTrue(Math.abs(spawn.x() - 7.65) < 1e-5 && Math.abs(spawn.y() - 41.3625) < 1e-4
+                        && Math.abs(spawn.z() + 2.65) < 1e-5,
+                ":111-113 the spawn sits at (x+0.5, y+1.25, z+0.5) ± the (nextF-nextF)*0.3 jitter, got "
+                        + spawn.x() + "," + spawn.y() + "," + spawn.z());
+        helper.assertTrue(spawn.vx() == 0.0 && spawn.vy() == 0.0 && spawn.vz() == 0.0,
+                ":114-116 the motion is (0, 0, 0) — the sparkles hang where they spawn");
+        final com.jonnyutah12.thaumcraftclassic.client.fx.TcSparkleOptions options =
+                (com.jonnyutah12.thaumcraftclassic.client.fx.TcSparkleOptions) spawn.options();
+        helper.assertTrue(options.alpha() == 0.8F, ":120 the alpha is 0.8, got " + options.alpha());
+        helper.assertTrue(options.age() == 8, ":125 the age is 6 + nextInt(5) = 8, got " + options.age());
+        helper.assertTrue(options.delay() == 0, ":126 the delay is 0, got " + options.delay());
+        helper.assertTrue(Math.abs(options.scale() - 0.9F) < 1e-5,
+                ":127 the scale is 0.7 + rand*0.4 = 0.9, got " + options.scale());
+        // The colour: the original's floats (0.6, 0.8, 0.8); the port packs
+        // them truncated to 0xRRGGBB — ±1 LSB for the float boundary.
+        final int color = options.color();
+        helper.assertTrue(Math.abs(((color >> 16) & 0xFF) - 0.6F * 255.0F) <= 1.0
+                        && Math.abs(((color >> 8) & 0xFF) - 0.8F * 255.0F) <= 1.0
+                        && Math.abs((color & 0xFF) - 0.8F * 255.0F) <= 1.0,
+                ":117-119 the tint is (0.5+r*0.4, 1-r*0.4, 1-r*0.4) = (0.6, 0.8, 0.8), got 0x"
+                        + Integer.toHexString(color));
+        // The draw order: six jitter floats (x, y, z), three colour floats,
+        // the age's nextInt(5), the scale float — the original's argument order.
+        final List<String> expectedCalls = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            expectedCalls.add("nextFloat");
+        }
+        expectedCalls.add("nextInt:5");
+        expectedCalls.add("nextFloat");
+        helper.assertTrue(rand.calls.equals(expectedCalls),
+                "the plan draws in the original's left-to-right argument order (:111-127), got " + rand.calls);
+
+        // Determinism: the same seed reproduces the same burst.
+        final List<com.jonnyutah12.thaumcraftclassic.client.fx.ParticleSpawn> a =
+                com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans.focalManipulatorStream(
+                        pos, net.minecraft.util.RandomSource.create(12345));
+        final List<com.jonnyutah12.thaumcraftclassic.client.fx.ParticleSpawn> b =
+                com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans.focalManipulatorStream(
+                        pos, net.minecraft.util.RandomSource.create(12345));
+        helper.assertTrue(a.equals(b), "a seeded RandomSource reproduces the burst exactly");
+        helper.succeed();
+    }
+
+    /**
+     * TC-M7-04-m3-d FX card (t_672932c2): the client-tile sync the renderer-
+     * driven stream gates on. The platform's defaults ship an EMPTY update tag
+     * and a null update packet (BlockEntity.java:213-219, measured), so without
+     * the tile's overrides a client-side TileFocalManipulator never learns
+     * {@code size} and {@code clientTick}'s stream could never start. The
+     * TileInfusionMatrix shape (TileInfusionMatrix.java:662-671): the full
+     * state rides the update tag, and the client applies it through
+     * {@code loadWithComponents} (the {@code onDataPacket -> handleUpdateTag}
+     * route).
+     */
+    @GameTest(template = "empty")
+    public static void theClientTileSyncCarriesTheCraftState(final GameTestHelper helper) {
+        final TileFocalManipulator tile = placeFocal(helper);
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.experienceLevel = 100;
+        tile.setItem(0, fireFocus());
+        helper.assertTrue(tile.startCraft(FocusUpgrades.FRUGAL.id(), player), "the craft starts");
+
+        final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        final CompoundTag tag = tile.getUpdateTag(registries);
+        helper.assertTrue(!tag.isEmpty(),
+                "the platform default ships an EMPTY update tag (BlockEntity.java:217-219) — the tile's "
+                        + "override must carry the state or the client tile stays idle forever");
+        helper.assertTrue(tag.getInt("size") == 800 && tag.getInt("upgrade") == 1 && tag.getInt("rank") == 1,
+                "the update tag carries the craft state the stream gates on: got " + tag.getInt("size")
+                        + "/" + tag.getInt("upgrade") + "/" + tag.getInt("rank"));
+        helper.assertTrue(tile.getUpdatePacket() != null,
+                "the block-change path (setChanged -> blockEntityChanged -> ChunkHolder's BER broadcast) "
+                        + "needs a non-null update packet to reach tracking clients mid-craft");
+
+        // The client's apply route: a fresh tile loads the tag and learns the state.
+        final TileFocalManipulator fresh = (TileFocalManipulator)
+                CatalogFurniture.TILE_FOCAL_MANIPULATOR.get().create(new BlockPos(3, 1, 3),
+                        CatalogDevices.BLOCK_STONE_DEVICE.get().withVariant(13));
+        fresh.loadWithComponents(tag, registries);
+        helper.assertTrue(fresh.size == 800 && fresh.upgrade == 1 && fresh.rank == 1,
+                "the client tile the renderer drives learns the craft state: got " + fresh.size
+                        + "/" + fresh.upgrade + "/" + fresh.rank);
+        helper.succeed();
     }
 
     /**
