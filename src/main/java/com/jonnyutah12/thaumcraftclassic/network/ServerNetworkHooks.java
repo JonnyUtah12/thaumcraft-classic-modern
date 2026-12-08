@@ -113,8 +113,20 @@ public final class ServerNetworkHooks {
         }
     }
 
-    /** TODO(M3 equipment/hover): hover flight toggle, per original PacketFlyToServer. */
+    /**
+     * t_a16c417d: the hover flight toggle, per the original
+     * {@code PacketFlyToServer.onMessage} — which called
+     * {@code Hover.setHover(message.playerid, message.hover)} directly
+     * ({@code common/lib/network/misc/PacketFlyToServer.java:33}); the port's
+     * payload dropped the playerid (the authenticated sender is authoritative,
+     * see this class's javadoc), so the toggle keys by the sending player.
+     * The direct set is faithful: the fuel gate lives in
+     * {@code Hover.toggleHover} and the per-tick auto-off
+     * ({@code common/items/armor/Hover.java:130-132}) self-corrects a
+     * fuelless enable on the next tick, exactly as in the original.
+     */
     static void setHover(final boolean hover, final Player player) {
+        com.jonnyutah12.thaumcraftclassic.items.armor.Hover.setHover(player, hover);
         LOGGER.debug("hover toggle from {}: {}", player.getGameProfile().getName(), hover);
     }
 

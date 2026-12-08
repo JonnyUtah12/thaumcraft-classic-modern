@@ -1624,6 +1624,37 @@ public final class ContainerLayout {
         return Math.min(PLAYER_PANEL_HEIGHT, panelHeight - playerPanelTop(playerGridTop));
     }
 
+    // ---------------------------------------------------------------------------
+    // Hover harness window (TC-M7-04-m3-c, gui_id 17 / thaumcraft:gui_hover_harness).
+    //
+    // The harness keeps the 1.7.10 GuiContainer default panel: GuiHoverHarness
+    // overrides no size (field_146999_f = xSize and field_147000_g = ySize,
+    // reference/mcp-mappings/fields_1.7.10_mcp_stable_11.csv:648-649, stand at
+    // their 176x166 defaults), so the panel figures are the crate defaults above
+    // (PANEL_WIDTH, and panelHeight(PLAYER_GRID_TOP) = 167 — the original's 166
+    // px ySize plus vanilla's 1 px label inset, the GolemScreen convention).
+    // Only the two original anchors are new; every figure is cited to the
+    // decompiled original.
+    // ---------------------------------------------------------------------------
+
+    /** {@code ContainerHoverHarness.java:30} — the jar slot's anchor at (80, 32). */
+    public static final int HARNESS_JAR_X = 80;
+    public static final int HARNESS_JAR_Y = 32;
+    /**
+     * {@code GuiHoverHarness.func_146979_b} (lines 21-29) — the 16x16
+     * carrier-slot marker blitted over the hotbar slot carrying the harness at
+     * {@code (8 + currentItem*18, 142)}, from sheet cell {@code (240, 0)} at
+     * zLevel 200 with blending on. The sheet texel ships only in the
+     * asset-overlay build (D-004), so the screen frames the box instead
+     * (BD-152); the anchor and the size are the original's.
+     */
+    public static final int HARNESS_MARKER_X_ORIGIN = 8;
+    public static final int HARNESS_MARKER_SIZE = 16;
+    /** The marker's x for the hotbar index carrying the harness: {@code 8 + i*18}. */
+    public static int harnessMarkerX(final int hotbarSlot) {
+        return HARNESS_MARKER_X_ORIGIN + hotbarSlot * SLOT_FRAME;
+    }
+
     private ContainerLayout() {
     }
 }

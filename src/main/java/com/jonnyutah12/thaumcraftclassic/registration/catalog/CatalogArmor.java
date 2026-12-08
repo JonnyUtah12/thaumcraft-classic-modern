@@ -4,13 +4,17 @@ import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.items.ItemResource;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ArmorSetRules;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ItemGoggles;
+import com.jonnyutah12.thaumcraftclassic.items.armor.ItemHoverHarness;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ItemRobeArmor;
 import com.jonnyutah12.thaumcraftclassic.items.armor.ItemThaumiumArmor;
+import com.jonnyutah12.thaumcraftclassic.menus.HoverHarnessMenu;
 import com.jonnyutah12.thaumcraftclassic.registration.ModItems;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
@@ -25,7 +29,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * Thaumic armour registration (TC-M6-07-s): the eight kind=item rows
  * docs/content-mapping.csv:213-217 and 236-238 ({@code ItemGoggles}, the four
  * thaumium pieces, the three robe pieces), plus the two armour materials the
- * original registers for them.
+ * original registers for them. The thaumostatic harness item
+ * (content-mapping.csv:241) joined this holder in t_cbf098b3 — registration,
+ * lang key and item model only.
  *
  * <h2>Materials are real registry entries</h2>
  * {@code minecraft:armor_material} is a built-in registry in 1.21.1
@@ -42,8 +48,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * {@code /give} shows the missing-model pattern until that card lands — the
  * behaviour, the defence table and the durability do not depend on them.</p>
  *
- * <p>Out of scope, each its own card: the boots of the traveller and the
- * thaumostatic harness (+ its container) TC-M6-07b, the fortress and void
+ * <p>Out of scope, each its own card: the boots of the traveller, the
+ * thaumostatic harness's jar slot, toggle and GUI (the harness item itself
+ * landed in t_cbf098b3; t_a16c417d + t_ce3cc5ea), the fortress and void
  * families (+ their runic upgrade flags) TC-M6-07b, the crimson cult armour
  * (it belongs to the cultist entities, TC-M6-06), the robe dye recipe and the
  * cauldron colour scrub TC-M6-07b, armour models and textures TC-M7-01.</p>
@@ -52,6 +59,21 @@ public final class CatalogArmor {
 
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
             DeferredRegister.create(Registries.ARMOR_MATERIAL, ThaumcraftClassic.MOD_ID);
+
+    /**
+     * This family's menu types (TC-M7-04-m3-c): the hover harness window, the
+     * {@code gui_hover_harness} csv row (gui_id 17), whose item t_cbf098b3
+     * registered and whose hover behaviour and slot contract t_a16c417d froze
+     * for it. The same holder shape {@code CatalogFoci.MENUS} ships for the
+     * focus pouch.
+     */
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, ThaumcraftClassic.MOD_ID);
+
+    /** GUI_HOVER_HARNESS (original gui_id 17, {@code ContainerHoverHarness}). */
+    public static final DeferredHolder<MenuType<?>, MenuType<HoverHarnessMenu>> GUI_HOVER_HARNESS =
+            MENUS.register("gui_hover_harness",
+                    () -> new MenuType<>(HoverHarnessMenu::new, FeatureFlags.VANILLA_SET));
 
     /**
      * {@code ThaumcraftApi.armorMatThaumium} =
@@ -153,6 +175,27 @@ public final class CatalogArmor {
                             .durability(ArmorSetRules.GOGGLES_MAX_DAMAGE)
                             .rarity(Rarity.RARE)));
 
+    // ---------------------------------------------------------- hover harness
+
+    /**
+     * Thaumostatic Harness ({@code thaumcraft:hoverharness},
+     * content-mapping.csv:241): {@code new ItemHoverHarness(ThaumcraftApi.armorMatSpecial,
+     * 1, 1)} ({@code ConfigItems.java:429}) — armorType 1 = chestplate, the
+     * same constructor arguments as the robe chest piece above. The flat
+     * durability 400 overrides the material's per-slot value
+     * ({@code ItemHoverHarness.java:37}, {@code func_77656_e(400)}), and the
+     * rarity is {@code EnumRarity.epic} (lines 70-72). The hover behaviour,
+     * the jar slot and the H toggle ride t_a16c417d; the GUI (gui_id 17)
+     * rides t_ce3cc5ea; the worn model rides TC-M7-01.
+     */
+    public static final DeferredItem<ItemHoverHarness> ITEM_HOVER_HARNESS =
+            ModItems.ITEMS.register("hoverharness", () -> new ItemHoverHarness(
+                    SPECIAL, ArmorItem.Type.CHESTPLATE,
+                    new Item.Properties()
+                            .stacksTo(1)
+                            .durability(ArmorSetRules.HOVER_HARNESS_MAX_DAMAGE)
+                            .rarity(Rarity.EPIC)));
+
     /**
      * Armour is unstackable and every piece takes the 1.7.10
      * {@code durabilityFactor * {11,16,15,13}[slot]} damage budget. Not
@@ -172,6 +215,9 @@ public final class CatalogArmor {
     /** Forces class initialization (entry registration) from {@code ModRegistration}. */
     public static void init(final IEventBus bus) {
         ARMOR_MATERIALS.register(bus);
+        // TC-M7-04-m3-c: the harness window's menu type (the second half, the
+        // same shape CatalogFoci.init ships for the focus pouch).
+        MENUS.register(bus);
     }
 
     private CatalogArmor() {

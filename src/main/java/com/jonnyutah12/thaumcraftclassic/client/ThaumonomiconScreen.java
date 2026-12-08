@@ -12,6 +12,7 @@ import com.jonnyutah12.thaumcraftclassic.research.ResearchDetailModel;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookDetailPanelLayout;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
+import com.jonnyutah12.thaumcraftclassic.research.book.PageMarkup;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageLayout;
 import net.minecraft.client.Minecraft;
@@ -19,6 +20,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
@@ -228,6 +232,20 @@ public class ThaumonomiconScreen extends Screen {
 
     /** The station label over the grid — the original's centred header line. */
     static final int BODY_LABEL = DIM_TEXT;
+
+    /**
+     * The {@code <LINE>} rule's width: the original's own 96 px — it blitted a
+     * 96x4 slice of {@code textures/gui/gui_researchbook.png} at
+     * (x + width/2 - 48, y + 2) ({@code TCFontRenderer.java:573-575, 585-590}).
+     * The ARR texture is not shipped (D-004), so the port draws the rule as a
+     * filled rectangle at the same width and centring (t_77554687's documented
+     * substitute; the deviations card records the row).
+     */
+    static final int RULE_WIDTH = 96;
+    /** The {@code <LINE>} rule's colour (port-authored: the original blitted an ARR slice). */
+    static final int RULE_COLOR = 0xFF8A8AA0;
+    /** The {@code <IMG>} placeholder's colour — port-authored chrome (D-016). */
+    static final int IMAGE_TEXT = DIM_TEXT;
 
     /**
      * The original's static category memory ({@code GuiResearchBrowser.java:63}
@@ -621,17 +639,29 @@ public class ThaumonomiconScreen extends Screen {
                 break;
             }
             final int lineTop = y;
-            if (line.key() != null) {
-                final boolean over = mouseX >= panelLeft - 3 && mouseX < panelLeft + DETAIL_WIDTH
-                        && mouseY >= lineTop - 1 && mouseY < lineTop + DETAIL_PITCH - 1;
-                if (over) {
-                    guiGraphics.fill(panelLeft - 3, lineTop - 1, panelLeft + DETAIL_WIDTH,
-                            lineTop + DETAIL_PITCH - 1, LINK_HOVER);
+            switch (line.kind()) {
+                case TEXT -> {
+                    if (line.key() != null) {
+                        final boolean over = mouseX >= panelLeft - 3 && mouseX < panelLeft + DETAIL_WIDTH
+                                && mouseY >= lineTop - 1 && mouseY < lineTop + DETAIL_PITCH - 1;
+                        if (over) {
+                            guiGraphics.fill(panelLeft - 3, lineTop - 1, panelLeft + DETAIL_WIDTH,
+                                    lineTop + DETAIL_PITCH - 1, LINK_HOVER);
+                        }
+                        this.detailHits.add(new DetailHit(line.key(), panelLeft - 3, lineTop - 1,
+                                panelLeft + DETAIL_WIDTH, lineTop + DETAIL_PITCH - 1));
+                    }
+                    guiGraphics.drawString(this.font, line.text(), panelLeft, lineTop, line.color());
                 }
-                this.detailHits.add(new DetailHit(line.key(), panelLeft - 3, lineTop - 1,
-                        panelLeft + DETAIL_WIDTH, lineTop + DETAIL_PITCH - 1));
+                // The <LINE> substitute: the original's 96 px centred rule as a
+                // filled rectangle (PageMarkup's javadoc + RULE_WIDTH's citation).
+                case RULE -> guiGraphics.fill(panelLeft + DETAIL_WIDTH / 2 - RULE_WIDTH / 2, lineTop + 4,
+                        panelLeft + DETAIL_WIDTH / 2 + RULE_WIDTH / 2, lineTop + 6, RULE_COLOR);
+                // The <IMG> substitute: a dim placeholder naming the image — the
+                // research textures are ARR and not shipped (D-004), so the
+                // payload is named, never drawn and never dropped.
+                case IMAGE -> guiGraphics.drawString(this.font, line.text(), panelLeft, lineTop, IMAGE_TEXT);
             }
-            guiGraphics.drawString(this.font, line.text(), panelLeft, lineTop, line.color());
             y += DETAIL_PITCH;
             shown++;
         }
@@ -744,16 +774,109 @@ public class ThaumonomiconScreen extends Screen {
         return mouseX >= x1 && mouseX <= x2 && mouseY >= y1 && mouseY <= y2;
     }
 
-    /** One wrapped row of the detail panel, with its colour and click target. */
-    private record FlatLine(FormattedCharSequence text, int color, String key) {
+    /** One wrapped row of the detail panel: its kind, its content, and its click target. */
+    private record FlatLine(RowKind kind, FormattedCharSequence text, int color, String key) {
     }
 
-    /** Append one panel line, wrapped to the column's width, as FlatLine rows. */
+    /** What a panel row draws as: wrapped text, the {@code <LINE>} rule, or the {@code <IMG>} placeholder. */
+    private enum RowKind {
+        TEXT,
+        RULE,
+        IMAGE
+    }
+
+    /**
+     * Append one panel body, markup-mapped and wrapped to the column's width,
+     * as FlatLine rows (t_77554687). The 1.7.10 page markup is mapped first by
+     * {@link PageMarkup} — the measured inventory's one case per code: section
+     * codes become {@link Style}s applied per run, {@code <BR>} becomes the
+     * hard break the original wrapped on, {@code <LINE>}/{@code <IMG>} become
+     * their documented rows. No raw code reaches a drawn row: clean text maps
+     * to one run, and the fallbacks drop what they cannot map.
+     */
     private void wrap(final List<FlatLine> out, final String text, final int color, final String key) {
-        for (final FormattedCharSequence line
-                : this.font.split(Component.literal(text.replace("<BR>", "  ")), DETAIL_WIDTH)) {
-            out.add(new FlatLine(line, color, key));
+        MutableComponent run = Component.empty();
+        boolean hasText = false;
+        for (final PageMarkup.Segment segment : PageMarkup.translate(text)) {
+            if (segment instanceof PageMarkup.Text styledRun) {
+                run = run.append(Component.literal(styledRun.text()).withStyle(toStyle(styledRun.style())));
+                hasText = true;
+            } else if (segment instanceof PageMarkup.Break) {
+                // The original replaced <BR> with '\n' before wrapping
+                // (TCFontRenderer.java:630-631); a real newline is a hard break
+                // on 1.21.1's split path (StringSplitter.java:265).
+                run = run.append("\n");
+                hasText = true;
+            } else if (segment instanceof PageMarkup.Rule) {
+                flushWrapped(out, run, hasText, color, key);
+                out.add(new FlatLine(RowKind.RULE, null, color, null));
+                run = Component.empty();
+                hasText = false;
+            } else if (segment instanceof PageMarkup.Image image) {
+                flushWrapped(out, run, hasText, color, key);
+                out.add(new FlatLine(RowKind.IMAGE,
+                        Component.literal(imagePlaceholder(image)).getVisualOrderText(), color, null));
+                run = Component.empty();
+                hasText = false;
+            }
         }
+        flushWrapped(out, run, hasText, color, key);
+    }
+
+    /** Wrap one accumulated styled run into TEXT rows; an empty run draws nothing. */
+    private void flushWrapped(final List<FlatLine> out, final MutableComponent run, final boolean hasText,
+                              final int color, final String key) {
+        if (!hasText) {
+            return;
+        }
+        for (final FormattedCharSequence line : this.font.split(run, DETAIL_WIDTH)) {
+            out.add(new FlatLine(RowKind.TEXT, line, color, key));
+        }
+    }
+
+    /**
+     * The mapping's resolved style as 1.21.1's own: {@code TextColor.fromRgb}
+     * for the legacy palette colour and the {@code Style} flag setters — the
+     * faithful equivalents the inventory's verdicts name ({@code ChatFormatting}
+     * carries every code; {@code Style.applyLegacyFormat} is the semantics
+     * {@link PageMarkup} already resolved).
+     */
+    private static Style toStyle(final PageMarkup.MarkupStyle style) {
+        Style out = Style.EMPTY;
+        if (style.color() != null) {
+            out = out.withColor(TextColor.fromRgb(style.color()));
+        }
+        if (style.bold()) {
+            out = out.withBold(true);
+        }
+        if (style.italic()) {
+            out = out.withItalic(true);
+        }
+        if (style.underlined()) {
+            out = out.withUnderlined(true);
+        }
+        if (style.strikethrough()) {
+            out = out.withStrikethrough(true);
+        }
+        if (style.obfuscated()) {
+            out = out.withObfuscated(true);
+        }
+        return out;
+    }
+
+    /**
+     * The {@code <IMG>} substitute's text: the original drew a scaled, centred
+     * crop of the payload texture ({@code TCFontRenderer.java:576-592}); the
+     * research textures are ARR and not shipped ({@code docs/asset-mapping.csv}
+     * marks them UNUSED / local-build overlay only, D-004), so the row names
+     * the image instead of drawing it. The payload travels in the segment and
+     * is never dropped.
+     */
+    private static String imagePlaceholder(final PageMarkup.Image image) {
+        final String name = image.parsed() && image.path() != null
+                ? image.path().substring(image.path().lastIndexOf('/') + 1)
+                : image.payload();
+        return "[image: " + name + "]";
     }
 
     /** The state's colour: the original dims a locked node and pulses an open one (:370-376). */

@@ -28,7 +28,7 @@ import net.minecraft.sounds.SoundSource;
  * (:44-80): foci move to the focus slot, grid items to the hotbar, hotbar to
  * the grid, and the focus slot empties into the player inventory.</p>
  *
- * <p>BD-153: the 1.7.10 screen read {@code tile.size/rank/upgrade/aspects}
+ * <p>BD-157: the 1.7.10 screen read {@code tile.size/rank/upgrade/aspects}
  * directly; 1.21.1 screens read menus, so the tile state travels in the
  * data slots below — the same values over a channel the platform forces,
  * no new rules. The channel's write-back half ({@link ContainerData#set}) is
@@ -40,7 +40,7 @@ import net.minecraft.sounds.SoundSource;
  */
 public class FocalManipulatorMenu extends AbstractContainerMenu {
 
-    /** The fixed primal order the data slots expose (BD-153). */
+    /** The fixed primal order the data slots expose (BD-157). */
     public static final String[] PRIMAL_SLOTS = {"aqua", "ignis", "terra", "aer", "ordo", "perditio"};
 
     private final TileFocalManipulator tile;
@@ -67,7 +67,7 @@ public class FocalManipulatorMenu extends AbstractContainerMenu {
 
         @Override
         public void set(final int index, final int value) {
-            // The write-back half of the channel (BD-153), and the seam the
+            // The write-back half of the channel (BD-157), and the seam the
             // platform actually uses: addDataSlots wraps every index in
             // DataSlot.forContainer, whose set delegates to ContainerData.set
             // (measured on 21.1.259's DataSlot$1 bytecode), and the client's
@@ -189,7 +189,7 @@ public class FocalManipulatorMenu extends AbstractContainerMenu {
         return this.tile.stillValid(player);
     }
 
-    /** The state channel (BD-153) for screens and probes. */
+    /** The state channel (BD-157) for screens and probes. */
     public ContainerData focalData() {
         return this.data;
     }

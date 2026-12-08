@@ -55,9 +55,9 @@ import javax.annotation.Nullable;
  * (:81-96); when the ledger hits zero the focus receives the upgrade
  * (:99-104).</p>
  *
- * <p>Deviations: BD-152 (the client {@code reset} flag / GUI-refresh path is
+ * <p>Deviations: BD-156 (the client {@code reset} flag / GUI-refresh path is
  * not ported — the 1.21.1 screen reads the menu's data slots instead) and
- * BD-153 (state reaches the 1.21.1 screen over a {@code ContainerData}
+ * BD-157 (state reaches the 1.21.1 screen over a {@code ContainerData}
  * channel; the original screen read the tile fields directly). The original's
  * per-render particle stream (client branch, :107-129) and
  * {@code getRenderBoundingBox} belong to the renderer lane (TC-M7).</p>
@@ -72,7 +72,7 @@ public class TileFocalManipulator extends BlockEntity
     public static final int VIS_MULT = 200;
 
     // Original fields (TileFocalManipulator.java:18-22); the client-only
-    // `reset` flag is not ported (BD-152).
+    // `reset` flag is not ported (BD-156).
     public AspectList aspects = new AspectList();
     public int size = 0;
     public int upgrade = -1;
@@ -301,7 +301,7 @@ public class TileFocalManipulator extends BlockEntity
      * Original {@code func_75145_c}/{@code func_70299_a}
      * (TileFocalManipulator.java:63-71): replacing the focus's slot contents
      * clears the aspect ledger (the server branch; the client branch set the
-     * GUI's reset flag, not ported — BD-152).
+     * GUI's reset flag, not ported — BD-156).
      */
     @Override
     public void setItem(final int slot, final ItemStack stack) {
@@ -339,7 +339,7 @@ public class TileFocalManipulator extends BlockEntity
     @Override
     public Component getDisplayName() {
         // TileThaumcraftInventory.getInventoryName (:65): "container.thaumcraft"
-        // + the per-device suffix the port ships as the full key (BD-153).
+        // + the per-device suffix the port ships as the full key (BD-157).
         return Component.translatable("container.thaumcraft.gui_focal_manupulator");
     }
 

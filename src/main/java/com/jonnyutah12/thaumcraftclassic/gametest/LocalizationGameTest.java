@@ -100,6 +100,11 @@ public final class LocalizationGameTest {
             // (GuiResearchBrowser.java:41) and no menu type, so no registry
             // derivation produces this key (BD-22).
             Map.entry("container.thaumcraft.thaumonomicon", "ThaumonomiconScreen.TITLE_KEY"),
+            // t_ce3cc5ea: the hover harness window's title — the original's own
+            // 1.7.10 key shape (InventoryHoverHarness.func_145825_b, lines 82-84),
+            // never carried by the original's lang file; ItemHoverHarness.use
+            // translates it (BD-152).
+            Map.entry("container.hoverharness", "ItemHoverHarness.use window title (the original's InventoryHoverHarness title key)"),
             // stay/follow mode texts on the trunk screen's stay control
             Map.entry("container.thaumcraft.gui_trunk.stay_on", "TrunkScreen stay tooltip (TC-M7-04-m4)"),
             Map.entry("container.thaumcraft.gui_trunk.stay_off", "TrunkScreen follow tooltip (TC-M7-04-m4)"),
@@ -186,6 +191,13 @@ public final class LocalizationGameTest {
             Map.entry("tc.research.purchase", "book-screen node hint (BookNoteRequest.KEY_PURCHASE)"),
             Map.entry("tc.research.short", "book-screen node hint (BookNoteRequest.KEY_SHORT)"),
             Map.entry("tc.researchmissing", "book-screen prerequisite hint (BookNoteRequest.KEY_MISSING)"),
+            // t_a16c417d: the hover harness's own two lines — the outer-dimension
+            // force-off chat (the original's EventHandlerEntity.java:226
+            // StatCollector.translateToLocal("tc.break.fly"), en_US.lang:760) and
+            // the toggle keybind name the vanilla key UI translates (the original's
+            // KeyHandler.java:22 description string).
+            Map.entry("tc.break.fly", "Hover outer-dimension force-off chat (original EventHandlerEntity.java:226)"),
+            Map.entry("key.thaumcraft.hoverharness", "HoverKeyBindings.TOGGLE_HOVER name (vanilla key UI translates; original KeyHandler.java:22)"),
             Map.entry("tc.research.popup", "book-screen note popup (BookNoteRequest.popupMessage)"),
             // TC-M3-04-s-iii-b research-note menu: the two out-of-ink tooltip
             // lines (the original's TileResearchTable ink gate, keys verbatim
@@ -311,7 +323,23 @@ public final class LocalizationGameTest {
             Map.entry("focus.upgrade.treasure.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:594, FocusUpgradeType.nameKey())"),
             Map.entry("focus.upgrade.treasure.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:595, FocusUpgradeType.textKey())"),
             Map.entry("focus.upgrade.vampirebats.name", "FocalManipulatorScreen upgrade card name (original en_US.lang:616, FocusUpgradeType.nameKey())"),
-            Map.entry("focus.upgrade.vampirebats.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:617, FocusUpgradeType.textKey())"));
+            Map.entry("focus.upgrade.vampirebats.text", "FocalManipulatorScreen upgrade card text (original en_US.lang:617, FocusUpgradeType.textKey())"),
+            // t_cf05544b (BOOK-3b scope 1): the display keys of the two stub
+            // entries the original registered without strings
+            // (ConfigResearch.java:212/:276). ItemResearchNotes.appendHoverText
+            // translatable()s them dynamically out of the shipped graph
+            // (entry.nameKey()/textKey(), :372-373), so no literal code site
+            // names them; the original en_US.lang defines no string for either
+            // key, so the port authors the four under D-016 — the one family in
+            // this map whose values are NOT the original's wording.
+            Map.entry("tc.research_name.CAP_iron",
+                    "ItemResearchNotes note tooltip, CAP_iron stub entry (D-016 port-authored)"),
+            Map.entry("tc.research_text.CAP_iron",
+                    "ItemResearchNotes note tooltip, CAP_iron stub entry (D-016 port-authored)"),
+            Map.entry("tc.research_name.ROD_wood",
+                    "ItemResearchNotes note tooltip, ROD_wood stub entry (D-016 port-authored)"),
+            Map.entry("tc.research_text.ROD_wood",
+                    "ItemResearchNotes note tooltip, ROD_wood stub entry (D-016 port-authored)"));
 
     /**
      * Base name keys of the multi-meta items whose {@code getName} always

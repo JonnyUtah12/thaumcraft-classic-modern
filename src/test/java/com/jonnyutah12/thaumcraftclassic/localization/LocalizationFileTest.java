@@ -50,7 +50,12 @@ class LocalizationFileTest {
             // Screen readout lines (TC-M7-04-m1): the bore's readout rows are
             // hardcoded English strings in GuiArcaneBore:45-73, localized by
             // the port, so they carry the 1.21.1 gui.<ns>.<screen>.<row> shape.
-            "gui.thaumcraft.");
+            "gui.thaumcraft.",
+            // t_a16c417d: the hover harness toggle keybind name — 1.21.1
+            // keybind keys carry the mod namespace (key.<ns>.<name>); the
+            // vanilla key UI translates it (HoverKeyBindings.NAME_KEY, the
+            // original's KeyHandler.java:22 description).
+            "key.thaumcraft.");
 
     /**
      * Keys the shipped code uses with the original 1.7.10 key shape, kept
@@ -159,7 +164,28 @@ class LocalizationFileTest {
             "focus.upgrade.treasure.name",
             "focus.upgrade.treasure.text",
             "focus.upgrade.vampirebats.name",
-            "focus.upgrade.vampirebats.text");
+            "focus.upgrade.vampirebats.text",
+            // t_a16c417d: the hover harness's outer-dimension force-off chat line,
+            // the original's own key and wording (EventHandlerEntity.java:226 via
+            // StatCollector.translateToLocal("tc.break.fly"), en_US.lang:760).
+            "tc.break.fly",
+            // t_ce3cc5ea: the hover harness window's title key — the original's
+            // own 1.7.10 key shape (InventoryHoverHarness.func_145825_b returns
+            // "container.hoverharness", InventoryHoverHarness.java:82-84), never
+            // carried by the original's own lang file (measured:
+            // reference/assets/thaumcraft/lang/en_US.lang carries no
+            // container.hoverharness), shipped verbatim with the item's wording so
+            // the port's window title resolves (BD-152).
+            "container.hoverharness",
+            // t_cf05544b (BOOK-3b scope 1): the four research display keys the original
+            // 4.2.3.5 never defined — ConfigResearch.java:212/:276 register CAP_iron and
+            // ROD_wood as bare autoUnlock stubs with no name/text pages, and their keys
+            // are the only graph-referenced display keys absent from the player's
+            // en_US.lang. Port-authored under D-016; the note tooltip translatable()s
+            // them in the original key shape (ItemResearchNotes:372-373), so the keys
+            // ride the legacy shape like the rest of the tc.research family.
+            "tc.research_name.CAP_iron", "tc.research_text.CAP_iron",
+            "tc.research_name.ROD_wood", "tc.research_text.ROD_wood");
 
     /**
      * Registry-derived key shape: lower-case id plus up to two optional
@@ -307,7 +333,16 @@ class LocalizationFileTest {
             "focus.upgrade.treasure.name",
             "focus.upgrade.treasure.text",
             "focus.upgrade.vampirebats.name",
-            "focus.upgrade.vampirebats.text");
+            "focus.upgrade.vampirebats.text",
+            // t_a16c417d: the hover harness's outer-dimension force-off chat
+            // line, sent by Hover.onPlayerTick (the original's
+            // EventHandlerEntity.java:226, en_US.lang:760).
+            "tc.break.fly",
+            // t_ce3cc5ea: the hover harness window's title, passed to
+            // Component.translatable by ItemHoverHarness.use (the original's
+            // InventoryHoverHarness.func_145825_b key, InventoryHoverHarness.java:82-84).
+            // It names no content id, so it is code-authored, not a registry key.
+            "container.hoverharness");
 
     /**
      * The shipped multi-meta items and the original-metadata domain their

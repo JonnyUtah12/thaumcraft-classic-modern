@@ -65,11 +65,11 @@ import java.util.Objects;
  *
  * <p><b>State.</b> The original held the tile and read
  * {@code size/rank/upgrade/aspects} off it directly; this screen reads the
- * menu's BD-153 channel (the write-back half of which TC-M7-04-m3-d repaired
+ * menu's BD-157 channel (the write-back half of which TC-M7-04-m3-d repaired
  * — see {@link FocalManipulatorMenu}). The minigame's rank, applied list and
  * offered list are pure functions of the focus stack's upgrade component
  * ({@code gatherInfo}, :251-283), so they are recomputed every frame instead
- * of cached behind the original's client {@code reset} flag — BD-152's
+ * of cached behind the original's client {@code reset} flag — BD-156's
  * "the GUI refreshes without a flag". {@code selected} and the preview
  * ledger are the only carried state: {@code selected} initialises from data
  * slot 2 when a craft is in flight (the constructor's :49-52), re-asserts on
@@ -96,7 +96,7 @@ import java.util.Objects;
  * frames the slots and the sheet branch does not — the Thaumatorium rule. The
  * sparkle streams (:166-173, :200-216, :285-305, :372-394) are NOT ported:
  * additive GUI blending has no 1.21.1 path (BD-18 family) and the particle
- * sheet is overlay-only — BD-154, follow-up card t_672932c2.</p>
+ * sheet is overlay-only — BD-158, follow-up card t_672932c2.</p>
  *
  * <p><b>Not proved here:</b> rendered pixels (the game-test harness is a
  * dedicated server and never fires {@code RegisterMenuScreensEvent}). The
@@ -245,7 +245,7 @@ public class FocalManipulatorScreen extends AbstractContainerScreen<FocalManipul
         // The draining progress segments (:158-176): the ledger against the
         // size frozen at craft start, each segment the aspect's own colour at
         // 0.9 over the sheet's grey strip. The sparkles the original emitted
-        // from the bar's leading edge (:166-173) are BD-154's.
+        // from the bar's leading edge (:166-173) are BD-158's.
         final AspectList ledger = this.menu.ledger();
         if (ledger.size() > 0) {
             int start = 0;

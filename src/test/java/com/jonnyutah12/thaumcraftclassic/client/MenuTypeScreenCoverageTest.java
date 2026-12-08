@@ -9,6 +9,7 @@ import com.jonnyutah12.thaumcraftclassic.menus.DeconstructionTableMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.FocalManipulatorMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.FocusPouchMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.HandMirrorMenu;
+import com.jonnyutah12.thaumcraftclassic.menus.HoverHarnessMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.MagicBoxMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.PechMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.ResearchTableMenu;
@@ -120,6 +121,11 @@ class MenuTypeScreenCoverageTest {
         // the shell's drawing with the original's minigame.
         SCREENS.put(FocalManipulatorScreen.class, new ScreenUnderTest("CatalogFurniture", "MENU_FOCAL_MANIPULATOR",
                 FocalManipulatorMenu.class, "gui_focal_manupulator"));
+        // TC-M7-04-m3-c: the hover harness window (original gui_id 17). Its menu
+        // type rides the armour family's catalog (CatalogArmor), the harness
+        // item's own holder.
+        SCREENS.put(HoverHarnessScreen.class, new ScreenUnderTest("CatalogArmor", "GUI_HOVER_HARNESS",
+                HoverHarnessMenu.class, "gui_hover_harness"));
 
         EXPECTED_HOLDERS.put("CatalogTrinketsLoot.GUI_TRUNK", "gui_trunk");
         EXPECTED_HOLDERS.put("CatalogTrinketsLoot.GUI_HAND_MIRROR", "gui_hand_mirror");
@@ -134,6 +140,7 @@ class MenuTypeScreenCoverageTest {
         EXPECTED_HOLDERS.put("CatalogPech.GUI_PECH", "gui_pech");
         EXPECTED_HOLDERS.put("CatalogFoci.GUI_FOCUS_POUCH", "gui_focus_pouch");
         EXPECTED_HOLDERS.put("CatalogFurniture.MENU_FOCAL_MANIPULATOR", "gui_focal_manupulator");
+        EXPECTED_HOLDERS.put("CatalogArmor.GUI_HOVER_HARNESS", "gui_hover_harness");
     }
 
     private record ScreenUnderTest(String catalog, String holder, Class<?> menu, String id) {
@@ -208,13 +215,14 @@ class MenuTypeScreenCoverageTest {
                     "a registered menu type with no screen registration: "
                             + expected.catalog() + "." + expected.holder());
         }
-        assertEquals(13, SCREENS.size(), "the thirteen gui rows whose menus have a screen on this tree: the five "
+        assertEquals(14, SCREENS.size(), "the fourteen gui rows whose menus have a screen on this tree: the five "
                 + "TC-M7-04-s rows, the workbench, the thaumatorium, the research table, the two device machines "
-                + "TC-M7-04-m1 lands (gui_alchemy_furnace = original gui_id 9, gui_arcane_bore = gui_id 15) and "
-                + "the pech trade window TC-M7-04-m3-b lands (gui_pech = original gui_id 1), "
-                + "the focus pouch TC-M7-04-m3 lands (gui_focus_pouch = original gui_id 5, the 13th menu type) "
-                + "and the focal manipulator shell TC-M6-05-tile lands (gui_focal_manupulator = original gui_id 20, "
-                + "the 14th menu type; its screen drawing rides t_8225c22f)");
+                + "TC-M7-04-m1 lands (gui_alchemy_furnace = original gui_id 9, gui_arcane_bore = gui_id 15), "
+                + "the pech trade window TC-M7-04-m3-b lands (gui_pech = original gui_id 1), the focus pouch "
+                + "TC-M7-04-m3 lands (gui_focus_pouch = original gui_id 5), the focal manipulator shell "
+                + "TC-M6-05-tile lands (gui_focal_manupulator = original gui_id 20; its screen drawing rides "
+                + "t_8225c22f) and the hover harness TC-M7-04-m3-c lands (gui_hover_harness = original gui_id 17). "
+                + "The golem and research-note screens stay outside this strict table (BD-49/BD-70).");
     }
 
     @Test
@@ -236,6 +244,8 @@ class MenuTypeScreenCoverageTest {
                 "CatalogPech", declared);
         collectDeclaredMenuTypes("src/main/java/com/jonnyutah12/thaumcraftclassic/registration/catalog/CatalogFoci.java",
                 "CatalogFoci", declared);
+        collectDeclaredMenuTypes("src/main/java/com/jonnyutah12/thaumcraftclassic/registration/catalog/CatalogArmor.java",
+                "CatalogArmor", declared);
         assertEquals(EXPECTED_HOLDERS, declared,
                 "the catalogs' MenuType declarations and this test's expectations must agree; a new menu type "
                         + "needs a screen and an entry here");

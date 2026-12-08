@@ -23,6 +23,7 @@ import io.netty.channel.Channel;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -91,6 +92,10 @@ import net.neoforged.neoforge.network.registration.ChannelAttributes;
  *       meta-64 name/rarity split, and the blank discovery metas 24/42.</li>
  *   <li>{@link #noteTooltipCarriesTheOriginalLines}: the two blank-note lines,
  *       the research name/subtitle pair, and the warp line clamped at level 5.</li>
+ *   <li>{@link #stubWandComponentNotesNameTheirResearch}: the two original stub
+ *       entries (CAP_iron / ROD_wood) whose display strings BOOK-3b authored in
+ *       en_us.json — the note tooltip names each by its original key, never by
+ *       a fallback.</li>
  *   <li>{@link #noteComponentSurvivesNbtAndWireCodecs}: the component's
  *       persistent codec writes the original tag layout (byte-width hexgrid
  *       cells) and both codecs round-trip a generated note.</li>
@@ -317,6 +322,32 @@ public final class ResearchNoteItemGameTest {
                 "a zero-warp research grew a warp line: " + free);
         helper.assertTrue(free.contains("tc.research_name.GOLEMSTRAW"),
                 "the zero-warp note lost its research name: " + free);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void stubWandComponentNotesNameTheirResearch(final GameTestHelper helper) {
+        // t_cf05544b (BOOK-3b scope 1): CAP_iron / ROD_wood are the two entries
+        // the original registered as bare autoUnlock stubs
+        // (ConfigResearch.java:212/:276) with no display strings; BOOK-3b
+        // authors their name/text in en_us.json (D-016). The note tooltip is
+        // the one shipped surface that translatable()s these keys
+        // (ItemResearchNotes:372-373), so a note carrying either stub key must
+        // name it by its original key. The stub entries have no aspect tags, so
+        // NotePuzzle.generate returns null for them and the note state is
+        // built directly. The resolution itself (no raw-key leakage) is pinned
+        // by ResearchAuthoredKeysTest over the shipped lang resource.
+        final Item note = M3ResearchContent.ITEM_RESEARCH_NOTES.get();
+        for (final String key : new String[] {"CAP_iron", "ROD_wood"}) {
+            final ResearchEntryData entry = ResearchManager.graph().entry(key);
+            helper.assertTrue(entry != null, "the shipped graph lost stub entry " + key);
+            final List<String> lines = tooltipKeys(note,
+                    ItemResearchNotes.puzzleNote(new ResearchNoteData(key, 0, false, 0, Map.of())));
+            helper.assertTrue(lines.contains("tc.research_name." + key),
+                    "the " + key + " note tooltip did not name its research: " + lines);
+            helper.assertTrue(lines.contains("tc.research_text." + key),
+                    "the " + key + " note tooltip lost the research subtitle: " + lines);
+        }
         helper.succeed();
     }
 

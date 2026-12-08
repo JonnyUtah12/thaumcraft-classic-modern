@@ -182,7 +182,7 @@ public final class FocalManipulatorGameTest {
                 "ContainerFocalManipulator.java:26: hotbar slot 0 sits at 16,209, got "
                         + hotbar.x + "," + hotbar.y);
 
-        // BD-153 channel: size, rank, upgrade, vampbat flag, then 6 primal amounts.
+        // BD-157 channel: size, rank, upgrade, vampbat flag, then 6 primal amounts.
         helper.assertTrue(menu.focalData().getCount() == 10,
                 "the data channel is 4 tile fields + 6 primal amounts, got " + menu.focalData().getCount());
         helper.assertTrue(menu.focalData().get(0) == 0 && menu.focalData().get(2) == -1,
@@ -431,7 +431,7 @@ public final class FocalManipulatorGameTest {
     }
 
     /**
-     * TC-M7-04-m3-d (t_8225c22f): the BD-153 channel's write-back half. The
+     * TC-M7-04-m3-d (t_8225c22f): the BD-157 channel's write-back half. The
      * platform wraps every index in {@code DataSlot.forContainer}, whose
      * {@code set} delegates to {@code ContainerData.set} (measured on
      * 21.1.259's {@code DataSlot$1} bytecode), and the client's

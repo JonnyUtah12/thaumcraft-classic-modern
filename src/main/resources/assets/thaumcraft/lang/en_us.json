@@ -182,6 +182,8 @@
   "container.thaumcraft.gui_focal_manupulator": "Focal Manipulator",
   "container.thaumcraft.gui_focus_pouch": "Focus Pouch",
   "container.thaumcraft.gui_hand_mirror": "Magic Hand Mirror",
+  "container.thaumcraft.gui_hover_harness": "Thaumostatic Harness",
+  "container.hoverharness": "Thaumostatic Harness",
   "container.thaumcraft.gui_magic_box": "Magic Box",
   "container.thaumcraft.gui_pech": "Pech",
   "container.thaumcraft.gui_research_note": "Research Table",
@@ -231,6 +233,7 @@
   "item.thaumcraft.blockjarfilleditem": "Jar of Essentia",
   "item.thaumcraft.blockjarfilleditem.void": "Void Jar of Essentia",
   "item.thaumcraft.handmirror": "Magic Hand Mirror",
+  "item.thaumcraft.hoverharness": "Thaumostatic Harness",
   "item.thaumcraft.itemamuletrunic.0": "Amulet of Runic Shielding",
   "item.thaumcraft.itemamuletrunic.1": "Amulet of Emergency Shielding",
   "item.thaumcraft.itemamuletvis.0": "Vis Stone",
@@ -339,6 +342,7 @@
   "tc.boss.taint": "An organic rustling comes from the room beyond. The sound of something wrong... something growing...",
   "tc.boss.warden": "Black energy bubbles on the distant pedestal. Something is coming...",
   "tc.boss.enrage": "is enraged by your powerful blows.",
+  "tc.break.fly": "Something disrupts your ability to fly.",
   "tc.discount": "discount",
   "tc.forbidden": "Forbidden knowledge (%s)",
   "tc.forbidden.level.1": "Mostly Harmless",
@@ -356,6 +360,10 @@
   "tc.research.purchase": "Click to purchase this research",
   "tc.research.short": "You do not have the required aspects to purchase this",
   "tc.research.shortprim": "You need scribing tools and paper to get this research note",
+  "tc.research_name.CAP_iron": "Iron Wand Caps",
+  "tc.research_name.ROD_wood": "Wooden Wand Rod",
+  "tc.research_text.CAP_iron": "The most basic wand cap: five iron nuggets shaped at any crafting table. Iron channels vis poorly, but the basic wand is capped with it.",
+  "tc.research_text.ROD_wood": "A plain wooden stick, split from planks like any carpenter's. It is the rod of the basic wand; mundane wood stores little vis, but it is what every thaumaturge starts with.",
   "tc.researcherror": "You lack the required knowledge to understand this.",
   "tc.researchmissing": "Missing required research!",
   "tc.resonator1": "Contains %1$s %2$s essentia",
@@ -577,5 +585,6 @@
   "focus.upgrade.treasure.name": "Treasure",
   "focus.upgrade.treasure.text": "This upgrade acts like the Fortune or Looting enchantments. It increases the chance of getting more/better loot.",
   "focus.upgrade.vampirebats.name": "Vampire Bats",
-  "focus.upgrade.vampirebats.text": "This upgrade changes the summoned bats into vampire bats. Not only will they suck the life out of their target to replenish their own, but some of the stolen life force is given to their summoner."
+  "focus.upgrade.vampirebats.text": "This upgrade changes the summoned bats into vampire bats. Not only will they suck the life out of their target to replenish their own, but some of the stolen life force is given to their summoner.",
+  "key.thaumcraft.hoverharness": "Activate Hover Harness"
 }
