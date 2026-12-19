@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.AspectList;
 import com.jonnyutah12.thaumcraftclassic.api.foci.FocusUpgrades;
 import com.jonnyutah12.thaumcraftclassic.items.foci.ItemFocus;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileFocalManipulator;
@@ -110,7 +111,7 @@ public class FocalManipulatorMenu extends AbstractContainerMenu {
 
     public FocalManipulatorMenu(final int id, final Inventory playerInventory, final TileFocalManipulator tile,
                                 final Player player) {
-        super(null, id);
+        super(CatalogFurniture.MENU_FOCAL_MANIPULATOR.get(), id);
         this.tile = tile;
         this.vampbatFlag = TileFocalManipulator.hasResearchAccess(player) ? 1 : 0;
         // Original: new SlotLimitedByClass(ItemFocusBasic.class, tile, 0, 88, 60) (:17).

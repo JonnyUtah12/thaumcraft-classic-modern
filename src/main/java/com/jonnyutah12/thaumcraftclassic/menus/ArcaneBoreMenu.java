@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.menus;
 
 import com.jonnyutah12.thaumcraftclassic.client.ContainerLayout;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneBore;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.ItemTags;
@@ -56,7 +57,7 @@ public final class ArcaneBoreMenu extends AbstractContainerMenu {
 
     public ArcaneBoreMenu(final int windowId, final Inventory playerInventory,
                           final TileArcaneBore bore) {
-        super(null, windowId);
+        super(CatalogDevices.MENU_ARCANE_BORE.get(), windowId);
         this.bore = bore;
         this.checkContainerSize(bore, TileArcaneBore.SLOTS);
         // ContainerArcaneBore: focus slot (26,18), pickaxe slot (74,18).

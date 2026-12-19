@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.client.ContainerLayout;
 import com.jonnyutah12.thaumcraftclassic.player.ModAttachments;
 import com.jonnyutah12.thaumcraftclassic.player.PlayerKnowledgeData;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileResearchTable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -105,7 +106,7 @@ public class ResearchTableMenu extends AbstractContainerMenu {
     };
 
     public ResearchTableMenu(final int id, final Inventory playerInventory, final TileResearchTable table) {
-        super(null, id);
+        super(CatalogFurniture.MENU_RESEARCH_TABLE.get(), id);
         this.table = table;
         this.playerInventory = playerInventory;
 

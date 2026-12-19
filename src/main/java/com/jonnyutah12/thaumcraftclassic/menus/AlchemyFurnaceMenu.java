@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.menus;
 
 import com.jonnyutah12.thaumcraftclassic.client.ContainerLayout;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnace;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -53,7 +54,7 @@ public final class AlchemyFurnaceMenu extends AbstractContainerMenu {
 
     public AlchemyFurnaceMenu(final int windowId, final Inventory playerInventory,
                               final TileArcaneFurnace furnace) {
-        super(null, windowId);
+        super(CatalogEssentiaStorage.MENU_ALCHEMY_FURNACE.get(), windowId);
         this.furnace = furnace;
         this.checkContainerSize(furnace, TileArcaneFurnace.SLOTS);
         // ContainerAlchemyFurnace: slot 0 at (80,8) (SlotLimitedHasAspects), slot 1 at (80,48).

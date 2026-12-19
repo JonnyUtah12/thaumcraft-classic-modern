@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.player.ModAttachments;
 import com.jonnyutah12.thaumcraftclassic.player.PlayerKnowledgeData;
 import com.jonnyutah12.thaumcraftclassic.registration.ModAspects;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileDeconstructionTable;
 import net.minecraft.core.Registry;
 import net.minecraft.world.entity.player.Inventory;
@@ -63,7 +64,7 @@ public class DeconstructionTableMenu extends AbstractContainerMenu {
     };
 
     public DeconstructionTableMenu(final int id, final Inventory playerInventory, final TileDeconstructionTable table) {
-        super(null, id);
+        super(CatalogFurniture.MENU_DECON_TABLE.get(), id);
         this.table = table;
         this.addSlot(new Slot(table, 0, 64, 16) {
             @Override

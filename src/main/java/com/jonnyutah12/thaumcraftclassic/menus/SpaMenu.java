@@ -1,5 +1,6 @@
 package com.jonnyutah12.thaumcraftclassic.menus;
 
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileSpa;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -95,7 +96,7 @@ public class SpaMenu extends AbstractContainerMenu {
     private int syncedAmount;
 
     public SpaMenu(final int id, final Inventory playerInventory, final TileSpa spa) {
-        super(null, id);
+        super(CatalogFurniture.MENU_SPA.get(), id);
         this.spa = spa;
         this.addSlot(new Slot(spa, 0, 65, 31) {
             @Override
