@@ -318,6 +318,13 @@ public class EntityEldritchOrb extends ThrowableProjectile {
                 SOUND_VOLUME, pitch);
         this.tickCount = LIFETIME_TICKS;                                                // :84
         this.level().broadcastEntityEvent(this, BURST_EVENT);                           // :85
+        // The original's setDead rode a 1.7.10 collision model that parked the
+        // projectile in-ground after impact; 1.21.1's ThrowableProjectile keeps
+        // raycasting its movement vector every tick, so surviving the hit tick
+        // lets the orb re-fire the whole AOE sweep while it overlaps an entity
+        // (review fix 2026-12-18). The sibling orbs (EntityGolemOrb:262,
+        // EntityPechBlast:199) already discard on first impact.
+        this.discard();
     }
 
     /** {@code :65} — the swept box, split out so a probe can pin the inflation. */

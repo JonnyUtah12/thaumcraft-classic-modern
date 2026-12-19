@@ -85,6 +85,12 @@ public final class ServerNetworkHooks {
         // the player is standing at a table.
         if (serverPlayer.level().getBlockEntity(payload.tablePos())
                 instanceof com.jonnyutah12.thaumcraftclassic.tiles.TileResearchTable table) {
+            // Same sender gate combineAspects enforces: without it a crafted
+            // client could write hex entries into any loaded table in the
+            // world (review fix 2026-12-18).
+            if (!table.stillValid(serverPlayer)) {
+                return;
+            }
             table.placeAspect(payload.q(), payload.r(),
                     payload.aspectTag().map(Aspect::getAspect).orElse(null), serverPlayer);
             return;

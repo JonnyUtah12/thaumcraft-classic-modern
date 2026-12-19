@@ -155,6 +155,11 @@ public final class CatalogResources {
             BLOCKS.register("blockmanapod", () -> new BlockManaPod(BlockBehaviour.Properties.of()
                     .destroyTime(0.5F)
                     .sound(SoundType.GRASS)
+                    // randomTick is the ONLY driver of BlockManaPod.checkGrowth on
+                    // 1.21.1 — without this flag the pod never ages past 0 and mana
+                    // beans are unobtainable (review fix 2026-12-18; same gate the
+                    // taint lane pins in TaintGameTest).
+                    .randomTicks()
                     .noOcclusion()));
 
     /** Block item under the block id, as the original registered it. */
