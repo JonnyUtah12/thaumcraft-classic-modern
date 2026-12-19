@@ -605,9 +605,19 @@ public class TileInfusionMatrix extends BlockEntity implements BlockDeviceBase.T
                 }
                 list.add(entry);
             }
-            // pending components are re-derived from the matched recipe id on
-            // load; store the concrete pedestal copies like the original did.
+            // The original stored the concrete pedestal copies; the port stores
+            // the matched Ingredients and reads them back in loadAdditional, so a
+            // mid-craft chunk reload resumes consumption instead of finishing
+            // the craft with the remaining components untouched on their
+            // pedestals (review fix 2026-12-18).
             tag.put("pendingcomponents", list);
+        }
+        if (this.recipeEnchantment != null) {
+            final net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment>
+                    enchKey = this.recipeEnchantment.getKey();
+            if (enchKey != null) {
+                tag.putString("recipeench", enchKey.location().toString());
+            }
         }
         if (this.recipeInput != null) {
             final net.minecraft.nbt.Tag encoded = encodeIngredient(registries, this.recipeInput);
@@ -650,6 +660,32 @@ public class TileInfusionMatrix extends BlockEntity implements BlockDeviceBase.T
         this.recipeInstability = tag.getInt("recipeinst");
         this.recipeType = tag.getInt("recipetype");
         this.recipeXP = tag.getInt("recipexp");
+        // Resume a mid-craft state across a chunk reload: the pending component
+        // list and the enchantment target are part of the craft, not re-derivable
+        // after the pedestals have moved (review fix 2026-12-18).
+        if (tag.contains("pendingcomponents")) {
+            final ListTag pendingList = tag.getList("pendingcomponents", Tag.TAG_COMPOUND);
+            final List<Ingredient> pending = new ArrayList<>(pendingList.size());
+            for (int i = 0; i < pendingList.size(); i++) {
+                final CompoundTag entry = pendingList.getCompound(i);
+                if (entry.contains("value")) {
+                    final Ingredient ingredient = decodeIngredient(registries, entry.get("value"));
+                    if (ingredient != null) {
+                        pending.add(ingredient);
+                    }
+                }
+            }
+            this.pendingComponents = pending;
+        }
+        final String ench = tag.getString("recipeench");
+        if (!ench.isEmpty()) {
+            this.recipeEnchantment = registries
+                    .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .get(net.minecraft.resources.ResourceKey.create(
+                            net.minecraft.core.registries.Registries.ENCHANTMENT,
+                            ResourceLocation.parse(ench)))
+                    .orElse(null);
+        }
         final String player = tag.getString("recipeplayer");
         this.recipePlayer = player.isEmpty() ? null : UUID.fromString(player);
     }
