@@ -21,6 +21,12 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Review fix 2026-12-18: the ledger contract was only enforced by the
+      # JUnit twin (whose regex diverged) and drifted — 25 malformed rows and a
+      # dangling citation shipped green. The checker now gates the build job.
+      - name: BD ledger contract (scripts/bd_ledger.py check)
+        run: python3 scripts/bd_ledger.py check
+
       - name: Build with Gradle
         run: ./gradlew build
 
