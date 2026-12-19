@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "_comment": "Review fix 2026-12-18: this stair shipped with no loot table and silently vanished when broken; the original dropped itself. Plain self entry, the vanilla-stairs convention \u2014 the item carries no state, placement re-derives facing from the player.",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockstairsgreatwood"
+        }
+      ]
+    }
+  ]
+}

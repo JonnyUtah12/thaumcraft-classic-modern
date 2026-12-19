@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "_comment": "Review fix 2026-12-18: this block shipped with no loot table and silently vanished when broken; the original dropped itself.",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blocklifter"
+        }
+      ]
+    }
+  ]
+}

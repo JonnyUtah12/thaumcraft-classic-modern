@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "_comment": "Review fix 2026-12-18: the magic box shipped with no loot table and silently vanished when broken; the original dropped itself. Self entry only: the box's inventory is a linked-cluster proxy, so copy_contents is deliberately NOT applied (one box of a cluster proxying the whole cluster's inventory would dupe it); cluster contents on break is a separate lane.",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockmagicbox"
+        }
+      ]
+    }
+  ]
+}

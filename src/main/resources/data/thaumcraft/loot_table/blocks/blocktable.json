@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "_comment": "Review fix 2026-12-18: this block shipped with no loot table and silently vanished when broken; the original dropped itself with its metadata kept on the stack. One pool, self entry, and the minecraft:copy_state function writes the variant into the block_state component \u2014 the same component the pick-block path writes (VariantStateItems.withVariant), so the dropped stack places back as the same variant (D-001 family, variants 0..15).",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "functions": [
+        {
+          "function": "minecraft:copy_state",
+          "block": "thaumcraft:blocktable",
+          "properties": [
+            "variant"
+          ]
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blocktable"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "_comment": "Review fix 2026-12-18: the legacy double-slab id (registered as a second slab instance so the content-mapping row resolves) shipped with no loot table and silently vanished when broken. Self-drop with the variant kept via copy_state, mirroring the merged slab's table; the original double slab dropped quantity 1.",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "functions": [
+        {
+          "function": "minecraft:copy_state",
+          "block": "thaumcraft:blockcosmeticdoubleslabwood",
+          "properties": [
+            "variant"
+          ]
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockcosmeticdoubleslabwood"
+        }
+      ]
+    }
+  ]
+}
