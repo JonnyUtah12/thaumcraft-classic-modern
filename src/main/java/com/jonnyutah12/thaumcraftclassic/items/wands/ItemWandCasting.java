@@ -570,7 +570,7 @@ public class ItemWandCasting extends Item implements VisContainerItem, IVisConta
             return InteractionResultHolder.consume(stack);
         }
         return switch (result.status()) {
-            case CLIENT, NO_FOCUS, UNSUPPORTED -> InteractionResultHolder.pass(stack);
+            case CLIENT, NO_FOCUS, UNSUPPORTED, COOLDOWN -> InteractionResultHolder.pass(stack);
             case UNPAID, NO_EFFECT -> InteractionResultHolder.fail(stack);
             case CAST -> InteractionResultHolder.success(stack);
             case CHANNELED -> InteractionResultHolder.consume(stack);

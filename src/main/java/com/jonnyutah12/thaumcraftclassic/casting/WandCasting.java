@@ -62,6 +62,13 @@ public final class WandCasting {
         /** The focus has no registered spell body yet. */
         UNSUPPORTED,
         /**
+         * The caster is inside a focus activation cooldown — the original's
+         * {@code !WandManager.isOnCooldown(player)} gate at the use site
+         * ({@code ItemWandCasting.java:551}); the use falls through to super,
+         * like the original's pass-through.
+         */
+        COOLDOWN,
+        /**
          * The focus's combination runs per tick (the original's channel, TC-M6-03-s):
          * the right-click started the use and nothing has been paid yet — each tick
          * pays for itself through {@link #channelTick}.
@@ -161,6 +168,18 @@ public final class WandCasting {
         if (FocusCombinations.channeled(focus.tag(), ItemFocus.upgrades(focusStack))) {
             return CastResult.of(Status.CHANNELED);
         }
+        // The original gates activation on the per-caster cooldown and arms it
+        // BEFORE delegating to the focus — so even a cast that then fails to pay
+        // or fire leaves the cooldown armed (WandManager.java:836-860,
+        // ItemWandCasting.java:551-552). The port mirrors both sites (review
+        // fix 2026-12-18: the cooldown was modelled in FocusCombinations but
+        // never enforced, so packet-spam/autoclicker could fire a hellbat once
+        // per tick).
+        if (isOnActivationCooldown(player)) {
+            return CastResult.of(Status.COOLDOWN);
+        }
+        setActivationCooldown(player,
+                FocusCombinations.cooldown(focus.tag(), ItemFocus.upgrades(focusStack)));
         return fire(wand, wandStack, player, level, hand, focusStack, focus, behavior);
     }
 
@@ -244,6 +263,41 @@ public final class WandCasting {
             final int restored = wand.getVis(wandStack, aspect) + cost.getAmount(aspect);
             wand.storeVis(wandStack, aspect, restored);
         }
+    }
+
+    // ------------------------------------------------------ activation cooldown
+    // The original's WandManager cooldown (WandManager.java:836-860): a
+    // per-caster expiry map keyed by entity id, checked at the use site and
+    // armed at activation. The original's maps were static and never cleared;
+    // the port follows its own static-state rule (cf. visnet/VisNetworkHooks)
+    // and drops the map on server stop through casting/CastingHooks.
+
+    private static final java.util.concurrent.ConcurrentHashMap<Integer, Long> ACTIVATION_COOLDOWN =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Original {@code WandManager.isOnCooldown}: true while the caster is inside an activation cooldown. */
+    public static boolean isOnActivationCooldown(final Player player) {
+        final Long expiry = ACTIVATION_COOLDOWN.get(player.getId());
+        return expiry != null && expiry > System.currentTimeMillis();
+    }
+
+    /** Original {@code WandManager.setCooldown}: arms the caster's cooldown; {@code 0} clears it. */
+    public static void setActivationCooldown(final Player player, final int cooldownMs) {
+        if (cooldownMs <= 0) {
+            ACTIVATION_COOLDOWN.remove(player.getId());
+        } else {
+            ACTIVATION_COOLDOWN.put(player.getId(), System.currentTimeMillis() + cooldownMs);
+        }
+    }
+
+    /** Probe seam: clears one caster's activation cooldown. */
+    public static void clearActivationCooldown(final Player player) {
+        ACTIVATION_COOLDOWN.remove(player.getId());
+    }
+
+    /** Drops the whole map — called from {@link CastingHooks} on server stop. */
+    public static void clearAllActivationCooldowns() {
+        ACTIVATION_COOLDOWN.clear();
     }
 
     private WandCasting() {

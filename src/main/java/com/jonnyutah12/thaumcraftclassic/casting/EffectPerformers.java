@@ -239,7 +239,7 @@ public final class EffectPerformers {
             // The seam paid the first block; the loop pays each further one,
             // and the original's loop breaks the moment the wand cannot pay.
             if (paid > 0 && !context.wand().consumeAllVis(
-                    context.wandStack(), context.player(), context.cost(), true, false)) {
+                    context.wandStack(), context.player(), context.baseCost(), true, false)) {
                 break;
             }
             wardBlock(level, pos, warded, owner);

@@ -120,6 +120,15 @@ public final class FociBehaviorsGameTest {
         helper.assertTrue(result.untouched(), "a no-effect cast reports nothing paid");
         helper.assertTrue(wandItem.getVis(wand, ignis) == 2000 && wandItem.getVis(wand, perditio) == 2000,
                 "the refund must restore both aspects exactly");
+        // The original arms the activation cooldown BEFORE delegating to the
+        // focus (WandManager.java:836-860, ItemWandCasting.java:551-552), so
+        // even this refunded cast left the fireball combination's cooldown
+        // running — the enforcement the modelled value finally got in
+        // review-fix-2026-12-18. Pin it, then clear it so the billing
+        // assertions below measure the price, not the rate gate.
+        helper.assertTrue(WandCasting.isOnActivationCooldown(player),
+                "a fired activation arms the combination's cooldown even when the cast refunded");
+        WandCasting.clearActivationCooldown(player);
 
         // 2. With a recorder the cast succeeds, at the combination's price and with the
         //    original's projectile parameters.
@@ -150,6 +159,8 @@ public final class FociBehaviorsGameTest {
         }
         helper.assertTrue(!SpellEffects.isRegistered(SpellEffect.Projectile.EXPLOSIVE_ORB),
                 "the probe must clean up its handler");
+        helper.assertTrue(WandCasting.isOnActivationCooldown(player),
+                "the successful cast re-arms the fireball combination's activation cooldown");
         helper.succeed();
     }
 
