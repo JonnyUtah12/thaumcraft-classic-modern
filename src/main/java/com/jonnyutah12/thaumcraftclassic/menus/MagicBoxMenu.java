@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.menus;
 
 import com.jonnyutah12.thaumcraftclassic.client.ContainerLayout;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileMagicBox;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -21,9 +22,9 @@ import net.minecraft.world.item.ItemStack;
  * This port is faithful to that container model: the menu binds one page of
  * up to 27 box slots, and menu buttons {@link #BUTTON_PAGE_PREV} /
  * {@link #BUTTON_PAGE_NEXT} move the bound window one page at a time by
- * rewriting the bound slots' box-slot indices (1.21.1 has no
- * {@code replaceSlot}; {@code Slot#index} is the public field the original's
- * clear-and-rebind manipulated, so rewriting it is the same operation). The
+ * swapping the bound {@link Slot} objects (review fix 2026-12-18: the first
+ * port rewrote {@code Slot#index}, which 1.21.1 item access never reads —
+ * see {@link #setPage}). The
  * 1.7.10 GUI itself had no paging control — the ClientHandler swapped in a
  * {@code ContainerChest} over every row — so the arrows the screen draws are
  * authored (BD-17). The current page and the box's slot count are data slots,
@@ -75,7 +76,7 @@ public class MagicBoxMenu extends AbstractContainerMenu {
     };
 
     public MagicBoxMenu(final int id, final Inventory playerInventory, final TileMagicBox box) {
-        super(null, id);
+        super(CatalogFurniture.MENU_MAGIC_BOX.get(), id);
         this.box = box;
         this.boxSlotCount = box.getContainerSize();
         // The original bindBoxInventory(0): three rows of nine, one page.
@@ -83,8 +84,8 @@ public class MagicBoxMenu extends AbstractContainerMenu {
         for (int i = 0; i < pageSlots; i++) {
             this.addSlot(new Slot(box, i, 8 + (i % 9) * 18, 18 + (i / 9) * 18));
         }
-        // The bound page's slot count: the rebind rewrites exactly these slots'
-        // box-slot indices (Slot#getContainerSlot reads Slot.index).
+        // The bound page's slot count: the rebind swaps exactly these slots to
+        // the new page's box-slot window (see setPage).
         this.boxSlotCountRef = pageSlots;
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 9; j++) {
@@ -122,6 +123,19 @@ public class MagicBoxMenu extends AbstractContainerMenu {
     /**
      * The original's rebind: move the window one page and rewrite the bound
      * slots' box-slot indices, clamped to the box's page range.
+     *
+     * <p>Review fix 2026-12-18: the rebind wrote {@code Slot#index} — the menu
+     * position — but 1.21.1 item access goes through the slot's private final
+     * container binding ({@code Slot#getItem}/{@code getContainerSlot} read
+     * {@code slot}, not {@code index}), so paging was a silent no-op and box
+     * slots past the first page were unreachable. 1.21.1 has no
+     * {@code replaceSlot}; the list {@code addSlot} builds is mutable through
+     * {@link #getSlots()}, so the rebind swaps whole {@link Slot} objects —
+     * the same clear-and-rebind the original performed on its single
+     * slot-number field. The client keeps its page-0 bindings and lets the
+     * slot channel drive its display (this menu's documented model), so only
+     * the server rebinds; {@link #broadcastFullState()} then pushes the new
+     * window immediately instead of waiting a tick.</p>
      */
     private void setPage(final int target) {
         final int next = ContainerLayout.clampPage(target, getPageCount());
@@ -131,8 +145,12 @@ public class MagicBoxMenu extends AbstractContainerMenu {
         this.page = next;
         final int start = ContainerLayout.magicBoxPageStart(next);
         for (int i = 0; i < this.boxSlotCountRef; i++) {
-            this.slots.get(i).index = start + i;
+            final Slot old = this.slots.get(i);
+            final Slot rebound = new Slot(this.box, start + i, old.x, old.y);
+            rebound.index = i;
+            this.slots.set(i, rebound);
         }
+        this.broadcastFullState();
     }
 
     @Override

@@ -419,8 +419,12 @@ public final class CatalogFurnitureGameTest {
     /**
      * TC-M7-04-m4: the magic box binds one 3-row page (the original's
      * {@code bindBoxInventory(row)}) and the page buttons rebind the window by
-     * rewriting the bound slots' box-slot indices, clamped to the box's page
-     * range; page and slot count are data slots, so the client sees synced state.
+     * swapping the bound slots' box-slot bindings, clamped to the box's page
+     * range; page and slot count are data slots, so the client sees synced
+     * state. Review fix 2026-12-18: this probe used to pin {@code Slot#index}
+     * — the menu position — which is the field the broken rebind wrote, so the
+     * probe passed while paging did nothing; it now pins
+     * {@code getContainerSlot}, the binding item access actually reads.
      */
     @GameTest(template = "empty")
     public static void magicBoxPagesRebindTheBoundSlots(final GameTestHelper helper) {
@@ -448,7 +452,7 @@ public final class CatalogFurnitureGameTest {
                 "81 slots span three pages, starting at page 0");
         helper.assertTrue(menu.containerData().get(MagicBoxMenu.DATA_BOX_SLOTS) == 81,
                 "the client learns the box size from its data slot");
-        helper.assertTrue(menu.slots.get(0).index == 0 && menu.slots.get(26).index == 26,
+        helper.assertTrue(menu.slots.get(0).getContainerSlot() == 0 && menu.slots.get(26).getContainerSlot() == 26,
                 "page 0 binds box slots 0..26 (the original's (j + 0) * 9 + k)");
 
         helper.assertTrue(menu.clickMenuButton(player, MagicBoxMenu.BUTTON_PAGE_NEXT),
@@ -456,13 +460,13 @@ public final class CatalogFurnitureGameTest {
         helper.assertTrue(menu.getCurrentPage() == 1
                         && menu.containerData().get(MagicBoxMenu.DATA_PAGE) == 1,
                 "the page moves and its data slot follows");
-        helper.assertTrue(menu.slots.get(0).index == 27 && menu.slots.get(26).index == 53,
+        helper.assertTrue(menu.slots.get(0).getContainerSlot() == 27 && menu.slots.get(26).getContainerSlot() == 53,
                 "page 1 rebinds to box slots 27..53 (the original's refreshInventory)");
 
         helper.assertTrue(menu.clickMenuButton(player, MagicBoxMenu.BUTTON_PAGE_NEXT),
                 "the third page must be reachable");
-        helper.assertTrue(menu.getCurrentPage() == 2 && menu.slots.get(0).index == 54
-                        && menu.slots.get(26).index == 80,
+        helper.assertTrue(menu.getCurrentPage() == 2 && menu.slots.get(0).getContainerSlot() == 54
+                        && menu.slots.get(26).getContainerSlot() == 80,
                 "page 2 rebinds to the box's last 27 slots, 54..80");
 
         // Clamps at both ends: a press past the last page keeps it.
@@ -471,11 +475,11 @@ public final class CatalogFurnitureGameTest {
         helper.assertTrue(menu.clickMenuButton(player, MagicBoxMenu.BUTTON_PAGE_PREV),
                 "the prev-page button must be answered");
         helper.assertTrue(menu.getCurrentPage() == 1
-                        && menu.slots.get(0).index == 27 && menu.slots.get(26).index == 53,
+                        && menu.slots.get(0).getContainerSlot() == 27 && menu.slots.get(26).getContainerSlot() == 53,
                 "page 1 rebinds back to box slots 27..53");
         menu.clickMenuButton(player, MagicBoxMenu.BUTTON_PAGE_PREV);
         helper.assertTrue(menu.getCurrentPage() == 0
-                        && menu.slots.get(0).index == 0 && menu.slots.get(26).index == 26,
+                        && menu.slots.get(0).getContainerSlot() == 0 && menu.slots.get(26).getContainerSlot() == 26,
                 "page 0 rebinds back to box slots 0..26");
         menu.clickMenuButton(player, MagicBoxMenu.BUTTON_PAGE_PREV);
         helper.assertTrue(menu.getCurrentPage() == 0, "page 0 clamps the prev button");

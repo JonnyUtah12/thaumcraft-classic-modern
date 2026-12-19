@@ -352,8 +352,12 @@ class MenuTypeScreenCoverageTest {
         assertEquals(1, MagicBoxMenu.DATA_BOX_SLOTS,
                 "the client can't flood-fill the cluster itself, so the size is synced");
         final String menu = readSource("src/main/java/com/jonnyutah12/thaumcraftclassic/menus/MagicBoxMenu.java");
-        assertTrue(menu.contains(".index = start + i"),
-                "the rebind rewrites the bound slots' box-slot indices (the original's clear-and-rebind)");
+        assertTrue(menu.contains("new Slot(this.box, start + i")
+                        && menu.contains("this.slots.set(i, rebound)"),
+                "the rebind swaps the bound slots to the new page's box-slot window "
+                        + "(review fix 2026-12-18: the first port rewrote Slot#index — the "
+                        + "menu position — which 1.21.1 item access never reads; the swap "
+                        + "is the same clear-and-rebind the original performed)");
         assertTrue(menu.contains("ContainerLayout.MAGIC_BOX_PAGE_SLOTS"),
                 "the page size is the original's 3 rows of 9");
         assertTrue(menu.contains("ContainerLayout.clampPage"),
