@@ -1095,7 +1095,7 @@ public final class CultistClericGameTest {
                 // suite. age == 161 is the clamp's signature; nothing else in an air cell
                 // can produce it for a gravity-free, owner-excluded, non-colliding orb.
                 final int plainAge = plain.tickCount;
-                helper.assertTrue(plainAge == EntityGolemOrb.LIFETIME + 1,
+                helper.assertTrue(plainAge == 161,
                         ":85 PLAIN EDGE MECHANISM — the plain orb's removal must be the CLAMP at"
                                 + " tickCount > 160: it fires on the first entity tick past the edge and"
                                 + " a removed entity's clock stops, so the age at removal reads exactly"

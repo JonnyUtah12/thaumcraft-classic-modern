@@ -369,7 +369,7 @@ public final class CrucibleGameTest {
             //    onBlockActivated bucket branch).
             thrower.getInventory().setItem(0, new ItemStack(Items.WATER_BUCKET));
             crucible.useWithItem(level, at, thrower, InteractionHand.MAIN_HAND);
-            helper.assertTrue(crucible.tank().getFluidAmount() == CrucibleStateMachine.TANK_CAPACITY,
+            helper.assertTrue(crucible.tank().getFluidAmount() == 1000,
                     "a water bucket must fill the 1000 mB tank, got "
                             + crucible.tank().getFluidAmount());
 
@@ -388,7 +388,7 @@ public final class CrucibleGameTest {
             helper.assertTrue(crucible.isBoiling(),
                     "the crucible must cross the boiling point with a heat source below, heat="
                             + crucible.heat() + " after " + ticks + " ticks");
-            helper.assertTrue(crucible.heat() >= CrucibleStateMachine.IGNITION_EDGE,
+            helper.assertTrue(crucible.heat() >= 151,
                     "the ignition edge is heat " + CrucibleStateMachine.IGNITION_EDGE + ", got "
                             + crucible.heat());
             helper.assertTrue(ignited, "the 150 -> 151 step must be the ignition edge");

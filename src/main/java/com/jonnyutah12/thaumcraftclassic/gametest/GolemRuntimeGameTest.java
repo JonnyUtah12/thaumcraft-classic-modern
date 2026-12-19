@@ -74,7 +74,10 @@ public final class GolemRuntimeGameTest {
     }
 
     private static void clearGolemCaches() {
-        GolemHelper.clearJarListForTest();
+        // Review fix 2026-12-18: the jar list is a process-wide static and game
+        // tests run CONCURRENTLY in a batch — clearing it starves other probes'
+        // jar lookups (the sibling golem probes document this and deliberately
+        // skip the call; it once broke InfusionAltarGameTest's potentia drain).
         GolemHelper.clearItemTimeoutsForTest();
     }
 

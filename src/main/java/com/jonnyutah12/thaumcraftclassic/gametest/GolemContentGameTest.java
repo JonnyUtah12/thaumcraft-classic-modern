@@ -83,20 +83,25 @@ public final class GolemContentGameTest {
         helper.assertTrue(type == CatalogGolems.GOLEM.get(), "thaumcraft:golem resolves to the catalog holder");
         helper.assertTrue(type.getCategory() == MobCategory.MISC,
                 "the golem family is MISC in 1.21.1 (the vanilla iron/snow golem category); got " + type.getCategory());
-        helper.assertTrue(type.getWidth() == EntityGolemBase.WIDTH && type.getHeight() == EntityGolemBase.HEIGHT,
+        // Literal pins (review fix 2026-12-18): asserting against EntityGolemBase's
+        // own constants was a tautology — mutating them kept this green. The
+        // literals are the original's figures cited above.
+        helper.assertTrue(type.getWidth() == 0.4F && type.getHeight() == 0.95F,
                 "the original's func_70105_a(0.4F, 0.95F) hitbox, got "
                         + type.getWidth() + "x" + type.getHeight());
-        helper.assertTrue(type.clientTrackingRange() == EntityGolemBase.TRACKING_RANGE
-                        && type.updateInterval() == EntityGolemBase.UPDATE_INTERVAL,
+        helper.assertTrue(type.clientTrackingRange() == 64 && type.updateInterval() == 3,
                 "the original registration registerModEntity(..., 64, 3, true): got range "
                         + type.clientTrackingRange() + ", interval " + type.updateInterval());
 
         final var attributes = EntityGolemBase.createAttributes().build();
-        assertAttribute(helper, attributes, Attributes.MAX_HEALTH, EntityGolemBase.BASE_HEALTH, "MAX_HEALTH");
-        assertAttribute(helper, attributes, Attributes.ATTACK_DAMAGE, EntityGolemBase.BASE_ATTACK_DAMAGE, "ATTACK_DAMAGE");
-        assertAttribute(helper, attributes, Attributes.MOVEMENT_SPEED, EntityGolemBase.BASE_MOVEMENT_SPEED, "MOVEMENT_SPEED");
-        assertAttribute(helper, attributes, Attributes.FOLLOW_RANGE, EntityGolemBase.BASE_FOLLOW_RANGE, "FOLLOW_RANGE");
-        assertAttribute(helper, attributes, Attributes.STEP_HEIGHT, EntityGolemBase.STEP_HEIGHT, "STEP_HEIGHT");
+        // Literal pins (review fix 2026-12-18): the original's func_110147_ax
+        // attribute set — health 20, attack 1, speed 0.6, follow range 32 —
+        // plus the constructor's step height 1.0 (this probe's javadoc).
+        assertAttribute(helper, attributes, Attributes.MAX_HEALTH, 20.0, "MAX_HEALTH");
+        assertAttribute(helper, attributes, Attributes.ATTACK_DAMAGE, 1.0, "ATTACK_DAMAGE");
+        assertAttribute(helper, attributes, Attributes.MOVEMENT_SPEED, 0.6, "MOVEMENT_SPEED");
+        assertAttribute(helper, attributes, Attributes.FOLLOW_RANGE, 32.0, "FOLLOW_RANGE");
+        assertAttribute(helper, attributes, Attributes.STEP_HEIGHT, 1.0, "STEP_HEIGHT");
 
         // Every registered entity type needs a live instance factory; a null here
         // means the attribute/type pair never made it into the level.

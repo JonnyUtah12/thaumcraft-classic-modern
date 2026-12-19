@@ -71,7 +71,9 @@ public final class TaintMonsterGameTest {
         assertBox(helper, "thaumslime", 0.5D, 0.5D);
         assertBox(helper, "taintacle", TaintacleAiLogic.WIDTH, TaintacleAiLogic.HEIGHT);        // :30
         assertBox(helper, "taintacletiny", TaintacleAiLogic.SMALL_WIDTH, TaintacleAiLogic.SMALL_HEIGHT); // Small:14
-        assertBox(helper, "taintaclegiant", TaintacleGiantAiLogic.WIDTH, TaintacleGiantAiLogic.HEIGHT);  // Giant:24
+        // Literal pins (review fix 2026-12-18): the originals cited in the messages
+        // below — asserting the constants against themselves was a tautology.
+        assertBox(helper, "taintaclegiant", 1.1F, 6.0F);  // Giant:24
         assertBox(helper, "taintspore", 0.5D, 0.5D);   // Spore:31 + :51 (max(0.15*2, 0.5))
         assertBox(helper, "taintswarmer", 1.0D, 1.0D); // Swarmer:27 — its OWN fixed box
         assertBox(helper, "taintswarm", 2.0D, 2.0D);
@@ -143,8 +145,8 @@ public final class TaintMonsterGameTest {
                 "EntityTaintacleSmall.java:15 sets the xp reward to 0 — a taintlet is worth nothing");
 
         final EntityTaintacleGiant giant = new EntityTaintacleGiant(CatalogTaintMobs.TAINTACLE_GIANT.get(), level);
-        helper.assertTrue(giant.getAttributeValue(Attributes.MAX_HEALTH) == TaintacleGiantAiLogic.HEALTH
-                        && giant.getAttributeValue(Attributes.ATTACK_DAMAGE) == TaintacleGiantAiLogic.ATTACK,
+        helper.assertTrue(giant.getAttributeValue(Attributes.MAX_HEALTH) == 125.0
+                        && giant.getAttributeValue(Attributes.ATTACK_DAMAGE) == 9.0,
                 "EntityTaintacleGiant.java:31-32 is 125 health / 9 attack");
         helper.assertTrue(TaintacleGiantAiLogic.XP == 20,
                 "EntityTaintacleGiant.java:25 sets field_70728_aV to 20");
@@ -450,15 +452,15 @@ public final class TaintMonsterGameTest {
         // :110-126 — a server hit over 35 enrages (anger 0) and the hit's damage is
         // then CAPPED to 35. A 100-damage blow leaves 125 - 35 = 90.
         giant.hurt(level.damageSources().generic(), 100.0F);
-        helper.assertTrue(giant.getAnger() == TaintacleGiantAiLogic.ANGER_ON_ENRAGE,
+        helper.assertTrue(giant.getAnger() == 200,
                 "EntityTaintacleGiant.java:116 sets the anger to 200 on the enrage, got " + giant.getAnger());
-        helper.assertTrue(giant.getHealth() == TaintacleGiantAiLogic.HEALTH - TaintacleGiantAiLogic.ENRAGE_DAMAGE_CAP,
+        helper.assertTrue(giant.getHealth() == 90.0, // 125 health - 35 damage cap (Giant:116)
                 "EntityTaintacleGiant.java:126 caps the blow to 35, so 125 health must land on 90, got "
                         + giant.getHealth());
 
         // :111 — the enrage needs anger == 0, so a second big blow cannot re-enrage.
         giant.hurt(level.damageSources().generic(), 100.0F);
-        helper.assertTrue(giant.getAnger() == TaintacleGiantAiLogic.ANGER_ON_ENRAGE,
+        helper.assertTrue(giant.getAnger() == 200,
                 "EntityTaintacleGiant.java:111 — anger must not re-arm while it is already 200");
 
         // :43-45 — anger ticks down 1 per tick, so the boss enrages at most once per 200 ticks.
