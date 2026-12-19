@@ -7,6 +7,7 @@ import com.jonnyutah12.thaumcraftclassic.player.ModAttachments;
 import com.jonnyutah12.thaumcraftclassic.player.PlayerKnowledgeData;
 import com.jonnyutah12.thaumcraftclassic.recipes.CrucibleRecipe;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCrucible;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogThaumatorium;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileThaumatorium;
 import net.minecraft.resources.ResourceLocation;
@@ -151,7 +152,7 @@ public class ThaumatoriumMenu extends AbstractContainerMenu {
 
     public ThaumatoriumMenu(final int id, final Inventory playerInventory,
                             final TileThaumatorium thaumatorium) {
-        super(null, id);
+        super(CatalogThaumatorium.MENU_THAUMATORIUM.get(), id);
         this.thaumatorium = thaumatorium;
         this.playerInventory = playerInventory;
 
@@ -500,8 +501,10 @@ public class ThaumatoriumMenu extends AbstractContainerMenu {
         }
         final ItemStack stack = slot.getItem();
         final ItemStack original = stack.copy();
-        if (slotId == SLOT_CATALYST || slotId == SLOT_PREVIEW) {
+        if (slotId == SLOT_CATALYST) {
             // Original par2 == 0: moveItemStackTo(stack, 28, 37) — the hotbar.
+            // The preview slot is deliberately NOT routable: it is a display
+            // value refilled every tick (review fix 2026-12-18).
             if (!moveItemStackTo(stack, HOTBAR_FIRST, SLOT_COUNT, false)) {
                 return ItemStack.EMPTY;
             }
@@ -552,6 +555,13 @@ public class ThaumatoriumMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(final ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(final Player player) {
+            // The preview is a display value refilled every tick from the matched
+            // recipe — taking it would mint free items (review fix 2026-12-18).
             return false;
         }
     }

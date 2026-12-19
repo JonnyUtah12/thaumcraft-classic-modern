@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.menus;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.client.ContainerLayout;
 import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogArcaneWorkbench;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneWorkbench;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -102,7 +103,7 @@ public class ArcaneWorkbenchMenu extends AbstractContainerMenu {
 
     public ArcaneWorkbenchMenu(final int id, final Inventory playerInventory,
                                final TileArcaneWorkbench bench) {
-        super(null, id);
+        super(CatalogArcaneWorkbench.MENU_ARCANE_WORKBENCH.get(), id);
         this.bench = bench;
         this.playerInventory = playerInventory;
 
@@ -299,6 +300,16 @@ public class ArcaneWorkbenchMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, PLAYER_FIRST, SLOT_COUNT, true)) {
                 return ItemStack.EMPTY;
             }
+            // moveItemStackTo bypasses ResultSlot.onTake — the seam that pays
+            // the vis and consumes the grid. Without this mirror a shift-click
+            // took the result for free and updateCrafting refilled it from the
+            // untouched grid (review fix 2026-12-18). Same best-effort
+            // semantics as onTake: the take already happened, payment rides
+            // after it, and an unaffordable take still moves — matching the
+            // click path exactly.
+            this.bench.payVisOnTake(player);
+            this.bench.consumeGrid();
+            this.bench.setChanged();
         } else if (index >= PLAYER_FIRST && index < HOTBAR_FIRST) {
             if (holdsVis(stack)) {
                 if (!moveItemStackTo(stack, SLOT_WAND, SLOT_WAND + 1, false)) {
