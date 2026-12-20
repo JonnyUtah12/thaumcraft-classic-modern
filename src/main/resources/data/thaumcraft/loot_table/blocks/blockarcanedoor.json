@@ -1,13 +1,13 @@
 {
   "type": "minecraft:block",
-  "_comment": "Review fix 2026-12-18: the arcane door shipped with no loot table and silently vanished when broken; the original dropped itself. Plain self entry, the vanilla-door convention: the two-part block drops once whichever half is broken.",
+  "_comment": "Review fix 2026-12-18: the arcane door shipped with no loot table and silently vanished when broken; the original dropped itself. The drop names the door's real item id thaumcraft:itemarcanedoor (ItemArcaneDoor \u2014 the block id has no item of its own). Plain self entry, the vanilla-door convention: the two-part block drops once whichever half is broken.",
   "pools": [
     {
       "rolls": 1.0,
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "thaumcraft:blockarcanedoor"
+          "name": "thaumcraft:itemarcanedoor"
         }
       ]
     }

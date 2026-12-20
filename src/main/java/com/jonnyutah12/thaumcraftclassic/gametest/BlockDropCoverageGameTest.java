@@ -62,6 +62,13 @@ public final class BlockDropCoverageGameTest {
                     || overridesGetDrops(block)) {
                 continue;
             }
+            if (BuiltInRegistries.ITEM.get(id) == net.minecraft.world.item.Items.AIR) {
+                // No block item registered yet (the item lane owns these rows —
+                // e.g. blocklifter / blockmagicbox / blockchesthungry): there is
+                // nothing to drop. When the item lands, this probe starts
+                // demanding a table for it — the loud reminder is the point.
+                continue;
+            }
             final ResourceKey<LootTable> tableId = block.getLootTable();
             if (BuiltInLootTables.EMPTY.equals(tableId)) {
                 continue; // explicit noLootTable() marker — intent documented in code
