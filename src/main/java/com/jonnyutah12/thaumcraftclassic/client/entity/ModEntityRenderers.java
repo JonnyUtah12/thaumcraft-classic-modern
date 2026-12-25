@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.client.entity;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.entities.EntityFallingTaint;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBase;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBobber;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityBrainyZombie;
@@ -23,7 +24,14 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCreeper;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSpider;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSpore;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSporeSwarmer;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSwarm;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintVillager;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintacle;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintacleSmall;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityThaumicSlime;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityTaintacleGiant;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
@@ -148,6 +156,13 @@ public final class ModEntityRenderers {
         registerTaintCreeper(event, CatalogTaintMobs.TAINTED_CREEPER.get());
         registerTaintSpider(event, CatalogTaintMobs.TAINT_SPIDER.get());
         registerTaintVillager(event, CatalogTaintMobs.TAINTED_VILLAGER.get());
+        registerTaintacles(event, CatalogTaintMobs.TAINTACLE.get(),
+                CatalogTaintMobs.TAINTACLE_TINY.get(), CatalogTaintMobs.TAINTACLE_GIANT.get());
+        registerTaintSpores(event, CatalogTaintMobs.TAINT_SPORE.get(),
+                CatalogTaintMobs.TAINT_SWARMER.get());
+        registerTaintSwarm(event, CatalogTaintMobs.TAINT_SWARM.get());
+        registerFallingTaint(event, CatalogTaintMobs.FALLING_TAINT.get());
+        registerThaumicSlime(event, CatalogTaintMobs.THAUMIC_SLIME.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -165,6 +180,14 @@ public final class ModEntityRenderers {
         event.registerLayerDefinition(ModelFireBat.LAYER, ModelFireBat::layer);
         event.registerLayerDefinition(ModelTaintSheep.LAYER, ModelTaintSheep::layer);
         event.registerLayerDefinition(ModelTaintSheepWool.LAYER, ModelTaintSheepWool::layer);
+        event.registerLayerDefinition(ModelTaintacle.LAYER,
+                () -> ModelTaintacle.layer(ModelTaintacle.LENGTH));
+        event.registerLayerDefinition(ModelTaintacle.TINY_LAYER,
+                () -> ModelTaintacle.layer(ModelTaintacle.TINY_LENGTH));
+        event.registerLayerDefinition(ModelTaintacle.GIANT_LAYER,
+                () -> ModelTaintacle.layer(ModelTaintacle.GIANT_LENGTH));
+        event.registerLayerDefinition(ModelTaintSpore.LAYER, ModelTaintSpore::layer);
+        event.registerLayerDefinition(ModelTaintSporeSwarmer.LAYER, ModelTaintSporeSwarmer::layer);
     }
 
     /**
@@ -365,6 +388,83 @@ public final class ModEntityRenderers {
             final EntityType<EntityTaintVillager> villager) {
         // ClientProxy.java:448 — new RenderTaintVillager()
         event.registerEntityRenderer(villager, RenderTaintVillager::new);
+    }
+
+    /**
+     * The taintacle line (TC-M7-03-s batch 2, kanban {@code t_4b450720}).
+     * {@code ClientProxy.java:437-439} pairs the three types with three
+     * constructions of one class — {@code new RenderTaintacle(0.6F, 10)},
+     * {@code new RenderTaintacle(0.2F, 6)} and {@code new
+     * RenderTaintacle(1.0F, 14)} — so the seam passes each type its own
+     * {@code (shadow, length)} pair through a lambda, and the three chain
+     * geometries ({@link ModelTaintacle#LAYER}, {@link
+     * ModelTaintacle#TINY_LAYER}, {@link ModelTaintacle#GIANT_LAYER}) join
+     * {@link #registerLayers}.
+     */
+    static void registerTaintacles(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintacle> taintacle, final EntityType<EntityTaintacleSmall> tiny,
+            final EntityType<EntityTaintacleGiant> giant) {
+        // ClientProxy.java:437 — new RenderTaintacle(0.6F, 10)
+        event.registerEntityRenderer(taintacle, context -> new RenderTaintacle(context, 0.6F, 10));
+        // ClientProxy.java:438 — new RenderTaintacle(0.2F, 6)
+        event.registerEntityRenderer(tiny, context -> new RenderTaintacle(context, 0.2F, 6));
+        // ClientProxy.java:439 — new RenderTaintacle(1.0F, 14)
+        event.registerEntityRenderer(giant, context -> new RenderTaintacle(context, 1.0F, 14));
+    }
+
+    /**
+     * The spore pair (TC-M7-03-s batch 2, kanban {@code t_4b450720}).
+     * {@code ClientProxy.java:440} pairs {@code EntityTaintSpore} with {@code
+     * new RenderTaintSpore()} and {@code :441} the swarmer with {@code new
+     * RenderTaintSporeSwarmer()} — both custom geometry, so both layers
+     * ({@link ModelTaintSpore#LAYER}, {@link ModelTaintSporeSwarmer#LAYER})
+     * join {@link #registerLayers}.
+     */
+    static void registerTaintSpores(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintSpore> spore, final EntityType<EntityTaintSporeSwarmer> swarmer) {
+        // ClientProxy.java:440 — new RenderTaintSpore()
+        event.registerEntityRenderer(spore, RenderTaintSpore::new);
+        // ClientProxy.java:441 — new RenderTaintSporeSwarmer()
+        event.registerEntityRenderer(swarmer, RenderTaintSporeSwarmer::new);
+    }
+
+    /**
+     * The taint swarm seam (TC-M7-03-s batch 2, kanban {@code t_4b450720}).
+     * {@code ClientProxy.java:442} pairs {@code EntityTaintSwarm} with {@code
+     * new RenderTaintSwarm()} — a null-model, empty-draw renderer (the swarm
+     * is particles), so no layer and no model layer registration.
+     */
+    static void registerTaintSwarm(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintSwarm> swarm) {
+        // ClientProxy.java:442 — new RenderTaintSwarm()
+        event.registerEntityRenderer(swarm, RenderTaintSwarm::new);
+    }
+
+    /**
+     * The falling taint seam (TC-M7-03-s batch 2, kanban {@code
+     * t_4b450720}). {@code ClientProxy.java:434} pairs {@code
+     * EntityFallingTaint} with {@code new RenderFallingTaint()} — a block
+     * renderer, not a model renderer, so no layer registration.
+     */
+    static void registerFallingTaint(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityFallingTaint> fallingtaint) {
+        // ClientProxy.java:434 — new RenderFallingTaint()
+        event.registerEntityRenderer(fallingtaint, RenderFallingTaint::new);
+    }
+
+    /**
+     * The thaumic slime seam (TC-M7-03-s batch 2, kanban {@code
+     * t_4b450720}). {@code ClientProxy.java:435} pairs {@code
+     * EntityThaumicSlime} with {@code new RenderThaumicSlime(new
+     * ModelSlime(16), new ModelSlime(0), 0.25F)} — the vanilla slime geometry
+     * with the thaumic sheet, so the renderer self-bakes the platform's
+     * {@code SlimeModel} inner and outer trees and registers no layer (the
+     * mind spider's rule: the layer ids are vanilla's own).
+     */
+    static void registerThaumicSlime(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityThaumicSlime> thaumslime) {
+        // ClientProxy.java:435 — new RenderThaumicSlime(new ModelSlime(16), new ModelSlime(0), 0.25F)
+        event.registerEntityRenderer(thaumslime, RenderThaumicSlime::new);
     }
 
     private ModEntityRenderers() {

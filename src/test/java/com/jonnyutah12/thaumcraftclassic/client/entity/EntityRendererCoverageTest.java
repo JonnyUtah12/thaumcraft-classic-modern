@@ -44,10 +44,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * brainy and inhabited zombies, the pech, the eldritch guardian, warden and crab)
  * have renderers — 15 ids — and so do the wisp and the firebat (the TC-M7-03-s
  * sibling slice on t_155b7018: the wisp salvaged from the unmerged
- * wt/m7-renderers branch, the firebat ported fresh) and the taint animals
+ * wt/m7-renderers branch, the firebat ported fresh), the taint animals
  * (the TC-M7-03-s batch-1 slice on t_ad1ec513:
- * chicken, cow, pig, sheep, creeper, spider, villager) — 24 ids in
- * all; 13 ids do
+ * chicken, cow, pig, sheep, creeper, spider, villager) and the blocky taint
+ * family (the TC-M7-03-s batch-2 slice on t_4b450720: fallingtaint, the three
+ * taintacles, spore, swarmer, swarm, thaumslime) — 32 ids in
+ * all; 5 ids do
  * not, all of them listed below with the ledger cell that owns them, so the
  * enforceable contract is <i>rendered or declared</i>, and a new un-named id
  * fails.</p>
@@ -97,6 +99,16 @@ class EntityRendererCoverageTest {
         EXPECTED_RENDERERS.put("taintedcreeper", "RenderTaintCreeper");
         EXPECTED_RENDERERS.put("taintspider", "RenderTaintSpider");
         EXPECTED_RENDERERS.put("taintedvillager", "RenderTaintVillager");
+        // The blocky taint family is the TC-M7-03-s batch-2 slice on t_4b450720
+        // (ClientProxy.java:434, :435, :437-439, :440-442).
+        EXPECTED_RENDERERS.put("fallingtaint", "RenderFallingTaint");
+        EXPECTED_RENDERERS.put("taintacle", "RenderTaintacle");
+        EXPECTED_RENDERERS.put("taintacletiny", "RenderTaintacle");
+        EXPECTED_RENDERERS.put("taintaclegiant", "RenderTaintacle");
+        EXPECTED_RENDERERS.put("taintspore", "RenderTaintSpore");
+        EXPECTED_RENDERERS.put("taintswarmer", "RenderTaintSporeSwarmer");
+        EXPECTED_RENDERERS.put("taintswarm", "RenderTaintSwarm");
+        EXPECTED_RENDERERS.put("thaumslime", "RenderThaumicSlime");
 
         // Every other registered entity type, with the cell that owns it. The
         // renderer lane TC-M7-03-s (t_215d6fd4) is closed, and its own handoff
@@ -117,16 +129,10 @@ class EntityRendererCoverageTest {
         EXPECTED_GAPS.put("specialitemgrate", "the reference draws it with a plain item renderer "
                 + "(ClientProxy.java:410, new RenderItem()), whose 1.21.1 twin is the item entity "
                 + "renderer and not a per-type mob renderer; no card mints it");
-        final String taint = "the taint rows of docs/FEATURE_MATRIX.md name the renderers on "
-                + "TC-M7-03-s, the lane that closed at t_215d6fd4 without them";
-        EXPECTED_GAPS.put("fallingtaint", taint);
-        EXPECTED_GAPS.put("taintacle", taint);
-        EXPECTED_GAPS.put("taintacletiny", taint);
-        EXPECTED_GAPS.put("taintaclegiant", taint);
-        EXPECTED_GAPS.put("taintspore", taint);
-        EXPECTED_GAPS.put("taintswarmer", taint);
-        EXPECTED_GAPS.put("taintswarm", taint);
-        EXPECTED_GAPS.put("thaumslime", taint);
+        // (The eight taint rows — fallingtaint, the three taintacles, the spore,
+        // the swarmer, the swarm and the thaumslime — left this map on t_4b450720:
+        // the TC-M7-03-s batch-2 slice landed their renderers, so those rows now
+        // sit in EXPECTED_RENDERERS.)
         EXPECTED_GAPS.put("eldritchorb", "TC-M7-03-s sibling slice (projectiles/utility orbs): the "
                 + "reference binds RenderEldritchOrb at ClientProxy.java:458, and the crab card's "
                 + "own row of docs/FEATURE_MATRIX.md keeps the orb's draw on the renderer lane");
@@ -386,12 +392,21 @@ class EntityRendererCoverageTest {
             }
             seamParams.put(seam.group(1), params);
         }
-        // 3. The body of each seam: parameter -> renderer class.
+        // 3. The body of each seam: parameter -> renderer class. Two shapes:
+        // the bare provider reference (RenderTaintSpore::new) and the
+        // parameterised lambda the taintacle seam uses to hand each type the
+        // reference's own (shadow, length) pair (ClientProxy.java:437-439).
         final Map<String, String> paramRenderer = new LinkedHashMap<>();
         final Matcher pair = Pattern
                 .compile("event\\.registerEntityRenderer\\((\\w+),\\s*(\\w+)::new\\)").matcher(flat);
         while (pair.find()) {
             paramRenderer.put(pair.group(1), pair.group(2));
+        }
+        final Matcher lambdaPair = Pattern
+                .compile("event\\.registerEntityRenderer\\((\\w+),\\s*\\w+ -> new (\\w+)\\(")
+                .matcher(flat);
+        while (lambdaPair.find()) {
+            paramRenderer.put(lambdaPair.group(1), lambdaPair.group(2));
         }
         // 4. The event handler: seam + positional arguments -> the live holders.
         final Map<String, String> rendered = new LinkedHashMap<>();

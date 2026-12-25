@@ -341,14 +341,17 @@ class MindSpiderRendererRegistrationTest {
         // TC-M7-03-s boss/elite slice (t_92d604b8) landed the cultist line, the
         // brainy/inhabited zombies, the pech, the guardian, the warden and the
         // crab, to seventeen when the wisp/firebat sibling slice (t_155b7018)
-        // registered its pair, and to twenty-four when the taint-animal batch-1
-        // slice (t_ad1ec513) registered its seven; the blocky taint remainder
-        // (batch 2) and the furniture grate are still declared gaps.
+        // registered its pair, to twenty-four when the taint-animal batch-1
+        // slice (t_ad1ec513) registered its seven, and to thirty-two when the
+        // blocky taint batch-2 slice (t_4b450720) registered its eight (the
+        // three taintacles, the spore, the swarmer, the swarm, the falling
+        // taint and the thaumic slime); the furniture grate is a still-declared
+        // gap.
         final String wiring = stripComments(readSource("client/entity/ModEntityRenderers.java"));
-        assertEquals(24, occurrences(wiring, "event.registerEntityRenderer("),
+        assertEquals(32, occurrences(wiring, "event.registerEntityRenderer("),
                 "the golem trio, the mind spider, the boss/elite slice, the "
-                        + "wisp/firebat pair, the taint-animal seven, and no "
-                        + "other renderer");
+                        + "wisp/firebat pair, the taint-animal seven, the blocky "
+                        + "taint eight, and no other renderer");
         for (final String absent : new String[] {"CatalogFurniture."}) {
             assertTrue(!wiring.contains(absent),
                     "the un-drawn mobs are declared gaps, not registrations: " + absent);
