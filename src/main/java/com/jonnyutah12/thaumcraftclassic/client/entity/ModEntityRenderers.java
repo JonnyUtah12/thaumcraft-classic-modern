@@ -20,6 +20,7 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchWar
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityMindSpider;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
@@ -140,6 +141,7 @@ public final class ModEntityRenderers {
         registerFireBat(event, CatalogEntities.FIREBAT.get());
         registerTaintFarm(event, CatalogTaintMobs.TAINTED_CHICKEN.get(),
                 CatalogTaintMobs.TAINTED_COW.get(), CatalogTaintMobs.TAINTED_PIG.get());
+        registerTaintSheep(event, CatalogTaintMobs.TAINTED_SHEEP.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -155,6 +157,8 @@ public final class ModEntityRenderers {
         event.registerLayerDefinition(ModelEldritchGuardian.LAYER, ModelEldritchGuardian::layer);
         event.registerLayerDefinition(ModelPech.LAYER, ModelPech::layer);
         event.registerLayerDefinition(ModelFireBat.LAYER, ModelFireBat::layer);
+        event.registerLayerDefinition(ModelTaintSheep.LAYER, ModelTaintSheep::layer);
+        event.registerLayerDefinition(ModelTaintSheepWool.LAYER, ModelTaintSheepWool::layer);
     }
 
     /**
@@ -296,6 +300,21 @@ public final class ModEntityRenderers {
         event.registerEntityRenderer(chicken, RenderTaintChicken::new);
         event.registerEntityRenderer(cow, RenderTaintCow::new);
         event.registerEntityRenderer(pig, RenderTaintPig::new);
+    }
+
+    /**
+     * The tainted sheep seam (TC-M7-03-s batch 1, kanban {@code t_ad1ec513}).
+     * {@code ClientProxy.java:447} pairs {@code EntityTaintSheep} with {@code
+     * new RenderTaintSheep(new ModelTaintSheep2(), new ModelTaintSheep1(),
+     * 0.7F)} — the only batch-1 mob with custom geometry: the body model and
+     * the fleece model are the reference's own two {@code ModelQuadruped}
+     * subclasses, so both layers ({@link ModelTaintSheep#LAYER}, {@link
+     * ModelTaintSheepWool#LAYER}) join {@link #registerLayers}.
+     */
+    static void registerTaintSheep(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintSheep> sheep) {
+        // ClientProxy.java:447 — new RenderTaintSheep(body, wool, 0.7F)
+        event.registerEntityRenderer(sheep, RenderTaintSheep::new);
     }
 
     private ModEntityRenderers() {

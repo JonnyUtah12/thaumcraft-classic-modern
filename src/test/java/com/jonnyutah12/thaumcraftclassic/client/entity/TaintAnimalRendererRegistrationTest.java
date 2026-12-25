@@ -2,10 +2,12 @@ package com.jonnyutah12.thaumcraftclassic.client.entity;
 
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.ChickenFlap;
 import net.minecraft.client.model.CowModel;
 import net.minecraft.client.model.PigModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
@@ -266,6 +268,112 @@ class TaintAnimalRendererRegistrationTest {
         assertEquals(0.5D, flapFallDamp(0.5D, false), EPS, "rising nothing damps");
     }
 
+    // ------------------------------------------------- figures as data: sheep
+
+    @Test
+    void theSheepRendererIsAMobRendererWithExactlyTheFleecePass() throws Exception {
+        // RenderTaintSheep.java:17-21 adds the wool model as the second model
+        // and nothing else — exactly one layer, over ModelTaintSheep.
+        assertEquals(MobRenderer.class, RenderTaintSheep.class.getSuperclass());
+        assertEquals(EntityTaintSheep.class, typeArgument(RenderTaintSheep.class));
+        assertEquals(ModelTaintSheep.class, modelArgument(RenderTaintSheep.class));
+        final RenderTaintSheep sheep = new RenderTaintSheep(bareContext());
+        assertEquals(1, layersOf(sheep).size(),
+                "the fleece pass is the reference's only second model (:25-33)");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void firingTheSheepSeamRoutesThePairIntoTheVanillaProviderMapAndBuildsIt() throws Exception {
+        final Map<EntityType<?>, EntityRendererProvider<?>> providers = vanillaProviders();
+        final EntityRenderersEvent.RegisterRenderers event =
+                new EntityRenderersEvent.RegisterRenderers();
+        final EntityType<EntityTaintSheep> sheep =
+                (EntityType<EntityTaintSheep>) (EntityType<?>) EntityType.SHEEP;
+        ModEntityRenderers.registerTaintSheep(event, sheep);
+        assertTrue(providers.containsKey(sheep),
+                "the registration must land in EntityRenderers' own map");
+        assertInstanceOf(RenderTaintSheep.class, providers.get(sheep).create(bareContext()),
+                "the stored provider must build RenderTaintSheep");
+    }
+
+    @Test
+    void theHandlerCallsTheSheepSeamAndBothSheepLayersReachTheLayerMap() throws Exception {
+        final String wiring = readSource("client/entity/ModEntityRenderers.java");
+        assertTrue(wiring.contains("registerTaintSheep(event, CatalogTaintMobs.TAINTED_SHEEP.get())"),
+                "the production handler must pass the live thaumcraft:taintedsheep holder");
+        assertTrue(wiring.contains("event.registerEntityRenderer(sheep, RenderTaintSheep::new)"),
+                "the seam pairs the sheep type with RenderTaintSheep::new");
+        assertTrue(wiring.contains("event.registerLayerDefinition(ModelTaintSheep.LAYER, ModelTaintSheep::layer)"),
+                "the body geometry is registered with the client's model set");
+        assertTrue(wiring.contains("event.registerLayerDefinition(ModelTaintSheepWool.LAYER, ModelTaintSheepWool::layer)"),
+                "the fleece geometry is registered with the client's model set");
+
+        final Map<ModelLayerLocation, Supplier<net.minecraft.client.model.geom.builders.LayerDefinition>>
+                layers = vanillaLayerDefinitions();
+        ModEntityRenderers.registerLayers(new EntityRenderersEvent.RegisterLayerDefinitions());
+        assertTrue(layers.containsKey(ModelTaintSheep.LAYER),
+                "the body layer must reach 21.1's layer map: " + ModelTaintSheep.LAYER);
+        assertTrue(layers.containsKey(ModelTaintSheepWool.LAYER),
+                "the fleece layer must reach 21.1's layer map: " + ModelTaintSheepWool.LAYER);
+        // ModelTaintSheep2/1 both render head + body + four legs and nothing else.
+        final Set<String> bodyParts = Set.of("head", "body", "right_front_leg",
+                "left_front_leg", "right_hind_leg", "left_hind_leg");
+        assertEquals(bodyParts, childrenOf(layers.get(ModelTaintSheep.LAYER).get().bakeRoot()).keySet(),
+                "ModelTaintSheep2.java:14-19 + the inherited quadruped legs");
+        assertEquals(bodyParts, childrenOf(layers.get(ModelTaintSheepWool.LAYER).get().bakeRoot()).keySet(),
+                "ModelTaintSheep1.java:14-35");
+    }
+
+    @Test
+    void theSheepTexturesAndShadowAreTheReferenceFigures() throws Exception {
+        // D-004: paths only, never bytes.
+        assertEquals("thaumcraft:textures/models/sheep.png",
+                RenderTaintSheep.SHEEP_TEXTURE.toString(), "RenderTaintSheep.java:13");
+        assertEquals("thaumcraft:textures/models/sheep_fur.png",
+                RenderTaintSheep.WOOL_TEXTURE.toString(), "RenderTaintSheep.java:26");
+        assertEquals(RenderTaintSheep.SHEEP_TEXTURE,
+                new RenderTaintSheep(bareContext()).getTextureLocation(null));
+        assertEquals(0.7F, RenderTaintSheep.SHADOW_RADIUS, EPS, "ClientProxy.java:447");
+        assertEquals(0.7F, shadowRadiusOf(new RenderTaintSheep(bareContext())), EPS,
+                "and the built renderer carries it");
+    }
+
+    @Test
+    void theSheepHeadLawsAreTheReferenceExpressions() {
+        // EntityTaintSheep.func_44003_c (lines 112-121) — the growth ramp,
+        // pinned at hand-worked samples.
+        assertEquals(0.0F, ModelTaintSheep.headGrowth(0, 0.5F), EPS, "idle: no growth");
+        assertEquals(1.0F, ModelTaintSheep.headGrowth(20, 0.0F), EPS, "mid-bite: full");
+        assertEquals(0.5F, ModelTaintSheep.headGrowth(2, 0.0F), EPS, "ramp in: (2-0)/4");
+        assertEquals(0.25F, ModelTaintSheep.headGrowth(2, 1.0F), EPS, "ramp in at pt 1");
+        assertEquals(0.5F, ModelTaintSheep.headGrowth(38, 0.0F), EPS, "ramp out: -(38-40)/4");
+        assertEquals(0.0F, ModelTaintSheep.headGrowth(40, 0.0F), EPS, "ramp out ends at 0");
+        // EntityTaintSheep.func_44002_d (lines 123-132) — the tilt.
+        assertEquals(0.84326804F, ModelTaintSheep.headTilt(20, 0.0F, 0.0F), SIN_EPS,
+                "PI/5 + 0.2199115*sin(0.5*28.7) at timer 20");
+        assertEquals(0.53751101F, ModelTaintSheep.headTilt(36, 0.0F, 0.0F), SIN_EPS,
+                "the same law at timer 36 (var2 = 1.0)");
+        assertEquals(0.62831855F, ModelTaintSheep.headTilt(2, 0.0F, 0.0F), SIN_EPS,
+                "ramp ticks hold PI/5");
+        assertEquals(0.3F, ModelTaintSheep.headTilt(0, 0.0F, 0.3F), EPS,
+                "idle: the entity's own head pitch");
+    }
+
+    @Test
+    void theSheepEatingAnimationIsDormantAsInTheOriginal() throws IOException {
+        // The client's sheepTimer is always 0 in the original (the goal mirror
+        // of EntityTaintSheep.func_70619_bc lines 67-70 zeroes it every tick,
+        // and goals only run server-side), so the ported call sites pass 0 —
+        // pinned by the literal 0 in both models' setupAnim.
+        final String body = readSource("client/entity/ModelTaintSheep.java");
+        final String wool = readSource("client/entity/ModelTaintSheepWool.java");
+        assertTrue(body.contains("headGrowth(0, 0.0F)") && body.contains("headTilt(0, 0.0F,"),
+                "the body model drives the laws with the timer the client can have: 0");
+        assertTrue(wool.contains("headGrowth(0, 0.0F)") && wool.contains("headTilt(0, 0.0F,"),
+                "the fleece model likewise");
+    }
+
     // ------------------------------------------------- harness helpers
 
     private static EntityRendererProvider.Context bareContext() {
@@ -309,6 +417,14 @@ class TaintAnimalRendererRegistrationTest {
         final Field field = EntityRenderer.class.getDeclaredField("shadowRadius");
         field.setAccessible(true);
         return field.getFloat(renderer);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, ModelPart> childrenOf(final ModelPart part) throws Exception {
+        // 1.21.1 keeps the child map private (the golem test's helper, same reason).
+        final Field field = ModelPart.class.getDeclaredField("children");
+        field.setAccessible(true);
+        return (java.util.Map<String, ModelPart>) field.get(part);
     }
 
     private static Class<?> typeArgument(final Class<?> renderer) {
