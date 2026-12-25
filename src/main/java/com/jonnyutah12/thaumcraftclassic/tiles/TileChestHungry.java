@@ -28,8 +28,10 @@ import javax.annotation.Nullable;
  * {@link #absorb}). The original never feeds the player: the card body's
  * "feeds players" phrasing does not match 4.2.3.5 source, which only
  * "doesn't wait to be opened" (its lang tooltip) — items are consumed on
- * contact. The GUI is the vanilla 27-slot chest container (original
- * GUI_CHEST_HUNGRY handler=-).</p>
+ * contact. The original had no GUI class for it (content-mapping
+ * GUI_CHEST_HUNGRY, handler=-): the block opened this inventory through vanilla's
+ * generic open; the port realizes the window as {@code menus/ChestHungryMenu}
+ * (TC-M7-04 / t_6ee4182f, BD-171).</p>
  */
 public class TileChestHungry extends BlockEntity implements WorldlyContainer, com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase.TickingDeviceTile, net.minecraft.world.MenuProvider {
 
@@ -222,8 +224,11 @@ public class TileChestHungry extends BlockEntity implements WorldlyContainer, co
         this.numUsingPlayers--;
     }
 
-    // --- MenuProvider: the original GUI_CHEST_HUNGRY row has no custom
-    // handler; the vanilla chest menu realizes it. ---
+    // --- MenuProvider: the original had no hungry-chest GUI class — the block
+    // opened this inventory through vanilla's generic open (BlockChestHungry
+    // .java:153). The port realizes that window as the dedicated menu type
+    // thaumcraft:gui_chest_hungry (TC-M7-04 / t_6ee4182f, BD-171), bound live to
+    // these 27 slots exactly as the original's container was. ---
 
     @Override
     public net.minecraft.network.chat.Component getDisplayName() {
@@ -233,10 +238,9 @@ public class TileChestHungry extends BlockEntity implements WorldlyContainer, co
     @Override
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(final int id,
             final net.minecraft.world.entity.player.Inventory inventory, final Player player) {
-        // Vanilla 27-slot chest GUI: the three-row chest menu, the same open
-        // seam ChestBlockEntity uses (the original GUI_CHEST_HUNGRY row had
-        // no custom handler).
-        return net.minecraft.world.inventory.ChestMenu.threeRows(id, inventory, this);
+        // The ported chest-hungry window: the vanilla 27-slot chest layout the
+        // original's generic open drew, bound to this tile's live inventory.
+        return new com.jonnyutah12.thaumcraftclassic.menus.ChestHungryMenu(id, inventory, this);
     }
 
     @Override

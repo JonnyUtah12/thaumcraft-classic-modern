@@ -83,6 +83,20 @@ public final class ContainerLayout {
     public static final ResourceLocation PLAYER_PANEL =
             ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
 
+    // ---------------------------------------------------- hungry chest window
+
+    /**
+     * The hungry chest window's (original gui_id 11) chest-region origin: the vanilla
+     * chest grid's first slot at {@code (8, 18)} on the 18 px pitch. The original
+     * opened the tile through vanilla's generic inventory open
+     * ({@code BlockChestHungry.java:153}), so its window was the vanilla 27-slot
+     * chest — the platform's own {@code ChestMenu} binds the identical formula
+     * ({@code ChestMenu.java:58-60}). The window's player grid and hotbar are
+     * {@link #PLAYER_GRID_TOP} / {@link #PLAYER_HOTBAR_TOP}.
+     */
+    public static final int CHEST_SLOT_X_ORIGIN = 8;
+    public static final int CHEST_SLOT_Y_ORIGIN = 18;
+
     // ------------------------------------------- deconstruction table bar
 
     /** {@code TileDeconstructionTable.BREAK_TIME} — the original's 40-tick break. */

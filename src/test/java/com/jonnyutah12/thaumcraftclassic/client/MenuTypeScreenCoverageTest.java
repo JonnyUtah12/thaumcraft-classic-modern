@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.jonnyutah12.thaumcraftclassic.menus.ArcaneWorkbenchMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.AlchemyFurnaceMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.ArcaneBoreMenu;
+import com.jonnyutah12.thaumcraftclassic.menus.ChestHungryMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.DeconstructionTableMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.FocalManipulatorMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.FocusPouchMenu;
@@ -126,6 +127,11 @@ class MenuTypeScreenCoverageTest {
         // item's own holder.
         SCREENS.put(HoverHarnessScreen.class, new ScreenUnderTest("CatalogArmor", "GUI_HOVER_HARNESS",
                 HoverHarnessMenu.class, "gui_hover_harness"));
+        // TC-M7-04 / t_6ee4182f: the hungry chest window (original gui_id 11,
+        // handler -). Its menu type rides the chest block's own catalog
+        // (CatalogFurniture); the menu binds the tile's live 27 slots (BD-171).
+        SCREENS.put(ChestHungryScreen.class, new ScreenUnderTest("CatalogFurniture", "MENU_CHEST_HUNGRY",
+                ChestHungryMenu.class, "gui_chest_hungry"));
 
         EXPECTED_HOLDERS.put("CatalogTrinketsLoot.GUI_TRUNK", "gui_trunk");
         EXPECTED_HOLDERS.put("CatalogTrinketsLoot.GUI_HAND_MIRROR", "gui_hand_mirror");
@@ -141,6 +147,7 @@ class MenuTypeScreenCoverageTest {
         EXPECTED_HOLDERS.put("CatalogFoci.GUI_FOCUS_POUCH", "gui_focus_pouch");
         EXPECTED_HOLDERS.put("CatalogFurniture.MENU_FOCAL_MANIPULATOR", "gui_focal_manupulator");
         EXPECTED_HOLDERS.put("CatalogArmor.GUI_HOVER_HARNESS", "gui_hover_harness");
+        EXPECTED_HOLDERS.put("CatalogFurniture.MENU_CHEST_HUNGRY", "gui_chest_hungry");
     }
 
     private record ScreenUnderTest(String catalog, String holder, Class<?> menu, String id) {
@@ -215,13 +222,15 @@ class MenuTypeScreenCoverageTest {
                     "a registered menu type with no screen registration: "
                             + expected.catalog() + "." + expected.holder());
         }
-        assertEquals(14, SCREENS.size(), "the fourteen gui rows whose menus have a screen on this tree: the five "
+        assertEquals(15, SCREENS.size(), "the fifteen gui rows whose menus have a screen on this tree: the five "
                 + "TC-M7-04-s rows, the workbench, the thaumatorium, the research table, the two device machines "
                 + "TC-M7-04-m1 lands (gui_alchemy_furnace = original gui_id 9, gui_arcane_bore = gui_id 15), "
                 + "the pech trade window TC-M7-04-m3-b lands (gui_pech = original gui_id 1), the focus pouch "
                 + "TC-M7-04-m3 lands (gui_focus_pouch = original gui_id 5), the focal manipulator shell "
                 + "TC-M6-05-tile lands (gui_focal_manupulator = original gui_id 20; its screen drawing rides "
-                + "t_8225c22f) and the hover harness TC-M7-04-m3-c lands (gui_hover_harness = original gui_id 17). "
+                + "t_8225c22f), the hover harness TC-M7-04-m3-c lands (gui_hover_harness = original gui_id 17) "
+                + "and the hungry chest TC-M7-04 / t_6ee4182f lands (gui_chest_hungry = original gui_id 11 — "
+                + "the last gui row to gain a menu type, BD-171). "
                 + "The golem and research-note screens stay outside this strict table (BD-49/BD-70).");
     }
 

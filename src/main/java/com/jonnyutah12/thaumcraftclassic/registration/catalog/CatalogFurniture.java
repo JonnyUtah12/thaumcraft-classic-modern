@@ -13,6 +13,7 @@ import com.jonnyutah12.thaumcraftclassic.blocks.DeviceTileFactory;
 import com.jonnyutah12.thaumcraftclassic.entities.EntityItemGrate;
 import com.jonnyutah12.thaumcraftclassic.items.ItemArcaneDoor;
 import com.jonnyutah12.thaumcraftclassic.items.ItemKey;
+import com.jonnyutah12.thaumcraftclassic.menus.ChestHungryMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.DeconstructionTableMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.FocalManipulatorMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.MagicBoxMenu;
@@ -244,6 +245,21 @@ public final class CatalogFurniture {
                     (final int windowId, final net.minecraft.world.entity.player.Inventory inv,
                             final net.minecraft.network.RegistryFriendlyByteBuf buf) -> new FocalManipulatorMenu(windowId, inv,
                                     (TileFocalManipulator) inv.player.level().getBlockEntity(buf.readBlockPos()), inv.player)));
+
+    /**
+     * TC-M7-04 / t_6ee4182f: {@code gui_chest_hungry} — the hungry chest window
+     * (content-mapping row {@code Thaumcraft:GUI_CHEST_HUNGRY}, original gui_id 11,
+     * handler {@code -}: the original shipped no GUI class and opened the tile
+     * through vanilla's generic inventory open, {@code BlockChestHungry.java:153}).
+     * The client-side factory reads the block pos off the wire, the same shape the
+     * furniture menus above ship; the menu binds the tile's live 27 slots on the
+     * vanilla chest layout ({@code menus/ChestHungryMenu}, BD-171).
+     */
+    public static final DeferredHolder<MenuType<?>, MenuType<ChestHungryMenu>> MENU_CHEST_HUNGRY =
+            MENUS.register("gui_chest_hungry", () -> IMenuTypeExtension.create(
+                    (final int windowId, final net.minecraft.world.entity.player.Inventory inv,
+                            final net.minecraft.network.RegistryFriendlyByteBuf buf) -> new ChestHungryMenu(windowId, inv,
+                                    (TileChestHungry) inv.player.level().getBlockEntity(buf.readBlockPos()))));
 
     // --- entity ------------------------------------------------------------------
 
