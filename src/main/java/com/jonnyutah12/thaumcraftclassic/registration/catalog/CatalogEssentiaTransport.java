@@ -1,10 +1,13 @@
 package com.jonnyutah12.thaumcraftclassic.registration.catalog;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockEssentiaReservoir;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockEssentiaReservoirItem;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockTube;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockTubeItem;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileCentrifuge;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileEssentiaCrystalizer;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileEssentiaReservoir;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTube;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeBuffer;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeFilter;
@@ -43,6 +46,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * entities, and {@link BlockTube} maps their variants to
  * {@link TileCentrifuge} / {@link TileEssentiaCrystalizer} exactly as the
  * original's {@code createTileEntity} did.</p>
+ *
+ * <p>TC-M4-07-r adds the family's bulk store: the essentia reservoir is its own
+ * block id in the original ({@code blockEssentiaReservoir}, metadata 0 only),
+ * so {@code blockessentiareservoir} + its same-id block item + the
+ * {@code tileessentiareservoir} block entity register here alongside the tube
+ * family — one catalog for the whole transport branch (the reservoir speaks
+ * {@code IEssentiaTransport} through the same seam).</p>
  */
 public final class CatalogEssentiaTransport {
 
@@ -106,6 +116,22 @@ public final class CatalogEssentiaTransport {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileEssentiaCrystalizer>> TILE_CRYSTALIZER =
             BLOCK_ENTITY_TYPES.register("tileessentiacrystalizer",
                     () -> BlockEntityType.Builder.of(TileEssentiaCrystalizer::new, BLOCK_TUBE.get()).build(null));
+
+    // --- the essentia reservoir (TC-M4-07-r) ---------------------------------
+
+    /** thaumcraft:blockessentiareservoir — the family's bulk store, its own block id. */
+    public static final DeferredBlock<BlockEssentiaReservoir> BLOCK_RESERVOIR =
+            BLOCKS.register("blockessentiareservoir", BlockEssentiaReservoir::new);
+
+    public static final DeferredItem<BlockEssentiaReservoirItem> ITEM_RESERVOIR =
+            ITEMS.register("blockessentiareservoir",
+                    () -> new BlockEssentiaReservoirItem(BLOCK_RESERVOIR.get(), new Item.Properties()));
+
+    @SuppressWarnings("deprecation")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileEssentiaReservoir>> TILE_RESERVOIR =
+            BLOCK_ENTITY_TYPES.register("tileessentiareservoir",
+                    () -> BlockEntityType.Builder.of(TileEssentiaReservoir::new, BLOCK_RESERVOIR.get())
+                            .build(null));
 
     private CatalogEssentiaTransport() {
     }
