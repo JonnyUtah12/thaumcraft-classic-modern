@@ -1,11 +1,16 @@
 # TC-M5-05b — surface structures (totems, shrine mounds, eldritch rings, hilltop stones)
 
-Design record for the structure pass salvaged from the shared-tree WIP.
-Original sources: `com.jonnyutah12.thaumcraft.worldgen.WorldGenMound.java`,
-`WorldGenEldritch.java`, `WorldGenHilltop.java`, `WorldGenTotem.java`,
-`TileEntityTotem.java`, and the `ThaumcraftWorldGenerator.generateSurface`
-structure block / `generateTotem` (ThaumcraftWorldGenerator.java:445-487,
-112-183).
+Design record for the structure pass salvaged from the shared-tree WIP
+(landed `d4acdb3d`; re-verified against `origin/main` and the reference tree
+by TC-M5-05b-rem `t_a7d3e7d3`, which corrected this doc — the branch-era text
+described the WIP's own files and constants, not the landed port).
+Original sources: `reference/decompiled/thaumcraft/thaumcraft/common/lib/world/`
+`WorldGenMound.java`, `WorldGenEldritchRing.java`, `WorldGenHilltopStones.java`,
+and `ThaumcraftWorldGenerator.java` (`generateSurface` structure block
+:445-487, `generateTotem` :112-183, `generateNether` :577-586).
+Landed files: `worldgen/{StructureChunkGen,StructureGen,StructureHooks,TotemGen,
+WorldGenMoundGen,WorldGenEldritchRingGen,WorldGenHilltopStonesGen,MoundStructure}.java`,
+the `AuraNodeChunkGen` hook wiring, and `scripts/extract_mound_structure.py`.
 
 ## Why this rides MagicChunkHooks instead of data-driven worldgen features
 
@@ -15,9 +20,9 @@ per-chunk sequence with shared state that placed-feature rarity filters cannot
 express without changing the frequencies this card must pin:
 
 1. a chained else-if roll — 1/150 shrine mound, else 1/66 eldritch ring, else
-   1/40 hilltop stones. Mutually exclusive and conditional: a mound attempt that
-   fails (rock plateau) still consumes the roll and never falls through to the
-   ring branch.
+   1/40 hilltop stones. Mutually exclusive and conditional: a mound attempt
+   that fails (rock plateau) still consumes the roll and never falls through to
+   the ring branch.
 2. the totem's `!auraGen` suppression — a chunk that already produced an aura
    node or structure node gets no totem.
 
@@ -39,46 +44,88 @@ already lives in `AuraNodeChunkGen`, so there is no behavioural deviation here.)
 ## Fidelity decisions
 
 * **Gate order is verbatim** from `generateSurface`: overworld only (`field_76574_g
-  == 0`; the nether totem call site is dead code, its dimension gate is
-  literally `== 0 || == 1`, verified in the original bytecode), dimension
-  blacklist (`== -1`), `World_Generation.generate_structures`
-  (`Config.genStructure`), the generator-name `startsWith("flat")` guard (see
-  BD-15), `newGen` (always true in the modern once-per-chunk pipeline — worldgen.md
-  note 7), then the roll chain.
+  == 0`; the nether totem call site is dead code — `generateNether` calls
+  `generateTotem`, but the method's dimension gate is literally `== 0 || == 1`
+  and the nether's dimension type is `-1`, so the call can never pass),
+  dimension blacklist (`== -1`), `World_Generation.generate_structures`
+  (`Config.genStructure`), the generator-name `startsWith("flat")` guard (not
+  reproduced — see BD-175), `newGen` (always true in the modern once-per-chunk
+  pipeline — worldgen.md note 7), then the roll chain.
 * **Chained else-if roll**: one draw per chunk decides the branch; a failing
   mound does not fall through. `StructureParityTest.rollsMatchOriginalDrawSequence`
   replays the original's raw draw sequence for a seed and asserts the same branch.
-* **Per-structure constants** (from the original): mound anchor
-  `y = clamp(60 + rand(0..35), 0..120)`, plateau gate ≤ 5 rock cells within
-  radius 2, mound radius 4 and ±2 skirt; eldritch ring center
-  `y = clamp(50 + rand(20..50), 0..120)`, radius 8..11, ±3 jitter, height
-  3..5, clearing radius 3, obsidian replacement chance 1/4; hilltop stone
-  count 2..6, `y = clamp(70 + rand(-10..10), 0..120)`, ±5 jitter, totem
-  chance 1/6 (16.7%). All pinned by the parity tests.
-* **Mound block table**: `MoundStructure`'s 15-cell table is a mechanical
-  transcription of the original's `setBlock` call sequence
-  (scripts/extract_mound_structure.py, 1441 calls); the test re-parses the
-  original source and replays it, last write per cell wins — including
-  `tile_stonecosmetic` (101 of 1441 calls), the only TC content name in the
-  mound; the port keeps that name as its own content entry (BD-17).
-* **Totem**: `TileEntityTotem` semantics are carried in full — `canBeReplaced`
-  ground test plus the 8-cell neighbour filter, `hasTotemAt` suppression,
-  `findAnchorChunk`/`findAnchorBlock` chunk-anchor normalisation (the
-  original's chunk-relative coordinates; anchors resolve via the 3×3 heightmap
-  scan; the block search is ±8 cells, negative first, from
-  `getHeightAtFaceEdge`), the 3×3 footprint, shaft height `4 + rand(0..2)`,
-  stone-cap chance 3/4, and wisp spawn chance 1/10 per shaft cell. The
-  original's hardcoded `"thaumcraft:wisp"` entity string is emitted as the
-  literal id, with a comment that TC-M6-06 registers the entity (deviation
-  list).
+* **Per-chunk geometry** (from the original, pinned by `StructureParityTest`):
+  `randPosX/Z = chunk*16 + rand(16)`, `randPosY = WORLD_SURFACE − 9`; the roll
+  chain 1/150 → else 1/66 → else 1/40; a placed mound creates its node at
+  `(+9, +8, +9)` after the original's discarded `nextInt(200) + 400` draw; the
+  ring sits at `randPosY + 8` with `w = h = 11 + rand(0..5)*2`, creates its node
+  at `+2`, and kicks the maze (`MazeThread` → `StructureHooks.startMaze`) with
+  `nextLong()`; the hilltop sits at `randPosY + 9` and creates its node at `+5`;
+  the totem rolls `nextInt(nodeRarity * 10) == 0` and is suppressed by
+  `auraGen || placed`.
+* **Mound** (`WorldGenMoundGen` + `MoundStructure`): the 19×16×19 block table is
+  a mechanical transcription of the original's sequential `setBlock` calls
+  (`scripts/extract_mound_structure.py` parses both `func_147449_b` and
+  `func_147465_d` — 2441 calls, last write per cell wins). Every table entry is
+  a vanilla block (air, dirt, grass, cobblestone, mossy cobble, stonebrick
+  metas 0..3, iron bars, ladders, cobblestone stairs metas 0..7, tallgrass,
+  fern); the only TC content in the original mound is the tile/loot tail —
+  the loot crate/urn pair (`ConfigBlocks.blockLootCrate`/`Urn`), the chest or
+  trapped-chest+TNT trap, and the two mob spawners — hand-ported in
+  `WorldGenMoundGen`. The original fetches the `pyramidJungleChest` and
+  `strongholdLibrary` `ChestGenHooks` but never uses them (dead code, not
+  ported); the chest fills from the modern dungeon loot table (BD-88 posture:
+  no Thaumcraft rows enter world chests). The rock-plateau validation gate and
+  the stairs/ladder metadata mapping (1.7.10 enumFacing → modern FACING/HALF)
+  are transcribed at the call sites.
+* **Eldritch ring** (`WorldGenEldritchRingGen`): the ellipse of `blockEldritch`
+  pillars with the ±jitter, the clearing loop (the original's
+  `!hasBlockCollision` test → `StructureGen.notSolid`, see Deviations), the
+  obsidian replacement chance, and the maze-overlap refusal
+  (`StructureHooks.mazesInRange` — inert `false` default reproduces the
+  original's observable behavior while no Outer Lands dimension is loaded).
+* **Hilltop stones** (`WorldGenHilltopStonesGen`): five spawn-site validations
+  (the original's `LocationIsValidSpawn` including its `y >= 85` floor), the 7×7
+  obsidian-tile ring (per-cell coin: tile meta 1 or plain obsidian), stone-tile
+  pillars (meta 0) on the edge midpoints rising 1..4 with the `y >= 2` coin stop,
+  vines on rolled sides in non-snowy biomes, the ground fill under the ring, and
+  the centre: chest double-filled from the modern dungeon loot table over a
+  spawner set to the literal `thaumcraft:wisp` (the entity landed with
+  TC-M6-06-s, so the literal resolves; `StructureGen.setSpawnerEntity` leaves
+  an unknown id inert). The original's `biome.topBlock` is taken as the actual
+  ground block at the validated centre cell (modern biomes expose no topBlock)
+  and `!biome.getEnableSnow()` maps to `precipitation != SNOW`.
+* **Totem** (`TotemGen`): the reference's `generateTotem` carried verbatim —
+  ground set {grass, sand, dirt, stone, netherrack} (netherrack kept for
+  fidelity although the dead nether call site makes it unreachable), the
+  leaf-canopy descent, the snow/tallgrass step-down, the ≥2-air clearance gate,
+  the obsidian-tile base (meta 1), the totem column (meta 0) to height 4, and
+  the charged totem (meta 8) + eerie aura node at the 25% chance after height 2
+  or forced at height 5. The branch-era doc described `TileEntityTotem`
+  semantics (3×3 footprint, shaft, per-cell wisp spawn); no Totem tile exists
+  in the reference tree and none was ported — that text described the WIP's own
+  invention and was removed.
 * **Structure nodes**: structure-generated aura nodes are written into
-  `WorldMagicData` (same storage as TC-M5-02's node runtime), so
-  `hasTotemAt`/`findNodeAt` suppress further structures deterministically
-  rather than by re-scanning blocks.
+  `WorldMagicData` through `NodeGeneration.createRandomNodeAt` (same storage as
+  TC-M5-01/02's node runtime). The suppression the original expressed with its
+  `auraGen` flag is `!data.getNodes(pos).isEmpty()` at pass entry plus
+  `auraGen || placed` into `TotemGen` — a chunk that got a node from the node
+  pass or a structure this pass gets no totem.
 
 ## Deviations introduced here
 
-Recorded in docs/BEHAVIORAL_DEVIATIONS.md (BD-15…BD-20) with cause and impact.
+* **BD-175** — the original's generator-name `startsWith("flat")` guard is not
+  reproduced; the `generate_structures` config gate is the user-facing
+  substitute (recorded in `docs/BEHAVIORAL_DEVIATIONS.md`).
+* Porting seams documented at the call sites, not deviations: `StructureGen.tcBlockState`
+  resolves TC blocks through the registry at generation time and returns null
+  when a catalog card has not landed its block yet (skip the placement, keep the
+  RNG stream identical — the original's `ConfigBlocks` statics were always
+  non-null); `StructureGen.notSolid` is the equivalence mapping of the
+  original's `!hasBlockCollision` (air + leaves + the replaceable/foliage the
+  call site already tests); the mound's crate-vs-urn coin reads
+  `level.getRandom()` where the original read `world.rand`, keeping the chunk
+  random stream untouched.
 
 ## Test evidence
 
@@ -88,4 +135,6 @@ branch-selection/draw-sequence parity for the chained roll) and
 `MazeGeneratorTest.java` (1 test; added with the Outer Lands maze, TC-M6-04f).
 The first test is skipped by `Assumptions.assumeTrue` when
 `reference/decompiled/` is not checked out — the fixture is a porting artifact,
-not shipped content.
+not shipped content. The three roll tests always run and pin the mutual
+exclusivity, the chained frequencies (300k-trial bands), and the per-seed branch
+selection against the original's raw draw sequence.
