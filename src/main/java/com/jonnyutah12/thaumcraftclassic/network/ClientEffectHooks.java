@@ -8,6 +8,8 @@ import com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans;
 import com.jonnyutah12.thaumcraftclassic.client.fx.FxClientSettings;
 import com.jonnyutah12.thaumcraftclassic.client.fx.FxWispRules;
 import com.jonnyutah12.thaumcraftclassic.network.payload.fx.FXWardBlockPayload;
+import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
+import com.jonnyutah12.thaumcraftclassic.research.book.CompletionToastQueue;
 import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
 import com.jonnyutah12.thaumcraftclassic.taint.TaintBiomes;
 import net.minecraft.client.Minecraft;
@@ -65,15 +67,33 @@ public final class ClientEffectHooks {
     }
 
     /**
-     * TODO(M4 research UI): research popup + book highlight, per original
-     * PacketResearchComplete. TC-M7-05 contract note: the original also plays
-     * {@code thaumcraft:learn} on the client player (volume 0.2, pitch
-     * 1.0 + rand*0.1) but ONLY for clue-type research — the condition needs
-     * the research graph (TC-M3-01/02), so the play site is deferred with it;
-     * see docs/sound-events.md#learn.
+     * BOOK-R2 (t_3372924c) WIRED: the client arm of the original {@code
+     * PacketResearchComplete.onMessage} ({@code :39-51}). The book highlight
+     * rides {@code ClientNetworkData.addCompletedResearch} in the payload
+     * handler; this hook carries the two arms the original ran here. The
+     * {@code @}-clue arm ({@code :41-46}) plays {@code thaumcraft:learn} on
+     * the client player at volume {@code 0.2F}, pitch {@code 1.0F +
+     * rand*0.1F} — the deferral note in docs/sound-events.md#learn is closed:
+     * the graph landed, and the port does send {@code @}-keys through this
+     * payload ({@code ResearchManager.completeRandomClue}, the craft-trigger
+     * clue reveal). The {@code tc.addclue} notification of the same arm has
+     * no port surface yet (no PlayerNotifications queue — BD-172). Every
+     * other non-virtual completion queues the "Research Completed!" toast
+     * ({@code :47-48} → {@code research/book/CompletionToastQueue}, D-019).
      */
     static void researchCompleteNotification(final String key) {
         LOGGER.debug("research complete notification: {}", key);
+        final Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return;
+        }
+        if (key != null && key.startsWith("@")) {
+            // PacketResearchComplete.java:44-46 — learn 0.2F, pitch 1.0 + rand*0.1.
+            final float jitter = mc.level == null ? 0.0F : mc.level.getRandom().nextFloat() * 0.1F;
+            mc.player.playSound(ModSounds.LEARN.value(), 0.2F, 1.0F + jitter);
+            return;
+        }
+        CompletionToastQueue.enqueue(ResearchManager.graph(), key, System.currentTimeMillis());
     }
 
     // --- misc client effects ---
