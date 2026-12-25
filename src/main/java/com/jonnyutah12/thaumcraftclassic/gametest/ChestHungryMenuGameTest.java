@@ -289,6 +289,12 @@ public final class ChestHungryMenuGameTest {
         };
         ChannelAttributes.setConnectionType(connection, ConnectionType.NEOFORGE);
         ChannelAttributes.getOrCreateAdHocChannels(connection).add(SyncAttachmentsPayload.TYPE.id());
+        // The block's open seam uses NeoForge's openMenu(provider, pos) overload,
+        // which sends the advanced-open-screen payload; whitelist its channel the
+        // same way the SyncAttachments channel above is whitelisted (packets are
+        // queued on the EmbeddedChannel, never written).
+        ChannelAttributes.getOrCreateAdHocChannels(connection).add(
+                net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload.TYPE.id());
         player.connection = new ServerGamePacketListenerImpl(server, connection, player, cookie);
         return player;
     }

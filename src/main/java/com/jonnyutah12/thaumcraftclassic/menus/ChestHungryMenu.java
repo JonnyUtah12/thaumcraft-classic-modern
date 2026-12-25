@@ -63,6 +63,14 @@ public class ChestHungryMenu extends AbstractContainerMenu {
     public ChestHungryMenu(final int id, final Inventory playerInventory, final TileChestHungry chest) {
         super(CatalogFurniture.MENU_CHEST_HUNGRY.get(), id);
         this.chest = chest;
+        // The lid counter: the original's generic open built a vanilla
+        // ContainerChest, whose constructor called IInventory.openInventory()
+        // (the tile's numUsingPlayers++, TileChestHungry.java) and whose
+        // onContainerClosed called closeInventory(). 1.21.1's ChestMenu
+        // reproduces that contract through WorldlyContainer#startOpen /
+        // stopOpen; this menu binds the tile directly, so it carries the
+        // same pair.
+        this.chest.startOpen(playerInventory.player);
 
         // The vanilla chest region: three rows of nine at (8 + col*18, 18 + row*18)
         // — the platform's own ChestMenu binds the identical formula
@@ -141,5 +149,12 @@ public class ChestHungryMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(final Player player) {
         return this.chest.stillValid(player);
+    }
+
+    /** Close runs stopOpen - the original's closeInventory, unwinding the lid counter. */
+    @Override
+    public void removed(final Player player) {
+        super.removed(player);
+        this.chest.stopOpen(player);
     }
 }
