@@ -5,7 +5,7 @@ package com.jonnyutah12.thaumcraftclassic.worldgen;
  * {@code WorldGenMound.generate}/{@code generate2} setBlock calls
  * (reference/decompiled/thaumcraft/thaumcraft/common/lib/world/WorldGenMound.java)
  * by {@code scripts/extract_mound_structure.py}. Do not edit by hand —
- * regenerate, and keep MoundStructureParityTest green.
+ * regenerate, and keep StructureParityTest green.
  *
  * <p>Each row is {@code "y,x|zzz..."}: absolute offsets from the structure
  * anchor (the original's i/j/k), z from 0 to 18, '.' = no placement.

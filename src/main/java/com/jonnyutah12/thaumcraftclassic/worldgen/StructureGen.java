@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -142,10 +142,11 @@ final class StructureGen {
     /**
      * The original's {@code !hasBlockCollision} test used by the eldritch-ring
      * cleaning loop (WorldGenEldritch.java:1490): "this cell is not solid".
-     * 1.21.1 gives no public block-collision flag on {@code BlockState}
-     * (BD-15), so non-solidity is the set the original treated as colliding
+     * 1.21.1 has no per-call world collision query matching the original's,
+     * so non-solidity is the set the original treated as colliding
      * nothing: air, leaves — plus replaceable/foliage, which the call site
-     * already tests directly.
+     * already tests directly (docs/architecture/worldgen-m5-05b-structures.md,
+     * Deviations).
      */
     static boolean notSolid(final BlockState state) {
         return state.isAir() || isLeaves(state);
@@ -176,12 +177,17 @@ final class StructureGen {
 
     /**
      * The original's {@code TileEntityMobSpawner.func_145881_a().func_98272_a(id)}.
+     * The carrier is the 1.21.1 mob spawner ({@code Blocks.SPAWNER} +
+     * {@code SpawnerBlockEntity}) — the same twin the Outer Lands {@code Gen*}
+     * family uses ({@code GenCommon.applySpawnerId}); the salvaged pass placed
+     * a trial spawner, a different block whose mechanics would leave these
+     * spawners inert (corrected by TC-M5-05b-rem t_a7d3e7d3).
      * Unknown entity ids (e.g. {@code thaumcraft:wisp} before M6-06) leave the
      * spawner empty, matching the original's behavior for unresolvable ids.
      */
     static void setSpawnerEntity(final ServerLevel level, final BlockPos pos, final String entityId) {
-        final TrialSpawnerBlockEntity spawner =
-                level.getBlockEntity(pos, BlockEntityType.TRIAL_SPAWNER).orElse(null);
+        final SpawnerBlockEntity spawner =
+                level.getBlockEntity(pos, BlockEntityType.MOB_SPAWNER).orElse(null);
         if (spawner == null) {
             return;
         }

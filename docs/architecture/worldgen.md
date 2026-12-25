@@ -3,10 +3,12 @@
 Status: ore generation (cinnabar, amber, infused stone) implemented and
 verified (unit + gametests green at this commit). Nodes are TC-M5-01
 (t_71def828); the structure generators present in the original (golem
-totems, shrine mounds, eldritch stone rings, hilltop stones) are split to
-TC-M5-05b; trees, flowers, village houses and the biome-aspect variant
-override remain separate rows in docs/catalog-triage.md and are not
-covered here.
+totems, shrine mounds, eldritch stone rings, hilltop stones) landed as
+TC-M5-05b (d4acdb3; design record
+docs/architecture/worldgen-m5-05b-structures.md; re-verified and the ledgers
+reconciled by TC-M5-05b-rem t_a7d3e7d3); trees, flowers, village houses and
+the biome-aspect variant override remain separate rows in
+docs/catalog-triage.md and are not covered here.
 
 ## Source of truth
 

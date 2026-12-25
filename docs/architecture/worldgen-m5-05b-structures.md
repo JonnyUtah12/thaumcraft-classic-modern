@@ -63,27 +63,42 @@ already lives in `AuraNodeChunkGen`, so there is no behavioural deviation here.)
   `nextLong()`; the hilltop sits at `randPosY + 9` and creates its node at `+5`;
   the totem rolls `nextInt(nodeRarity * 10) == 0` and is suppressed by
   `auraGen || placed`.
-* **Mound** (`WorldGenMoundGen` + `MoundStructure`): the 19×16×19 block table is
-  a mechanical transcription of the original's sequential `setBlock` calls
+* **Mound** (`WorldGenMoundGen` + `MoundStructure`): five spawn-site validations
+  at the corners and centre of the 19×19 footprint at the `j+9` level
+  (`groundValidSpawn`), then the 19×16×19 block table — a mechanical
+  transcription of the original's sequential `setBlock` calls
   (`scripts/extract_mound_structure.py` parses both `func_147449_b` and
   `func_147465_d` — 2441 calls, last write per cell wins). Every table entry is
   a vanilla block (air, dirt, grass, cobblestone, mossy cobble, stonebrick
   metas 0..3, iron bars, ladders, cobblestone stairs metas 0..7, tallgrass,
-  fern); the only TC content in the original mound is the tile/loot tail —
-  the loot crate/urn pair (`ConfigBlocks.blockLootCrate`/`Urn`), the chest or
-  trapped-chest+TNT trap, and the two mob spawners — hand-ported in
-  `WorldGenMoundGen`. The original fetches the `pyramidJungleChest` and
-  `strongholdLibrary` `ChestGenHooks` but never uses them (dead code, not
-  ported); the chest fills from the modern dungeon loot table (BD-88 posture:
-  no Thaumcraft rows enter world chests). The rock-plateau validation gate and
-  the stairs/ladder metadata mapping (1.7.10 enumFacing → modern FACING/HALF)
-  are transcribed at the call sites.
-* **Eldritch ring** (`WorldGenEldritchRingGen`): the ellipse of `blockEldritch`
-  pillars with the ±jitter, the clearing loop (the original's
-  `!hasBlockCollision` test → `StructureGen.notSolid`, see Deviations), the
-  obsidian replacement chance, and the maze-overlap refusal
+  fern); the stairs/ladder metadata mapping (1.7.10 enumFacing → modern
+  FACING/HALF) is transcribed at the call sites. The only TC content in the
+  original mound is the tile/loot tail — the loot crate/urn pair
+  (`ConfigBlocks.blockLootCrate`/`Urn`), the chest or trapped-chest+TNT trap,
+  and the two mob spawners — hand-ported in `WorldGenMoundGen`: two containers
+  (meta 2 at 10%, meta 1 at 23%, else 0; crate-vs-urn on a 30% coin), a
+  trapped chest + TNT under it on 1-in-3 else a chest (modern dungeon loot, a
+  second fill on 1-in-5), and a skeleton + a zombie spawner. The original
+  fetches the `pyramidJungleChest` and `strongholdLibrary` `ChestGenHooks` but
+  never uses them (dead code, not ported); chests fill from the modern dungeon
+  loot table (BD-88 posture: no Thaumcraft rows enter world chests).
+* **Eldritch ring** (`WorldGenEldritchRingGen`): five spawn-site validations at
+  the ±3 box (`ringValidSpawn`) plus the maze-overlap refusal
   (`StructureHooks.mazesInRange` — inert `false` default reproduces the
-  original's observable behavior while no Outer Lands dimension is loaded).
+  original's observable behavior while no Outer Lands dimension is loaded; the
+  caller's `w = h = 11 + rand(0..5)*2` feeds only this guard and the maze
+  kickoff). The body is a 7×7 sweep with a `q = −4..+4` column pass: each cell
+  at or below ground, and each replaceable/non-solid cell above it (the
+  original's `!hasBlockCollision` → `StructureGen.notSolid`, see Deviations),
+  gets the obsidian tile meta 1 or plain obsidian on a 1-in-4 roll; cells above
+  ground are then cleared — the original's place-then-clear quirk, the roll
+  still consumes the stream. The centre: tile, eldritch altar (meta 0) at `+1`,
+  obelisk meta 1 at `+3` and meta 2 at `+4..+7`, and a 10-sided die that on
+  1..4 places four inward-facing banners (blockWoodenDevice meta 8, the
+  original's minus-sign facing quirk transcribed as-is; the banner facing
+  rides a reflective soft link to TC-M6-04d's `TileBanner`, inert until that
+  tile lands). Eldritch stone pillars (meta 3) stand on the odd-offset
+  edge-midpoint ring cells.
 * **Hilltop stones** (`WorldGenHilltopStonesGen`): five spawn-site validations
   (the original's `LocationIsValidSpawn` including its `y >= 85` floor), the 7×7
   obsidian-tile ring (per-cell coin: tile meta 1 or plain obsidian), stone-tile
@@ -117,6 +132,15 @@ already lives in `AuraNodeChunkGen`, so there is no behavioural deviation here.)
 * **BD-175** — the original's generator-name `startsWith("flat")` guard is not
   reproduced; the `generate_structures` config gate is the user-facing
   substitute (recorded in `docs/BEHAVIORAL_DEVIATIONS.md`).
+* **Spawner carrier (corrected by TC-M5-05b-rem `t_a7d3e7d3`)** — the salvaged
+  pass placed `minecraft:trial_spawner` for the mound's skeleton/zombie
+  spawners and the hilltop's wisp spawner. The original places a 1.7.10 mob
+  spawner (`TileEntityMobSpawner`); the 1.21.1 twin is `minecraft:spawner`
+  (`Blocks.SPAWNER` + `SpawnerBlockEntity`) — the same carrier the Outer Lands
+  `Gen*` family uses (`GenCommon.applySpawnerId`) — and the structures now place
+  it. The trial spawner is a different block with different mechanics; keeping
+  it would have made the hilltop's wisp spawner and the mound's mob spawners
+  inert.
 * Porting seams documented at the call sites, not deviations: `StructureGen.tcBlockState`
   resolves TC blocks through the registry at generation time and returns null
   when a catalog card has not landed its block yet (skip the placement, keep the
@@ -125,7 +149,9 @@ already lives in `AuraNodeChunkGen`, so there is no behavioural deviation here.)
   original's `!hasBlockCollision` (air + leaves + the replaceable/foliage the
   call site already tests); the mound's crate-vs-urn coin reads
   `level.getRandom()` where the original read `world.rand`, keeping the chunk
-  random stream untouched.
+  random stream untouched; chest fills ride the modern dungeon loot table with
+  the loot source's own random (the original consumed the chunk stream —
+  structure frequencies and placement rules are unaffected).
 
 ## Test evidence
 
