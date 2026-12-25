@@ -285,6 +285,12 @@ class ResearchBrowserGraphContentTest {
         // shipped pages, never from a listed entry key.
         sources.put("research/book/BookRecipePage.java",
                 stripComments(readSource("research/book/BookRecipePage.java")));
+        // BOOK-R4 (t_a8ae6950): the node-grid sources are browser-side too —
+        // the grid is placed from the graph, so no key may be hardcoded.
+        sources.put("research/book/BookGraphLayout.java",
+                stripComments(readSource("research/book/BookGraphLayout.java")));
+        sources.put("research/book/BookIconMapping.java",
+                stripComments(readSource("research/book/BookIconMapping.java")));
 
         final List<String> keys = new ArrayList<>(graph.categoryKeys);
         keys.addAll(graph.entryKeys);

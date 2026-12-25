@@ -7,13 +7,22 @@ import com.jonnyutah12.thaumcraftclassic.network.ClientNetworkData;
 import com.jonnyutah12.thaumcraftclassic.network.payload.PlayerCompleteToServerPayload;
 import com.jonnyutah12.thaumcraftclassic.player.ModAttachments;
 import com.jonnyutah12.thaumcraftclassic.player.PlayerKnowledgeData;
+import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchBrowserModel;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchCategoryData;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchDetailModel;
+import com.jonnyutah12.thaumcraftclassic.research.ResearchEntryData;
+import com.jonnyutah12.thaumcraftclassic.research.ResearchGraph;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookDetailPanelLayout;
+import com.jonnyutah12.thaumcraftclassic.research.book.BookEdge;
+import com.jonnyutah12.thaumcraftclassic.research.book.BookGraphLayout;
+import com.jonnyutah12.thaumcraftclassic.research.book.BookIconMapping;
+import com.jonnyutah12.thaumcraftclassic.research.book.BookNode;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
 import com.jonnyutah12.thaumcraftclassic.research.book.PageMarkup;
+import com.jonnyutah12.thaumcraftclassic.research.book.ThaumonomiconBook;
+import com.jonnyutah12.thaumcraftclassic.research.book.ThaumonomiconKnowledge;
 import com.jonnyutah12.thaumcraftclassic.recipes.ArcanePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.CruciblePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.InfusionEnchantmentPageLayout;
@@ -26,11 +35,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
@@ -79,13 +90,28 @@ import java.util.Optional;
  * the node click that opens the entry's page at {@code :711} →
  * {@code GuiResearchRecipe}).</p>
  *
- * <p><b>Row list, not the node map.</b> The original pans a GL node grid
- * (24 px pitch, {@code :105-113}); the port lists the same rows in a column of
- * {@link ResearchBrowserModel#ROWS_PER_PAGE} per page with a page turn,
- * because 1.21.1 draws text through {@link GuiGraphics} and the port ships no
- * node art. The node icons, the hover popups ({@code GuiResearchPopup}, 134
- * lines), the recipe pages ({@code GuiResearchRecipe}, 1613 lines) and the
- * cheat sheet stay BD-13. A tab click plays {@code thaumcraft:cameraclack}
+ * <p><b>The node grid, at the original coordinates (BOOK-R4).</b> The graph
+ * view is back: BOOK-R4 (t_a8ae6950) draws the category's nodes at the
+ * original's own positions — 24 px pitch, viewport at pane+16/+17 sized
+ * 224x196, drag-to-pan inside the original's pan bounds
+ * ({@code GuiResearchBrowser.java:105-113}, :253-254, :344-348) — with the
+ * original's prerequisite lines and its hidden/known gates, all computed by
+ * {@link BookGraphLayout} (D-019: the geometry is measurable, the pixels are
+ * not). The node frames and icons were ARR sheets (BD-17/BD-23): the port draws
+ * vanilla-primitive markers in port-authored colors and the entry's icon item
+ * — the original id mapped to the registered port item through the
+ * content-mapping ledger join {@link BookIconMapping} carries; an unregistered
+ * icon item draws no icon and a {@code texture} icon draws nothing (the
+ * textures stay ARR, D-004). The original has NO list: the BD-23 row list
+ * stays as the port's adaptation, reachable through the header's view toggle
+ * (the toggle itself is port-authored — BD-174). Clicking a node runs the row
+ * arm: open the entry in the detail panel, and the note/purchase affordance
+ * (the original's node click, {@code :682-730}).</p>
+ *
+ * <p>The hover popups ({@code GuiResearchPopup} — landed as the completion
+ * toast in BOOK-R2) and the recipe pages ({@code GuiResearchRecipe}, 1613
+ * lines) and the node art stay BD-13. A tab click plays
+ * {@code thaumcraft:cameraclack}
  * at volume {@code 0.4F} / pitch {@code 1.0F} through the level at the
  * player's position — the original's {@code playButtonClick}
  * ({@code :774-787}), fired on any tab hit ({@code :748-750}: no equality
@@ -281,6 +307,43 @@ public class ThaumonomiconScreen extends Screen {
     private static String lastCategory = null;
 
     /**
+     * The original's static pan memory ({@code GuiResearchBrowser.java:57-58}
+     * {@code lastX}/{@code lastY}, written back in {@code onGuiClosed}
+     * {@code :116-121}) — reopening the book lands where the player left the
+     * pan. The original's fresh-session default was the arbitrary
+     * {@code lastX=-5}/{@code lastY=-6} before its first clamp; the port opens
+     * at the graph origin (0,0), clamped to the category's bounds (BD-174).
+     */
+    private static int lastPanX = 0;
+    private static int lastPanY = 0;
+
+    /**
+     * BOOK-R4: which view the pane shows. The original has only the node grid;
+     * the BD-23 row list is the port's adaptation, so the grid is the default
+     * and the list lives behind the header toggle (BD-174).
+     */
+    private boolean gridView = true;
+
+    /** The current pan, the original's {@code guiMapX}/{@code guiMapY}. */
+    private int panX;
+    private int panY;
+
+    /** True while a drag inside the viewport is panning the grid. */
+    private boolean panning;
+
+    /** The grid geometry of the last frame (viewport test for the click arms). */
+    private BookGraphLayout graphLayout;
+
+    /** The node under the cursor in grid view (the original's currentHighlight). */
+    private String hoveredNode;
+
+    /** The view-toggle button's hit rectangle, rebuilt every render. */
+    private int toggleLeft;
+    private int toggleTop;
+    private int toggleRight;
+    private int toggleBottom;
+
+    /**
      * The listing this window draws: tabs, rows, page and selection, all
      * computed from the shipped research graph. The window keeps no list of its
      * own, which is what makes the listing the graph's and not the GUI's.
@@ -331,6 +394,8 @@ public class ThaumonomiconScreen extends Screen {
         this.browser = new ResearchBrowserModel(ResearchManager.graph());
         this.details = new ResearchDetailModel(this.browser.graph());
         this.browser.selectCategory(resolveCategory(category));
+        this.panX = lastPanX;
+        this.panY = lastPanY;
     }
 
     /** The graph-derived listing this window draws (tabs, rows, page, selection). */
@@ -429,8 +494,10 @@ public class ThaumonomiconScreen extends Screen {
     @Override
     public void removed() {
         // The original's onGuiClosed writes its view state back into the
-        // statics (:116-121). Same mechanism, one field in this slice.
+        // statics (:116-121). Same mechanism: category and pan memory.
         lastCategory = this.browser.selectedCategory();
+        lastPanX = this.panX;
+        lastPanY = this.panY;
         super.removed();
     }
 
@@ -442,6 +509,15 @@ public class ThaumonomiconScreen extends Screen {
         // everything outside the book (and the vanilla ESC path is untouched).
         final int left = paneLeft();
         final int top = paneTop();
+
+        // BOOK-R4: the view toggle, top-right of the pane header (port-authored
+        // chrome — the original has no list to toggle to, BD-174).
+        if (this.toggleRight > this.toggleLeft
+                && mouseX >= this.toggleLeft && mouseX < this.toggleRight
+                && mouseY >= this.toggleTop && mouseY < this.toggleBottom) {
+            this.gridView = !this.gridView;
+            return true;
+        }
 
         // Tabs: 24x24 squares down the pane's left edge (:753-756, :752-761).
         final List<ResearchBrowserModel.Tab> tabs = this.browser.tabs();
@@ -466,6 +542,31 @@ public class ThaumonomiconScreen extends Screen {
                     && mouseY >= hit.top() && mouseY < hit.bottom()) {
                 return this.browser.selectEntry(hit.key()) || super.mouseClicked(mouseX, mouseY, button);
             }
+        }
+
+        // BOOK-R4 grid view: the node hit test is the original's (:455-464),
+        // and a press inside the viewport that hits no node starts a pan
+        // (the original's isMouseButtonDown state machine, :148-163).
+        if (this.gridView) {
+            final BookGraphLayout layout = graphLayout();
+            final String node = layout.nodeAt(visibleNodes(), (int) mouseX, (int) mouseY);
+            if (node != null) {
+                if (button == 1) {
+                    requestEntry(node);
+                    return true;
+                }
+                final boolean opened = this.browser.selectEntry(node);
+                if (opened) {
+                    this.popupUntil = System.currentTimeMillis() - 1L;
+                }
+                requestEntry(node);
+                return true;
+            }
+            if (layout.inViewportPoint((int) mouseX, (int) mouseY)) {
+                this.panning = true;
+                return true;
+            }
+            return super.mouseClicked(mouseX, mouseY, button);
         }
 
         // Rows of the page on screen, top to bottom, from the model's window.
@@ -507,6 +608,29 @@ public class ThaumonomiconScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(final double mouseX, final double mouseY, final int button,
+                                final double dragX, final double dragY) {
+        // BOOK-R4: drag-to-pan inside the viewport (the original accumulates
+        // guiMapX -= (mx - mouseX) while the button is held inside it,
+        // :148-163) and clamps to the category's pan bounds (:165-179). The
+        // original eased toward the target (:217-229); the port drags directly
+        // (BD-174).
+        if (this.gridView && this.panning && button == 0) {
+            final BookGraphLayout layout = graphLayout();
+            this.panX = layout.clampPanX(this.panX - (int) Math.round(dragX));
+            this.panY = layout.clampPanY(this.panY - (int) Math.round(dragY));
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        this.panning = false;
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     /**
@@ -566,27 +690,41 @@ public class ThaumonomiconScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, Component.literal(categoryLabel(category)),
                 left + PANE_WIDTH / 2, top + 22, TEXT);
 
-        // The listing: the entries of this category, ROWS_PER_PAGE to a page,
-        // in the pane's left column.
-        final int page = this.browser.page();
-        final List<ResearchBrowserModel.Row> rows = this.browser.page(category, page);
+        // BOOK-R4: the pane shows either the node grid (the original's view)
+        // or the BD-23 row list (the port's adaptation), per the header toggle.
         final ResearchBrowserModel.Row selected = this.browser.selectedRow();
-        guiGraphics.fill(left + 8, top + ROWS_TOP - 2, left + LIST_WIDTH - 2,
-                top + ROWS_TOP + ResearchBrowserModel.ROWS_PER_PAGE * ROW_PITCH - 1, PLATE_FILL);
-        for (int i = 0; i < rows.size(); i++) {
-            final ResearchBrowserModel.Row row = rows.get(i);
-            final int rowTop = top + ROWS_TOP + i * ROW_PITCH;
-            final boolean isSelected = selected != null && selected.key().equals(row.key());
-            if (isSelected) {
-                guiGraphics.fill(left + 9, rowTop - 1, left + LIST_WIDTH - 3, rowTop + ROW_PITCH - 1, HIGHLIGHT);
+        if (this.gridView) {
+            renderGraphView(guiGraphics, left, top, mouseX, mouseY);
+            renderViewToggle(guiGraphics, left, top);
+            if (selected != null) {
+                // The detail panel overlays the grid's right column, the way
+                // the original opened the entry page over the browser.
+                renderDetailPanel(guiGraphics, left, top, selected, mouseX, mouseY);
+            } else {
+                this.detailHits.clear();
             }
-            final int number = page * ResearchBrowserModel.ROWS_PER_PAGE + i + 1;
-            guiGraphics.drawString(this.font, Component.literal(number + ". " + trim(row.label(), 24)),
-                    left + 12, rowTop, isSelected ? 0xFFFFFFFF : TEXT);
+        } else {
+            // The listing: the entries of this category, ROWS_PER_PAGE to a page,
+            // in the pane's left column.
+            final int page = this.browser.page();
+            final List<ResearchBrowserModel.Row> rows = this.browser.page(category, page);
+            guiGraphics.fill(left + 8, top + ROWS_TOP - 2, left + LIST_WIDTH - 2,
+                    top + ROWS_TOP + ResearchBrowserModel.ROWS_PER_PAGE * ROW_PITCH - 1, PLATE_FILL);
+            for (int i = 0; i < rows.size(); i++) {
+                final ResearchBrowserModel.Row row = rows.get(i);
+                final int rowTop = top + ROWS_TOP + i * ROW_PITCH;
+                final boolean isSelected = selected != null && selected.key().equals(row.key());
+                if (isSelected) {
+                    guiGraphics.fill(left + 9, rowTop - 1, left + LIST_WIDTH - 3, rowTop + ROW_PITCH - 1, HIGHLIGHT);
+                }
+                final int number = page * ResearchBrowserModel.ROWS_PER_PAGE + i + 1;
+                guiGraphics.drawString(this.font, Component.literal(number + ". " + trim(row.label(), 24)),
+                        left + 12, rowTop, isSelected ? 0xFFFFFFFF : TEXT);
+            }
+            renderPageFooter(guiGraphics, left, top, category, page);
+            renderViewToggle(guiGraphics, left, top);
+            renderDetailPanel(guiGraphics, left, top, selected, mouseX, mouseY);
         }
-
-        renderPageFooter(guiGraphics, left, top, category, page);
-        renderDetailPanel(guiGraphics, left, top, selected, mouseX, mouseY);
         renderHoverHint(guiGraphics, left, top);
         renderPopup(guiGraphics, left, top);
     }
@@ -1445,10 +1583,211 @@ public class ThaumonomiconScreen extends Screen {
     private void updateHover(final int mouseX, final int mouseY) {
         this.hoverX = mouseX;
         this.hoverY = mouseY;
-        final String row = rowAt(mouseX, mouseY);
-        this.hint = row == null
+        // BOOK-R4: in grid view the hovered thing is a node (the original's
+        // currentHighlight, set by the same hit test its tooltip pass used).
+        final String target = this.gridView
+                ? graphLayout().nodeAt(visibleNodes(), mouseX, mouseY)
+                : rowAt(mouseX, mouseY);
+        this.hoveredNode = this.gridView ? target : null;
+        this.hint = target == null
                 ? new BookNoteRequest.Request(BookNoteRequest.Arm.NONE, null, null)
-                : requestFor(row);
+                : requestFor(target);
+    }
+
+    // ------------------------------------------- the node grid view (BOOK-R4)
+
+    /**
+     * The book state machine for the current category and the player's synced
+     * knowledge — the same {@link ThaumonomiconBook} the game probes drive
+     * through the {@code ThaumonomiconHost} seam, so the window and the probes
+     * measure one model (D-019).
+     */
+    private ThaumonomiconBook bookView() {
+        final ThaumonomiconBook book = ThaumonomiconBook.open(
+                this.browser.graph(),
+                ThaumonomiconKnowledge.of(playerKnowledge().researchKeys()));
+        book.selectCategory(this.browser.selectedCategory());
+        return book;
+    }
+
+    /** The placed nodes of the current category, gates included. */
+    private List<BookNode> visibleNodes() {
+        return bookView().frame().visibleNodes();
+    }
+
+    /**
+     * The grid geometry for this frame: the original's viewport inside the pane
+     * (pane+16/+17, 224x196 — {@code GuiResearchBrowser.java:253-254, :455-458})
+     * at the current pan, clamped into the category's pan bounds (:165-179).
+     */
+    private BookGraphLayout graphLayout() {
+        final var nodes = bookView().frame().nodes();
+        final BookGraphLayout bounds = BookGraphLayout.forCategory(
+                paneLeft() + BookGraphLayout.VIEW_OFFSET_X,
+                paneTop() + BookGraphLayout.VIEW_OFFSET_Y,
+                this.panX, this.panY, nodes);
+        this.panX = bounds.clampPanX(this.panX);
+        this.panY = bounds.clampPanY(this.panY);
+        final BookGraphLayout layout = new BookGraphLayout(
+                bounds.viewLeft(), bounds.viewTop(), this.panX, this.panY,
+                bounds.minColumn(), bounds.maxColumn(), bounds.minRow(), bounds.maxRow());
+        this.graphLayout = layout;
+        return layout;
+    }
+
+    /**
+     * Draw the node grid: viewport plate, prerequisite lines under the nodes,
+     * node markers with the mapped item icon, and the hovered node's label at
+     * the cursor (the original's tooltip, {@code :542-675}). Every position and
+     * color comes from {@link BookGraphLayout}; the window computes nothing.
+     */
+    private void renderGraphView(final GuiGraphics guiGraphics, final int left, final int top,
+                                 final int mouseX, final int mouseY) {
+        final BookGraphLayout layout = graphLayout();
+        final var frame = bookView().frame();
+        guiGraphics.fill(layout.viewLeft(), layout.viewTop(),
+                layout.viewLeft() + BookGraphLayout.VIEW_WIDTH,
+                layout.viewTop() + BookGraphLayout.VIEW_HEIGHT,
+                BookGraphLayout.VIEWPORT_PLATE_FILL);
+
+        final java.util.Map<String, BookNode> byKey = new java.util.HashMap<>();
+        for (final BookNode node : frame.nodes()) {
+            byKey.put(node.key(), node);
+        }
+        for (final BookEdge edge : frame.edges()) {
+            final BookNode parent = byKey.get(edge.parentKey());
+            final BookNode child = byKey.get(edge.childKey());
+            if (parent == null || child == null) {
+                continue;
+            }
+            final int color = switch (BookGraphLayout.lineKind(parent, child)) {
+                case COMPLETED -> BookGraphLayout.LINE_COLOR_COMPLETED;
+                case AVAILABLE -> BookGraphLayout.LINE_COLOR_AVAILABLE;
+                case VISIBLE -> BookGraphLayout.LINE_COLOR_VISIBLE;
+                case NONE -> 0;
+            };
+            if (color == 0) {
+                continue;
+            }
+            drawLine(guiGraphics,
+                    layout.lineCenterX(parent.column()), layout.lineCenterY(parent.row()),
+                    layout.lineCenterX(child.column()), layout.lineCenterY(child.row()), color);
+        }
+
+        final ResearchGraph graph = this.browser.graph();
+        final PlayerKnowledgeData knowledge = playerKnowledge();
+        for (final BookNode node : frame.nodes()) {
+            if (!node.visible() || !layout.inViewport(node)) {
+                continue;
+            }
+            final int fx = layout.frameX(node.column());
+            final int fy = layout.frameY(node.row());
+            final ResearchDetailModel.State state =
+                    this.details.detail(node.key(), knowledge).state();
+            final float shade = BookGraphLayout.nodeShade(node.known(),
+                    state == ResearchDetailModel.State.AVAILABLE, Util.getMillis() / 50L);
+            final int ring = switch (node.kind()) {
+                case ROOT -> BookGraphLayout.NODE_ROOT_RING;
+                case PARENTED -> BookGraphLayout.NODE_PARENTED_RING;
+                case HIDDEN -> BookGraphLayout.NODE_HIDDEN_RING;
+            };
+            guiGraphics.fill(fx, fy, fx + BookGraphLayout.FRAME_SIZE,
+                    fy + BookGraphLayout.FRAME_SIZE, tint(BookGraphLayout.NODE_PLATE_FILL, shade));
+            guiGraphics.renderOutline(fx, fy, BookGraphLayout.FRAME_SIZE,
+                    BookGraphLayout.FRAME_SIZE, tint(ring, shade));
+            if (node.kind() == BookNode.Kind.ROOT) {
+                // The original drew roots as round frames (:384-395); the port
+                // has no circle primitive, so a root carries a second outline.
+                guiGraphics.renderOutline(fx + 2, fy + 2, BookGraphLayout.FRAME_SIZE - 4,
+                        BookGraphLayout.FRAME_SIZE - 4, tint(ring, shade));
+            }
+            renderNodeIcon(guiGraphics, layout, graph, node);
+        }
+
+        if (this.hoveredNode != null) {
+            final ResearchBrowserModel.Row row = this.browser.row(this.hoveredNode);
+            final String label = trim(row == null ? this.hoveredNode : row.label(), 40);
+            guiGraphics.fill(mouseX + 4, mouseY - 3,
+                    mouseX + 8 + label.length() * 6, mouseY + 9, TOOLTIP_BG);
+            guiGraphics.drawString(this.font, Component.literal(label), mouseX + 7, mouseY, TEXT);
+        }
+    }
+
+    /**
+     * The node's icon: the entry's icon item mapped original-id to port-id by
+     * the ledger join {@link BookIconMapping} carries, drawn only when the port
+     * item is actually registered (an unregistered icon draws nothing — no
+     * invented sprites, D-004). The icon's {@code meta} rides the port's
+     * {@code item_meta} component, so BD-17's per-meta model chain resolves
+     * the sprite the original's meta selected. {@code texture} icons draw
+     * nothing: the research textures are ARR and not shipped (D-004).
+     */
+    private void renderNodeIcon(final GuiGraphics guiGraphics, final BookGraphLayout layout,
+                                final ResearchGraph graph, final BookNode node) {
+        final ResearchEntryData entry = graph.entry(node.key());
+        final ResearchEntryData.Icon icon = entry == null ? null : entry.icon();
+        if (icon == null || !"item".equals(icon.kind())) {
+            return;
+        }
+        final String portId = BookIconMapping.portItem(icon.item());
+        if (portId == null) {
+            return;
+        }
+        final ResourceLocation id = ResourceLocation.tryParse(portId);
+        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
+            return;
+        }
+        final ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+        if (icon.meta() != null && icon.meta() != 0) {
+            stack.set(ModDataComponents.ITEM_META.get(), icon.meta());
+        }
+        guiGraphics.renderItem(stack,
+                layout.iconX(node.column()), layout.iconY(node.row()));
+    }
+
+    /** The view toggle: the mode the click would switch to (port chrome, BD-174). */
+    private void renderViewToggle(final GuiGraphics guiGraphics, final int left, final int top) {
+        final String label = this.gridView ? "list view" : "graph view";
+        final int textWidth = this.font.width(label);
+        final int x = left + PANE_WIDTH - 8 - textWidth;
+        final int y = top + 8;
+        this.toggleLeft = x - 4;
+        this.toggleTop = y - 3;
+        this.toggleRight = x + textWidth + 4;
+        this.toggleBottom = y + this.font.lineHeight + 3;
+        guiGraphics.fill(this.toggleLeft, this.toggleTop, this.toggleRight, this.toggleBottom, PLATE_FILL);
+        guiGraphics.drawString(this.font, Component.literal(label), x, y, DIM_TEXT);
+    }
+
+    /** Multiply a color's channels by the original's node shade (:354-375). */
+    private static int tint(final int argb, final float shade) {
+        final int alpha = argb & 0xFF000000;
+        final int r = (int) (((argb >> 16) & 0xFF) * shade);
+        final int g = (int) (((argb >> 8) & 0xFF) * shade);
+        final int b = (int) ((argb & 0xFF) * shade);
+        return alpha | (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * A straight 2x2-pixel line: the port's stand-in for the original's wiggled
+     * 3 px line ({@code :815-874}; the wiggle and its fade are animation the
+     * port does not reproduce — BD-174). Endpoints are the layout's node
+     * centers; the window adds no geometry.
+     */
+    private static void drawLine(final GuiGraphics guiGraphics, final int x0, final int y0,
+                                 final int x1, final int y1, final int color) {
+        final int dx = x1 - x0;
+        final int dy = y1 - y0;
+        final int steps = Math.max(Math.abs(dx), Math.abs(dy));
+        if (steps == 0) {
+            guiGraphics.fill(x0, y0, x0 + 2, y0 + 2, color);
+            return;
+        }
+        for (int i = 0; i <= steps; i++) {
+            final int x = x0 + dx * i / steps;
+            final int y = y0 + dy * i / steps;
+            guiGraphics.fill(x, y, x + 2, y + 2, color);
+        }
     }
 
     /**
