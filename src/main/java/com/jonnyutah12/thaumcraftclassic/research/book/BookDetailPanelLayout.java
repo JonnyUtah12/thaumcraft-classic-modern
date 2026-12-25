@@ -103,4 +103,15 @@ public record BookDetailPanelLayout(int left, int top, int width, int bottom, in
                 && layout.size(RecipePageLayout.BLOCK_WIDTH) <= width
                 && layout.size(RecipePageLayout.BLOCK_HEIGHT) <= bodyHeight();
     }
+
+    /**
+     * The centred left edge a body block of {@code scaledWidth} draws at (the
+     * original draws flush left; the book's column centres the block, the same
+     * rule {@link #bodyLayout()} applies to the crafting block). BOOK-R3
+     * (t_c3805f4c): the port-family blocks are wider than the crafting block,
+     * so each family's layout asks the panel where its own fitted block goes.
+     */
+    public int bodyCenteredLeft(final int scaledWidth) {
+        return left + Math.max(0, width - scaledWidth) / 2;
+    }
 }

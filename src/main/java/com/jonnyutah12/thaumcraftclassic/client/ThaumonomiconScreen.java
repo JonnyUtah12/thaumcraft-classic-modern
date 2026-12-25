@@ -1,5 +1,6 @@
 package com.jonnyutah12.thaumcraftclassic.client;
 
+import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.config.TcConfig;
 import com.jonnyutah12.thaumcraftclassic.config.TcConfigCatalog;
 import com.jonnyutah12.thaumcraftclassic.network.ClientNetworkData;
@@ -22,7 +23,11 @@ import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
 import com.jonnyutah12.thaumcraftclassic.research.book.PageMarkup;
 import com.jonnyutah12.thaumcraftclassic.research.book.ThaumonomiconBook;
 import com.jonnyutah12.thaumcraftclassic.research.book.ThaumonomiconKnowledge;
-import net.minecraft.core.registries.BuiltInRegistries;
+import com.jonnyutah12.thaumcraftclassic.recipes.ArcanePageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.CruciblePageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.InfusionEnchantmentPageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.InfusionPageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.PortRecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageLayout;
 import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
@@ -30,6 +35,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -41,6 +47,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -266,6 +273,17 @@ public class ThaumonomiconScreen extends Screen {
 
     /** The station label over the grid — the original's centred header line. */
     static final int BODY_LABEL = DIM_TEXT;
+
+    /**
+     * The infusion-enchantment page's cycling name colour — the original's
+     * {@code 7360656} ({@code GuiResearchRecipe.java:1364}). Unlike the
+     * station label's {@code 0x505050}, this mid-tone reads on the dark
+     * panel, so it ships verbatim.
+     */
+    static final int ENCHANTMENT_NAME = 0xFF705090;
+
+    /** The infusion-enchantment page's XP colour — the original's {@code 5277776} ({@code :1368}). */
+    static final int ENCHANTMENT_XP = 0xFF508850;
 
     /**
      * The {@code <LINE>} rule's width: the original's own 96 px — it blitted a
@@ -785,10 +803,21 @@ public class ThaumonomiconScreen extends Screen {
         // live manager before the text is laid out: when there is no body — no
         // linked row, no world, or a row the pack gated out — the text keeps the
         // whole panel, which is the degradation the card asks for (BD-64).
+        // BOOK-R3 (t_c3805f4c): with no vanilla row, the entry's port-family
+        // page (arcane / crucible / infusion / infusion-enchantment) resolves
+        // its own live row through the same id-only posture — the model carries
+        // the family and the original's recipes-map key, and only here, on the
+        // client, is that resolved against the live RecipeManager. A page with
+        // no live row (gated out, or a kind the port has no rows for —
+        // compound, smelting) keeps this same text degradation.
         final BookDetailPanelLayout panel = new BookDetailPanelLayout(
                 panelLeft, panelTop, DETAIL_WIDTH, panelBottom, DETAIL_PITCH);
         final Optional<RecipePageDisplay> pageBody = resolveBody(detail);
-        final boolean drawBody = pageBody.isPresent() && panel.bodyFits();
+        final Optional<PortRecipePageDisplay> portBody = pageBody.isEmpty()
+                ? resolvePortBody(detail) : Optional.empty();
+        final boolean drawBody = pageBody.isPresent()
+                ? panel.bodyFits()
+                : portBody.isPresent() && portBodyFits(portBody.get(), panel);
         final int textBottom = drawBody ? panel.textBottomWithBody() : panel.textBottom();
 
         // The panel's text, wrapped to the column: the entry's own label, the
@@ -854,7 +883,11 @@ public class ThaumonomiconScreen extends Screen {
                     panelLeft, y, DIM_TEXT);
         }
         if (drawBody) {
-            renderRecipeBody(guiGraphics, panel, pageBody.get(), mouseX, mouseY);
+            if (pageBody.isPresent()) {
+                renderRecipeBody(guiGraphics, panel, pageBody.get(), mouseX, mouseY);
+            } else {
+                renderPortBody(guiGraphics, panel, portBody.get(), mouseX, mouseY);
+            }
         }
     }
 
@@ -952,10 +985,409 @@ public class ThaumonomiconScreen extends Screen {
         }
     }
 
+    /**
+     * Resolve the entry's port-family page body out of the {@code RecipeManager}
+     * the client was sent (BOOK-R3, t_c3805f4c). The page state carries the
+     * family and the original's recipes-map key only —
+     * {@link ResearchDetailModel.Detail#pageRow()}, joined from the shipped
+     * graph by {@code BookRecipePage} — so this is where a port recipe type is
+     * first touched, on the client, and where the picture can only ever be the
+     * row the game crafts with.
+     *
+     * @return the row's picture, or empty when the entry names no port-family
+     *     page, no world is loaded, or the live manager carries no row for the
+     *     page — in every one of those cases the panel shows its text body.
+     */
+    private Optional<PortRecipePageDisplay> resolvePortBody(final ResearchDetailModel.Detail detail) {
+        if (detail == null || detail.pageRow() == null) {
+            return Optional.empty();
+        }
+        final ClientLevel level = this.minecraft == null ? null : this.minecraft.level;
+        if (level == null) {
+            return Optional.empty();
+        }
+        return PortRecipePageDisplay.resolve(detail.pageRow(), detail.key(),
+                level.getRecipeManager(), level.registryAccess());
+    }
+
+    /** Whether the family's block fits the panel's body region at its fitted scale. */
+    private static boolean portBodyFits(final PortRecipePageDisplay body, final BookDetailPanelLayout panel) {
+        return switch (body) {
+            case PortRecipePageDisplay.CrucibleBody ignored ->
+                    CruciblePageLayout.fits(panel.width(), panel.bodyHeight());
+            case PortRecipePageDisplay.ArcaneBody ignored ->
+                    ArcanePageLayout.fits(panel.width(), panel.bodyHeight());
+            case PortRecipePageDisplay.InfusionBody ignored ->
+                    InfusionPageLayout.fits(panel.width(), panel.bodyHeight());
+            case PortRecipePageDisplay.InfusionEnchantmentBody ignored ->
+                    InfusionEnchantmentPageLayout.fits(panel.width(), panel.bodyHeight());
+        };
+    }
+
+    /** Draw the resolved port-family row in the panel's body region (BOOK-R3). */
+    private void renderPortBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                final PortRecipePageDisplay body, final int mouseX, final int mouseY) {
+        switch (body) {
+            case PortRecipePageDisplay.CrucibleBody crucible ->
+                    renderCrucibleBody(guiGraphics, panel, crucible, mouseX, mouseY);
+            case PortRecipePageDisplay.ArcaneBody arcane ->
+                    renderArcaneBody(guiGraphics, panel, arcane, mouseX, mouseY);
+            case PortRecipePageDisplay.InfusionBody infusion ->
+                    renderInfusionBody(guiGraphics, panel, infusion, mouseX, mouseY);
+            case PortRecipePageDisplay.InfusionEnchantmentBody enchantment ->
+                    renderInfusionEnchantmentBody(guiGraphics, panel, enchantment, mouseX, mouseY);
+        }
+    }
+
+    /**
+     * Draw the crucible row at the original's offsets — the station label
+     * centred on {@code x + 56}, the result at {@code (48, 36)}, the thrown
+     * catalyst at {@code (26, 72)}, the aspect list in the original's
+     * centring grid at {@code (28, 128 - 10 * rows)} with 20 px pitch
+     * ({@code GuiResearchRecipe#drawCruciblePage},
+     * {@code reference/decompiled/thaumcraft/thaumcraft/client/gui/GuiResearchRecipe.java:948-1075})
+     * — scaled down, never up, through {@link CruciblePageLayout}.
+     *
+     * <p>The original's ARR backdrop is not shipped (D-004): the block is a
+     * code-drawn outline and the two item cells carry the vanilla slot square
+     * (BD-17's art delta, the same posture as the crafting body). The tags go
+     * through the ported {@code UtilsFX.drawTag}
+     * ({@link AspectTagRenderer#drawTag}) at alpha 1.0 — the original's
+     * six-argument call ({@code :1000}) — and every cell and tag carries the
+     * original's tooltip (its mouse loops at {@code :1032-1054, 1058-1071});
+     * the tag tooltip names the aspect, its description line deferred with the
+     * {@code tc.aspect.*} lang family (BD-173).</p>
+     */
+    private void renderCrucibleBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                    final PortRecipePageDisplay.CrucibleBody row,
+                                    final int mouseX, final int mouseY) {
+        final float scale = CruciblePageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        final CruciblePageLayout layout = CruciblePageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(CruciblePageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        final int slot = layout.slotSize();
+
+        final String label = Component.translatable("recipe.type.crucible").getString();
+        guiGraphics.drawString(this.font, label, layout.headerX(this.font.width(label)),
+                layout.y(0), BODY_LABEL, false);
+        guiGraphics.renderOutline(layout.x(0), layout.y(0),
+                layout.size(CruciblePageLayout.BLOCK_WIDTH),
+                layout.size(CruciblePageLayout.BLOCK_HEIGHT), BODY_FRAME);
+
+        ItemStack hover = null;
+        final int resultX = layout.resultX();
+        final int resultY = layout.resultY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.resultSlotX(), layout.resultSlotY(), slot, slot);
+        guiGraphics.renderItem(row.result(), resultX, resultY);
+        guiGraphics.renderItemDecorations(this.font, row.result(), resultX, resultY);
+        if (within(mouseX, mouseY, resultX, resultY,
+                resultX + RecipePageLayout.ITEM, resultY + RecipePageLayout.ITEM)) {
+            hover = row.result();
+        }
+        final int catalystX = layout.catalystX();
+        final int catalystY = layout.catalystY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.catalystSlotX(), layout.catalystSlotY(), slot, slot);
+        guiGraphics.renderItem(row.catalyst(), catalystX, catalystY);
+        guiGraphics.renderItemDecorations(this.font, row.catalyst(), catalystX, catalystY);
+        if (within(mouseX, mouseY, catalystX, catalystY,
+                catalystX + RecipePageLayout.ITEM, catalystY + RecipePageLayout.ITEM)) {
+            hover = row.catalyst();
+        }
+
+        final List<Aspect> aspects = row.aspects().getAspectsSorted();
+        final int count = aspects.size();
+        for (int i = 0; i < count; i++) {
+            final Aspect aspect = aspects.get(i);
+            final int tagX = layout.aspectX(i, count);
+            final int tagY = layout.aspectY(i, count);
+            AspectTagRenderer.drawTag(guiGraphics, this.font, tagX, tagY,
+                    aspect, row.aspects().getAmount(aspect), 0);
+            if (within(mouseX, mouseY, tagX, tagY,
+                    tagX + CruciblePageLayout.TAG, tagY + CruciblePageLayout.TAG)) {
+                guiGraphics.renderTooltip(this.font, List.of(Component.literal(aspect.getName())),
+                        Optional.empty(), mouseX, mouseY);
+            }
+        }
+        if (hover != null) {
+            guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);
+        }
+    }
+
     /** The cursor inside a box, as the original's tooltip loops tested it. */
     private static boolean within(final double mouseX, final double mouseY,
                                   final int x1, final int y1, final int x2, final int y2) {
         return mouseX >= x1 && mouseX <= x2 && mouseY >= y1 && mouseY <= y2;
+    }
+
+    /**
+     * Draw the arcane row at the original's offsets — the station label
+     * centred on {@code x + 56} ({@code :648-649}), the result at
+     * {@code (48, 22)} with its tooltip box at {@code y + 27} ({@code :624,
+     * :641}), the 3x3 ingredient grid from {@code (16, 66)} at a 32 px pitch
+     * ({@code :663-664, :711-712}) and the aspect row at {@code y = 172}
+     * centred by {@code (5 - n) * 8} ({@code :593}) — scaled down, never up,
+     * through {@link ArcanePageLayout}.
+     *
+     * <p>The original's ARR backdrop, slot frame and dim pedestal glyph are
+     * not shipped (D-004): the block is a code-drawn outline and every cell
+     * carries the vanilla slot sprite (BD-17's art delta). Item cells and tags
+     * carry the original's tooltips ({@code :641, :680-693, :600-602}); the
+     * original's click-through line into the referencing recipe
+     * ({@code recipe.clickthrough}, {@code :685-687}) rides the detail panel's
+     * own link rows, not the body.</p>
+     */
+    private void renderArcaneBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                  final PortRecipePageDisplay.ArcaneBody row,
+                                  final int mouseX, final int mouseY) {
+        final float scale = ArcanePageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        final ArcanePageLayout layout = ArcanePageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(ArcanePageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        final int slot = layout.slotSize();
+
+        final String label = Component.translatable("recipe.type.arcane").getString();
+        guiGraphics.drawString(this.font, label, layout.headerX(this.font.width(label)),
+                layout.y(0), BODY_LABEL, false);
+        guiGraphics.renderOutline(layout.x(0), layout.y(0),
+                layout.size(ArcanePageLayout.BLOCK_WIDTH),
+                layout.size(ArcanePageLayout.BLOCK_HEIGHT), BODY_FRAME);
+
+        ItemStack hover = null;
+        final int resultX = layout.resultX();
+        final int resultY = layout.resultY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.resultSlotX(), layout.resultSlotY(), slot, slot);
+        guiGraphics.renderItem(row.result(), resultX, resultY);
+        guiGraphics.renderItemDecorations(this.font, row.result(), resultX, resultY);
+        if (within(mouseX, mouseY, resultX, layout.y(ArcanePageLayout.RESULT_TIP_Y),
+                resultX + RecipePageLayout.ITEM, layout.y(ArcanePageLayout.RESULT_TIP_Y)
+                        + RecipePageLayout.ITEM)) {
+            hover = row.result();
+        }
+
+        for (int cell = 0; cell < row.cells().size(); cell++) {
+            final ItemStack stack = row.cells().get(cell);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            final int cellX = layout.cellX(cell);
+            final int cellY = layout.cellY(cell);
+            guiGraphics.blitSprite(SLOT_SPRITE, layout.cellSlotX(cell), layout.cellSlotY(cell),
+                    slot, slot);
+            guiGraphics.renderItem(stack, cellX, cellY);
+            guiGraphics.renderItemDecorations(this.font, stack, cellX, cellY);
+            if (within(mouseX, mouseY, cellX, cellY,
+                    cellX + RecipePageLayout.ITEM, cellY + RecipePageLayout.ITEM)) {
+                hover = stack;
+            }
+        }
+
+        final List<Aspect> aspects = row.aspects().getAspectsSorted();
+        for (int i = 0; i < aspects.size(); i++) {
+            final Aspect aspect = aspects.get(i);
+            final int tagX = layout.aspectX(i, aspects.size());
+            final int tagY = layout.aspectY();
+            AspectTagRenderer.drawTag(guiGraphics, this.font, tagX, tagY,
+                    aspect, row.aspects().getAmount(aspect), 0);
+            if (within(mouseX, mouseY, tagX, tagY,
+                    tagX + ArcanePageLayout.TAG, tagY + ArcanePageLayout.TAG)) {
+                guiGraphics.renderTooltip(this.font, List.of(Component.literal(aspect.getName())),
+                        Optional.empty(), mouseX, mouseY);
+            }
+        }
+        if (hover != null) {
+            guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);
+        }
+    }
+
+    /**
+     * Draw the infusion row at the original's offsets — the station label
+     * centred on {@code x + 56} ({@code GuiResearchRecipe#drawInfusionPage},
+     * {@code reference/decompiled/thaumcraft/thaumcraft/client/gui/GuiResearchRecipe.java:1162-1164}),
+     * the instability line at {@code y + 194} ({@code :1165-1168}), the result
+     * at {@code (48, 28)} ({@code :1214}), the infused input at {@code (48, 94)}
+     * ({@code :1225}), the components on their circle around {@code (56, 102)}
+     * ({@code :1244-1263}) and the aspect list in the original's centring grid
+     * at {@code (8, 164 - 10 * rows)} ({@code :1182-1197}) — scaled down, never
+     * up, through {@link InfusionPageLayout}.
+     *
+     * <p>The original's ARR altar art is not shipped (D-004): the block is a
+     * code-drawn outline and every item cell carries the vanilla slot square
+     * (BD-17's art delta, the crucible posture). Item cells and tags carry the
+     * original's tooltips (its mouse loops at {@code :1276-1339}); the tag
+     * tooltip names the aspect, its description line deferred with the
+     * {@code tc.aspect.*} lang family (BD-173). The instability line composes
+     * {@code tc.inst + " " + tc.inst.<min(5, instability/2)>} exactly as the
+     * original did ({@code :1166}); the port's {@code tc.inst} value drops the
+     * original's trailing space, so the rendered line carries one join space
+     * where the original rendered two.</p>
+     */
+    private void renderInfusionBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                    final PortRecipePageDisplay.InfusionBody row,
+                                    final int mouseX, final int mouseY) {
+        final float scale = InfusionPageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        final InfusionPageLayout layout = InfusionPageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(InfusionPageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        final int slot = layout.slotSize();
+
+        final String label = Component.translatable("recipe.type.infusion").getString();
+        guiGraphics.drawString(this.font, label, layout.headerX(this.font.width(label)),
+                layout.y(0), BODY_LABEL, false);
+        guiGraphics.renderOutline(layout.x(0), layout.y(0),
+                layout.size(InfusionPageLayout.BLOCK_WIDTH),
+                layout.size(InfusionPageLayout.BLOCK_HEIGHT), BODY_FRAME);
+
+        ItemStack hover = null;
+        final int resultX = layout.resultX();
+        final int resultY = layout.resultY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.resultSlotX(), layout.resultSlotY(), slot, slot);
+        guiGraphics.renderItem(row.result(), resultX, resultY);
+        guiGraphics.renderItemDecorations(this.font, row.result(), resultX, resultY);
+        if (within(mouseX, mouseY, resultX, resultY,
+                resultX + RecipePageLayout.ITEM, resultY + RecipePageLayout.ITEM)) {
+            hover = row.result();
+        }
+        final int inputX = layout.inputX();
+        final int inputY = layout.inputY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.inputSlotX(), layout.inputSlotY(), slot, slot);
+        guiGraphics.renderItem(row.input(), inputX, inputY);
+        guiGraphics.renderItemDecorations(this.font, row.input(), inputX, inputY);
+        if (within(mouseX, mouseY, inputX, inputY,
+                inputX + RecipePageLayout.ITEM, inputY + RecipePageLayout.ITEM)) {
+            hover = row.input();
+        }
+        final int componentCount = row.components().size();
+        for (int i = 0; i < componentCount; i++) {
+            final ItemStack stack = row.components().get(i);
+            final int componentX = layout.componentX(i, componentCount);
+            final int componentY = layout.componentY(i, componentCount);
+            guiGraphics.blitSprite(SLOT_SPRITE, componentX - Math.round(scale),
+                    componentY - Math.round(scale), slot, slot);
+            guiGraphics.renderItem(stack, componentX, componentY);
+            guiGraphics.renderItemDecorations(this.font, stack, componentX, componentY);
+            if (within(mouseX, mouseY, componentX, componentY,
+                    componentX + RecipePageLayout.ITEM, componentY + RecipePageLayout.ITEM)) {
+                hover = stack;
+            }
+        }
+
+        final List<Aspect> aspects = row.aspects().getAspectsSorted();
+        final int count = aspects.size();
+        for (int i = 0; i < count; i++) {
+            final Aspect aspect = aspects.get(i);
+            final int tagX = layout.aspectX(i, count);
+            final int tagY = layout.aspectY(i, count);
+            AspectTagRenderer.drawTag(guiGraphics, this.font, tagX, tagY,
+                    aspect, row.aspects().getAmount(aspect), 0);
+            if (within(mouseX, mouseY, tagX, tagY,
+                    tagX + InfusionPageLayout.TAG, tagY + InfusionPageLayout.TAG)) {
+                guiGraphics.renderTooltip(this.font, List.of(Component.literal(aspect.getName())),
+                        Optional.empty(), mouseX, mouseY);
+            }
+        }
+
+        final String instability = Component.translatable("tc.inst").getString() + " "
+                + Component.translatable("tc.inst." + Math.min(5, row.instability() / 2)).getString();
+        guiGraphics.drawString(this.font, instability,
+                layout.headerX(this.font.width(instability)),
+                layout.y(InfusionPageLayout.INSTABILITY_Y), BODY_LABEL, false);
+
+        if (hover != null) {
+            guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);
+        }
+    }
+
+    /**
+     * Draw the infusion-enchantment row at the original's offsets — the station
+     * label centred on {@code x + 56} ({@code GuiResearchRecipe#drawInfusionEnchantingPage},
+     * {@code reference/decompiled/thaumcraft/thaumcraft/client/gui/GuiResearchRecipe.java:1355-1357}),
+     * the cycling enchantment name at {@code y + 24} in {@code 0x705090}
+     * ({@code :1354, 1362-1364}), the XP line at {@code y + 40} in
+     * {@code 0x508850} ({@code :1365-1368}), the instability line at
+     * {@code y + 194} ({@code :1358-1361}), the components on their circle
+     * around {@code (56, 102)} ({@code :1404-1424}) and the aspect grid with
+     * amounts scaled by the cycling level ({@code :1381-1396}) — scaled down,
+     * never up, through {@link InfusionEnchantmentPageLayout}.
+     *
+     * <p>The name is {@code Enchantment.getFullname(holder, level)} — the
+     * 1.21.1 counterpart of the original's {@code getTranslatedName(level)} —
+     * drawn as a plain string at the original's colour; the XP line prints
+     * {@code baseXp * level} through the port's
+     * {@code gui.thaumcraft.infusion_enchantment.levels} key, the original's
+     * hardcoded {@code " levels"} suffix ({@code :1366}) under the
+     * {@code container.thaumcraft.insufficient_vis} precedent. The level cycle
+     * is the original's wall-clock second ({@code :1354}); the panel redraws
+     * every frame, so it advances on its own. The backdrop art is not shipped
+     * (D-004): code-drawn outline, vanilla slot squares on the component ring
+     * (BD-17's art delta), original tooltips on every cell and tag.</p>
+     */
+    private void renderInfusionEnchantmentBody(final GuiGraphics guiGraphics,
+                                               final BookDetailPanelLayout panel,
+                                               final PortRecipePageDisplay.InfusionEnchantmentBody row,
+                                               final int mouseX, final int mouseY) {
+        final float scale = InfusionEnchantmentPageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        final InfusionEnchantmentPageLayout layout = InfusionEnchantmentPageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(InfusionEnchantmentPageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        final int slot = layout.slotSize();
+
+        final String label = Component.translatable("recipe.type.infusionenchantment").getString();
+        guiGraphics.drawString(this.font, label, layout.headerX(this.font.width(label)),
+                layout.y(0), BODY_LABEL, false);
+        guiGraphics.renderOutline(layout.x(0), layout.y(0),
+                layout.size(InfusionEnchantmentPageLayout.BLOCK_WIDTH),
+                layout.size(InfusionEnchantmentPageLayout.BLOCK_HEIGHT), BODY_FRAME);
+
+        // The original's wall-clock level cycle (:1354): 1 + millis/1000 % maxLevel.
+        final int level = 1 + (int) (System.currentTimeMillis() / 1000 % row.maxLevel());
+        final String name = Enchantment.getFullname(row.enchantment(), level).getString();
+        guiGraphics.drawString(this.font, name, layout.headerX(this.font.width(name)),
+                layout.y(InfusionEnchantmentPageLayout.NAME_Y), ENCHANTMENT_NAME, false);
+        final String xp = Component.translatable("gui.thaumcraft.infusion_enchantment.levels",
+                row.baseXp() * level).getString();
+        guiGraphics.drawString(this.font, xp, layout.headerX(this.font.width(xp)),
+                layout.y(InfusionEnchantmentPageLayout.XP_Y), ENCHANTMENT_XP, false);
+
+        ItemStack hover = null;
+        final int componentCount = row.components().size();
+        for (int i = 0; i < componentCount; i++) {
+            final ItemStack stack = row.components().get(i);
+            final int componentX = layout.componentX(i, componentCount);
+            final int componentY = layout.componentY(i, componentCount);
+            guiGraphics.blitSprite(SLOT_SPRITE, componentX - Math.round(scale),
+                    componentY - Math.round(scale), slot, slot);
+            guiGraphics.renderItem(stack, componentX, componentY);
+            guiGraphics.renderItemDecorations(this.font, stack, componentX, componentY);
+            if (within(mouseX, mouseY, componentX, componentY,
+                    componentX + RecipePageLayout.ITEM, componentY + RecipePageLayout.ITEM)) {
+                hover = stack;
+            }
+        }
+
+        final List<Aspect> aspects = row.aspects().getAspectsSorted();
+        final int count = aspects.size();
+        for (int i = 0; i < count; i++) {
+            final Aspect aspect = aspects.get(i);
+            final int tagX = layout.aspectX(i, count);
+            final int tagY = layout.aspectY(i, count);
+            AspectTagRenderer.drawTag(guiGraphics, this.font, tagX, tagY,
+                    aspect, row.aspects().getAmount(aspect) * level, 0);
+            if (within(mouseX, mouseY, tagX, tagY,
+                    tagX + InfusionEnchantmentPageLayout.TAG, tagY + InfusionEnchantmentPageLayout.TAG)) {
+                guiGraphics.renderTooltip(this.font, List.of(Component.literal(aspect.getName())),
+                        Optional.empty(), mouseX, mouseY);
+            }
+        }
+
+        final String instability = Component.translatable("tc.inst").getString() + " "
+                + Component.translatable("tc.inst." + Math.min(5, row.instability() / 2)).getString();
+        guiGraphics.drawString(this.font, instability,
+                layout.headerX(this.font.width(instability)),
+                layout.y(InfusionEnchantmentPageLayout.INSTABILITY_Y), BODY_LABEL, false);
+
+        if (hover != null) {
+            guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);
+        }
     }
 
     /** One wrapped row of the detail panel: its kind, its content, and its click target. */

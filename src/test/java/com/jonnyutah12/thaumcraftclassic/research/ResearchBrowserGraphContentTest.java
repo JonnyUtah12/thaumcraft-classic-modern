@@ -280,6 +280,11 @@ class ResearchBrowserGraphContentTest {
                 stripComments(readSource("research/book/CompletionToastQueue.java")));
         sources.put("client/CompletionToastClientEvents.java",
                 stripComments(readSource("client/CompletionToastClientEvents.java")));
+        // BOOK-R3 (t_c3805f4c): the recipe-page reference is browser-side graph
+        // state — the family and the original's recipes-map key come from the
+        // shipped pages, never from a listed entry key.
+        sources.put("research/book/BookRecipePage.java",
+                stripComments(readSource("research/book/BookRecipePage.java")));
         // BOOK-R4 (t_a8ae6950): the node-grid sources are browser-side too —
         // the grid is placed from the graph, so no key may be hardcoded.
         sources.put("research/book/BookGraphLayout.java",
