@@ -178,7 +178,9 @@ public final class CompletionToastGameTest {
                 "thaumcraft:itemprimalcrusher", "thaumcraft:itemsanitychecker",
                 "thaumcraft:itemsanitysoap", "thaumcraft:itemshovelelemental",
                 "thaumcraft:itemswordelemental", "thaumcraft:primalarrow",
-                "thaumcraft:blockessentiareservoir",
+                // thaumcraft:blockessentiareservoir left this set with
+                // TC-M4-07-r (t_c69f9092): the reservoir block + same-id item
+                // registered, so its icon resolves and the toast draws it.
                 // Ledger-done BLOCKS whose item form is not registered
                 // (content-mapping item_class=-): the block exists in the
                 // world but there is no ITEM to draw at GuiResearchPopup's

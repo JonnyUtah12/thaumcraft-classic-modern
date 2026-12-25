@@ -69,7 +69,7 @@ class ReservoirLogicTest {
         assertEquals(0, ReservoirLogic.addToContainer(essentia, 256, IGNIS, 0), "am == 0 no-op (66)");
         assertEquals(0, ReservoirLogic.addToContainer(essentia, 256, IGNIS, 200), "room for all (70-72)");
         assertEquals(200, essentia.visSize());
-        assertEquals(100, ReservoirLogic.addToContainer(essentia, 256, AER, 100),
+        assertEquals(44, ReservoirLogic.addToContainer(essentia, 256, AER, 100),
                 "only 56 fit, 44 back (73-76)");
         assertEquals(56, essentia.getAmount(AER), "the room was filled exactly (74)");
         assertEquals(256, essentia.visSize(), "at the cap");

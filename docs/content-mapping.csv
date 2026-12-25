@@ -98,7 +98,7 @@ Thaumcraft:blockArcaneFurnace,thaumcraft:blockarcanefurnace,block,Infernal Furna
 Thaumcraft:blockWarded,thaumcraft:blockwarded,block,,not_started,not_tested,id case change only (D-001),class=BlockWarded item_class=-
 Thaumcraft:blockHole,thaumcraft:blockhole,block,Empty Space,not_started,not_tested,id case change only (D-001),class=BlockHole item_class=-
 Thaumcraft:blockPortalEldritch,thaumcraft:blockportaleldritch,block,Eldritch Portal,done,tested,id case change only (D-001),class=BlockEldritchPortal item_class=-
-Thaumcraft:blockEssentiaReservoir,thaumcraft:blockessentiareservoir,block,Essentia Reservoir,not_started,not_tested,id case change only (D-001),class=BlockEssentiaReservoir item_class=BlockEssentiaReservoirItem
+Thaumcraft:blockEssentiaReservoir,thaumcraft:blockessentiareservoir,block,Essentia Reservoir,done,tested,id case change only (D-001),class=BlockEssentiaReservoir item_class=BlockEssentiaReservoirItem
 Thaumcraft:blockEldritchNothing,thaumcraft:blockeldritchnothing,block,,done,tested,id case change only (D-001),class=BlockEldritchNothing item_class=-
 Thaumcraft:blockStairsArcaneStone,thaumcraft:blockstairsarcanestone,block,Arcane Stone Stairs,done,tested,id case change only (D-001),class=BlockCosmeticStairs item_class=- - blockstate + port-authored block models shipped by SPINE-4 (t_4f36e7d7) - the states and the sprites/geometry come from the original's getIcon/getConnectedIcon and the ISMR/setBlockBounds boxes (static approximation - BD-58; dynamic per-tile look - BD-58)
 Thaumcraft:blockStairsGreatwood,thaumcraft:blockstairsgreatwood,block,Greatwood Stairs,done,tested,id case change only (D-001),class=BlockCosmeticStairs item_class=- - blockstate + port-authored block models shipped by SPINE-4 (t_4f36e7d7) - the states and the sprites/geometry come from the original's getIcon/getConnectedIcon and the ISMR/setBlockBounds boxes (static approximation - BD-58; dynamic per-tile look - BD-58)
@@ -179,7 +179,7 @@ Thaumcraft:TileEldritchObelisk,thaumcraft:tileeldritchobelisk,tile_entity,TileEl
 Thaumcraft:TileEldritchCap,thaumcraft:tileeldritchcap,tile_entity,TileEldritchCap,done,tested,,class=TileEldritchCap
 Thaumcraft:TileBanner,thaumcraft:tilebanner,tile_entity,TileBanner,done,tested,,class=TileBanner
 Thaumcraft:TileEldritchPortal,thaumcraft:tileeldritchportal,tile_entity,TileEldritchPortal,done,tested,,class=TileEldritchPortal
-Thaumcraft:TileEssentiaReservoir,thaumcraft:tileessentiareservoir,tile_entity,TileEssentiaReservoir,not_started,not_tested,,class=TileEssentiaReservoir
+Thaumcraft:TileEssentiaReservoir,thaumcraft:tileessentiareservoir,tile_entity,TileEssentiaReservoir,done,tested,,class=TileEssentiaReservoir
 Thaumcraft:TileEssentiaCrystalizer,thaumcraft:tileessentiacrystalizer,tile_entity,TileEssentiaCrystalizer,done,tested,,class=TileEssentiaCrystalizer
 Thaumcraft:TileEldritchNothing,thaumcraft:tileeldritchnothing,tile_entity,TileEldritchNothing,done,tested,,class=TileEldritchNothing
 Thaumcraft:TileEldritchLock,thaumcraft:tileeldritchlock,tile_entity,TileEldritchLock,done,tested,,class=TileEldritchLock
@@ -718,7 +718,7 @@ Thaumcraft:recipe.104.infusion,thaumcraft:recipe.104.infusion,recipe,"ItemHelmet
 Thaumcraft:recipe.105.infusion,thaumcraft:recipe.105.infusion,recipe,"ItemHelmetFortress, 1, 32767",not_started,not_tested,,type=infusion research=MASKANGRYGHOST
 Thaumcraft:recipe.106.infusion,thaumcraft:recipe.106.infusion,recipe,"ItemHelmetFortress, 1, 32767",not_started,not_tested,,type=infusion research=MASKSIPPINGFIEND
 Thaumcraft:recipe.107.infusion,thaumcraft:recipe.107.infusion,recipe,ItemSanityChecker,not_started,not_tested,,type=infusion research=SANITYCHECK
-Thaumcraft:recipe.108.infusion,thaumcraft:recipe.108.infusion,recipe,blockEssentiaReservoir,not_started,not_tested,,type=infusion research=ESSENTIARESERVOIR
+Thaumcraft:recipe.108.infusion,thaumcraft:recipe.108.infusion,recipe,blockEssentiaReservoir,done,tested,,type=infusion research=ESSENTIARESERVOIR
 Thaumcraft:recipe.109.infusion,thaumcraft:recipe.109.infusion,recipe,ItemCompassStone,done,tested,,type=infusion research=SINSTONE
 Thaumcraft:recipe.110.infusion,thaumcraft:recipe.110.infusion,recipe,ItemPrimalCrusher,not_started,not_tested,,type=infusion research=PRIMALCRUSHER
 Thaumcraft:recipe.111.infusion,thaumcraft:recipe.111.infusion,recipe,ItemEldritchObject,done,tested,,type=infusion research=OCULUS
