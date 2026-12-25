@@ -39,10 +39,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code MenuTypeScreenCoverageTest} shape — the catalogs are parsed and every
  * declared thing must appear in the client wiring — is what stops the next mob
  * from landing the same way. The strict form (every registered type rendered)
- * is not true of this repo today: the golem trio and the mind spider have
- * renderers and 24 ids do not, all of them listed below with the ledger cell
- * that owns them, so the enforceable contract is <i>rendered or declared</i>,
- * and a new un-named id fails.</p>
+ * is not true of this repo today: the golem trio, the mind spider and the whole
+ * boss/elite family of TC-M7-03-s (kanban t_92d604b8: the cultist line, the
+ * brainy and inhabited zombies, the pech, the eldritch guardian, warden and crab)
+ * have renderers — 15 ids — and 22 ids do not, all of them listed below with the
+ * ledger cell that owns them, so the enforceable contract is <i>rendered or
+ * declared</i>, and a new un-named id fails.</p>
  *
  * <p>Level of proof: source level on a plain JVM. The provider map is read from
  * the real event in {@link MindSpiderRendererRegistrationTest}, which is where
@@ -57,13 +59,25 @@ class EntityRendererCoverageTest {
     private static final Map<String, String> EXPECTED_GAPS = new LinkedHashMap<>();
 
     static {
-        // The four renderers the wiring registers. The golem trio is
+        // The fifteen renderers the wiring registers. The golem trio is
         // TC-M6-08-s-c2 (ClientProxy.java:415, :457, :411); the mind spider is
-        // this card (ClientProxy.java:450).
+        // t_5de4f4f3 (ClientProxy.java:450); and the boss/elite block below is the
+        // TC-M7-03-s slice on t_92d604b8 (ClientProxy.java:426-429, :451-456, :459).
         EXPECTED_RENDERERS.put("golem", "RenderGolemBase");
         EXPECTED_RENDERERS.put("eldritchgolem", "RenderEldritchGolem");
         EXPECTED_RENDERERS.put("golembobber", "RenderGolemBobber");
         EXPECTED_RENDERERS.put("mindspider", "RenderMindSpider");
+        EXPECTED_RENDERERS.put("cultistknight", "RenderCultist");
+        EXPECTED_RENDERERS.put("cultistleader", "RenderCultist");
+        EXPECTED_RENDERERS.put("cultistcleric", "RenderCultist");
+        EXPECTED_RENDERERS.put("cultistportal", "RenderCultistPortal");
+        EXPECTED_RENDERERS.put("brainyzombie", "RenderBrainyZombie");
+        EXPECTED_RENDERERS.put("giantbrainyzombie", "RenderBrainyZombie");
+        EXPECTED_RENDERERS.put("inhabitedzombie", "RenderInhabitedZombie");
+        EXPECTED_RENDERERS.put("pech", "RenderPech");
+        EXPECTED_RENDERERS.put("eldritchguardian", "RenderEldritchGuardian");
+        EXPECTED_RENDERERS.put("eldritchwarden", "RenderEldritchWarden");
+        EXPECTED_RENDERERS.put("eldritchcrab", "RenderEldritchCrab");
 
         // Every other registered entity type, with the cell that owns it. The
         // renderer lane TC-M7-03-s (t_215d6fd4) is closed, and its own handoff
@@ -75,14 +89,6 @@ class EntityRendererCoverageTest {
         EXPECTED_GAPS.put("firebat", "the reference registers no renderer for it (0 hits for Firebat "
                 + "in client/ClientProxy.java); the firebat row of docs/FEATURE_MATRIX.md keeps its "
                 + "renderer on the TC-M7-03 lane, which closed at t_215d6fd4");
-        EXPECTED_GAPS.put("brainyzombie", "the reference binds RenderBrainyZombie at "
-                + "ClientProxy.java:426; the zombie pair's row of docs/FEATURE_MATRIX.md keeps "
-                + "renderers on TC-M7-03, closed at t_215d6fd4");
-        EXPECTED_GAPS.put("giantbrainyzombie", "the reference registers no renderer for the giant "
-                + "(0 hits in client/ClientProxy.java); docs/FEATURE_MATRIX.md keeps it on TC-M7-03");
-        EXPECTED_GAPS.put("pech", "the reference binds RenderPech at ClientProxy.java:429; the "
-                + "TC-M6-06-s-c3-a row of docs/FEATURE_MATRIX.md names the renderer on TC-M7-03-s, "
-                + "which closed at t_215d6fd4 without it");
         EXPECTED_GAPS.put("pechblast", "the reference binds RenderPechBlast at ClientProxy.java:425; "
                 + "the same c3-a row names TC-M7-03-s, closed at t_215d6fd4 without it");
         EXPECTED_GAPS.put("golemorb", "the reference binds RenderElectricOrb at ClientProxy.java:421; the "
@@ -110,24 +116,16 @@ class EntityRendererCoverageTest {
         EXPECTED_GAPS.put("taintswarmer", taint);
         EXPECTED_GAPS.put("taintswarm", taint);
         EXPECTED_GAPS.put("thaumslime", taint);
-        EXPECTED_GAPS.put("cultistleader", "the Crimson Praetor row of docs/FEATURE_MATRIX.md keeps "
-                + "its renderer on the TC-M7-03 lane (the reference draws the leader with the family's "
-                + "RenderCultist), which closed at t_215d6fd4 without it; TC-M6-06-s-c5-1 registered "
-                + "the mob and names the renderer's owner here");
-        EXPECTED_GAPS.put("eldritchwarden", "the Eldritch Warden row of docs/FEATURE_MATRIX.md keeps "
-                + "its renderer on the TC-M7-03 lane (the reference binds RenderEldritchWarden at "
-                + "ClientProxy.java:456); TC-M6-06-s-c5-4 registered the mob and names the "
-                + "renderer's owner here");
-        EXPECTED_GAPS.put("cultistportal", "the Crimson Portal row of docs/FEATURE_MATRIX.md keeps its "
-                + "renderer on the TC-M7-03 lane: the reference binds RenderCultistPortal at "
-                + "client/ClientProxy.java:431 (RenderTNTCrate), which that lane closed at t_215d6fd4 "
-                + "without; TC-M6-06-s-c5-2 registered the mob and names the renderer's owner here");
+        EXPECTED_GAPS.put("eldritchorb", "TC-M7-03-s sibling slice (projectiles/utility orbs): the "
+                + "reference binds RenderEldritchOrb at ClientProxy.java:458, and the crab card's "
+                + "own row of docs/FEATURE_MATRIX.md keeps the orb's draw on the renderer lane");
     }
 
     /** The six catalog files that create a {@code Registries.ENTITY_TYPE} register. */
     private static final List<String> ENTITY_CATALOGS = List.of(
             "CatalogEntities.java", "CatalogFurniture.java", "CatalogGolems.java",
-            "CatalogMindSpider.java", "CatalogPech.java", "CatalogTaintMobs.java");
+            "CatalogMindSpider.java", "CatalogPech.java", "CatalogTaintMobs.java",
+            "CatalogCultists.java", "CatalogEldritchCrab.java", "CatalogEldritchGuardian.java");
 
     private static final Path ROOT = repoRoot();
     private static final Path CATALOG_DIR = ROOT
@@ -140,16 +138,14 @@ class EntityRendererCoverageTest {
     @Test
     void theRosterIsEveryEntityTypeTheCatalogsRegister() throws IOException {
         final Map<String, String> roster = roster();
-        // 30 registered entity types as of this landing: the 29 of main at
-        // f1c3f38f + c5-1, plus thaumcraft:eldritchwarden (TC-M6-06-s-c5-4, the Warden
-        // registration of ConfigEntities.java:109) and thaumcraft:cultistportal (TC-M6-06-s-c5-2, the
-        // Crimson Portal registration of ConfigEntities.java:117 — the 64/20/false
-        // triple). A new mob visible to this parse must appear here, and the map
-        // then forces it rendered or declared. (The cleric/knight/guardian/zombie/
-        // crab registrations ride shapes this parse does not match, and
-        // CatalogElites is not a catalog this parse reads — that gap is the lane's
-        // own, not the leader's or the portal's.)
-        assertEquals(31, roster.size(), "the registered EntityType roster: " + roster.keySet());
+        // 37 registered entity types as of the TC-M7-03-s slice: the 31 main held
+        // at t_215d6fd4's coverage landing, plus the six the entity cards landed in
+        // the three catalogs this parse now also reads — cultistknight and
+        // cultistcleric (CatalogCultists), eldritchcrab and eldrithchorb
+        // (CatalogEldritchCrab), eldritchguardian and inhabitedzombie
+        // (CatalogEldritchGuardian). A new mob visible to this parse must appear
+        // here, and the map then forces it rendered or declared.
+        assertEquals(37, roster.size(), "the registered EntityType roster: " + roster.keySet());
         assertEquals("CatalogEntities.java", roster.get("cultistleader"),
                 "the Praetor's registration must land in the roster");
         assertEquals("CatalogEntities.java", roster.get("eldritchwarden"),
@@ -164,6 +160,12 @@ class EntityRendererCoverageTest {
                 "registerWithEyeHeight(\"taintspider\", …) must land in the roster");
         assertEquals("CatalogMindSpider.java", roster.get("mindspider"));
         assertEquals("CatalogFurniture.java", roster.get("specialitemgrate"));
+        assertEquals("CatalogCultists.java", roster.get("cultistknight"),
+                "the knight's registration must land in the roster");
+        assertEquals("CatalogEldritchCrab.java", roster.get("eldritchcrab"),
+                "the crab's registration must land in the roster");
+        assertEquals("CatalogEldritchGuardian.java", roster.get("inhabitedzombie"),
+                "the inhabited zombie rides the guardian catalog");
     }
 
     @Test
@@ -208,7 +210,7 @@ class EntityRendererCoverageTest {
     // ------------------------------------------------- the wiring, parsed
 
     @Test
-    void theWiringBindsExactlyTheFourRenderersItClaims() throws IOException {
+    void theWiringBindsExactlyTheFifteenRenderersItClaims() throws IOException {
         assertEquals(EXPECTED_RENDERERS, rendered(),
                 "the id -> renderer pairs the wiring source establishes");
         // Every declared name must resolve to a real class in the client package,

@@ -31,15 +31,16 @@ import java.util.Random;
  * reference binds to three types ({@code ClientProxy.java:454} knight, {@code :455}
  * leader, {@code :456} cleric). Card TC-M7-03-s (kanban {@code t_92d604b8}).
  *
- * <p><b>Why {@code LivingEntity}.</b> The port's cultist types are not one
+ * <p><b>Why {@code Mob}.</b> The port's cultist types are not one
  * hierarchy: {@code EntityCultistKnight}/{@code EntityCultistCleric} extend
  * {@code EntityCultist extends Monster}, but {@code EntityCultistLeader} extends
  * {@code EntityThaumcraftBoss} ({@code EntityCultistLeader.java:77}) — the same
  * sibling shape the reference had, which is why the reference could hand one
  * {@code RenderBiped} instance to all three. 1.21.1 binds a renderer to the type
- * its parameter names, so the port parameterizes on {@code LivingEntity} and
- * registers the same class three times; every per-type behaviour below is an
- * {@code instanceof} test, exactly as the reference's are.</p>
+ * its parameter names, and {@code MobRenderer}'s bound is {@code T extends Mob},
+ * so the port parameterizes on {@code Mob} (the nearest common supertype of all
+ * three) and registers the same class three times; every per-type behaviour below
+ * is an {@code instanceof} test, exactly as the reference's are.</p>
  *
  * <p><b>The leader.</b> {@code :36-39} sets the boss bar and scales the model
  * 1.25×. The scale is 1.21.1's {@code scale} hook ({@link #LEADER_SCALE}); the
