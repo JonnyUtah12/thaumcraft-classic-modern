@@ -45,7 +45,8 @@ import java.util.Optional;
  * shipped), so they keep the text body under the existing no-draw rule.</p>
  */
 public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.CrucibleBody,
-        PortRecipePageDisplay.ArcaneBody {
+        PortRecipePageDisplay.ArcaneBody, PortRecipePageDisplay.InfusionBody,
+        PortRecipePageDisplay.InfusionEnchantmentBody {
 
     /** The resolved row's id, as it lives in the live manager. */
     ResourceLocation id();
@@ -69,9 +70,9 @@ public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.Cruc
         return switch (ref.family()) {
             case CRUCIBLE -> CrucibleBody.resolve(ref, entryKey, recipes, registries).map(body -> body);
             case ARCANE -> ArcaneBody.resolve(ref, entryKey, recipes).map(body -> body);
-            // The infusion families land in the final BOOK-R3 family commit;
-            // until then their pages keep the text body.
-            default -> Optional.empty();
+            case INFUSION -> InfusionBody.resolve(ref, entryKey, recipes, registries).map(body -> body);
+            case INFUSION_ENCHANTMENT ->
+                    InfusionEnchantmentBody.resolve(ref, entryKey, recipes, registries).map(body -> body);
         };
     }
 
@@ -209,6 +210,199 @@ public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.Cruc
             return recipes.getAllRecipesFor(
                     com.jonnyutah12.thaumcraftclassic.registration.catalog
                             .CatalogArcaneWorkbench.ARCANE_WORKBENCH_TYPE.get());
+        }
+    }
+
+    /**
+     * The infusion page's picture: the row's aspect list, its infused input,
+     * its pedestal components, its output and its instability — the five things
+     * the original's infusion page drew ({@code drawInfusionPage} reads
+     * {@code ri.getAspects()}, {@code ri.getRecipeInput()},
+     * {@code ri.getComponents()}, {@code ri.getRecipeOutput()} and
+     * {@code ri.getInstability()}, {@code GuiResearchRecipe.java:1165, 1187,
+     * 1200-1203, 1214, 1225, 1259}).
+     *
+     * <p>This family is where the faithful-first pass is the join (measured on
+     * the shipped JSONs): every infusion row carries {@code original_key} equal
+     * to the key its page names (63/63 pages, 0 misses) <i>and</i> a
+     * {@code research} gate, and for three entries the page names a row that is
+     * <b>not</b> the lowest-id row of the gate — {@code RUNICARMOR}'s page names
+     * {@code RunicGirdle} ({@code recipe.76}) while the gate's lowest is
+     * {@code recipe.71}, likewise {@code ARMORFORTRESS} ({@code recipe.99} vs
+     * {@code recipe.97}) and {@code ARMORVOIDFORTRESS} ({@code recipe.102} vs
+     * {@code recipe.100}). The original drew the very row the page carried, so
+     * the {@code original_key} pass wins; the research gate is the fallback for
+     * a page whose key no live row answers (e.g. {@code RUNICAUGMENTATION}'s
+     * inline-array page, whose code-registered rows the port does not ship).</p>
+     *
+     * @param id          the row's id in the live manager
+     * @param aspects     the recipe's aspect list (drawn in the row's own
+     *                    {@code getAspectsSorted()} order, {@code :1187})
+     * @param input       the infused item, first accepted stack of the input
+     *                    ingredient ({@code :1225})
+     * @param components  the pedestal items, first accepted stack of each
+     *                    component, in the row's order ({@code :1259-1263})
+     * @param result      the row's output; for the five tag-output rows (golem
+     *                    cores, masks) the original displayed the input item
+     *                    with the output tag applied ({@code :1200-1207}), so
+     *                    this is the input's display stack — the tag itself is
+     *                    invisible on a page (BD-173's tooltip posture)
+     * @param instability the row's instability value (the page prints
+     *                    {@code min(5, instability / 2)}, {@code :1165})
+     */
+    record InfusionBody(ResourceLocation id, AspectList aspects, ItemStack input,
+                        java.util.List<ItemStack> components, ItemStack result,
+                        int instability) implements PortRecipePageDisplay {
+
+        /**
+         * Resolve one infusion page: faithful-first on {@code original_key}
+         * (the row the page carried), then the entry's lowest-id gated row.
+         */
+        static Optional<InfusionBody> resolve(final BookRecipePage ref, final String entryKey,
+                                              final RecipeManager recipes,
+                                              final HolderLookup.Provider registries) {
+            RecipeHolder<InfusionCraftingRecipe> best = null;
+            for (final RecipeHolder<InfusionCraftingRecipe> held : infusionRows(recipes)) {
+                if (ref.namedKey().equals(held.value().originalKey())
+                        && (best == null || held.id().compareTo(best.id()) < 0)) {
+                    best = held;
+                }
+            }
+            if (best == null) {
+                for (final RecipeHolder<InfusionCraftingRecipe> held : infusionRows(recipes)) {
+                    if (entryKey != null && entryKey.equals(held.value().research())
+                            && (best == null || held.id().compareTo(best.id()) < 0)) {
+                        best = held;
+                    }
+                }
+            }
+            if (best == null) {
+                return Optional.empty();
+            }
+            final InfusionCraftingRecipe row = best.value();
+            final java.util.List<ItemStack> components = new java.util.ArrayList<>();
+            for (final Ingredient component : row.components()) {
+                components.add(display(component));
+            }
+            // The original's Object[] output arm (:1202-1207) displays the input
+            // item with the tag applied; the port shows the input's first stack.
+            final ItemStack concrete = row.concreteOutput();
+            final ItemStack result = concrete != null ? concrete : display(row.input());
+            return Optional.of(new InfusionBody(best.id(), row.aspects(),
+                    display(row.input()), java.util.List.copyOf(components), result,
+                    row.instability()));
+        }
+
+        /** The live infusion rows — the sweep the probes measure against. */
+        public static java.util.List<RecipeHolder<InfusionCraftingRecipe>> infusionRows(
+                final RecipeManager recipes) {
+            return recipes.getAllRecipesFor(
+                    com.jonnyutah12.thaumcraftclassic.registration.catalog
+                            .CatalogInfusion.INFUSION_TYPE.get());
+        }
+    }
+
+    /**
+     * The infusion-enchantment page's picture: the row's aspect list, its
+     * components, its instability, and the enchantment it grants with the two
+     * numbers the page composes its name and XP lines from — the original draws
+     * {@code enchantment.getTranslatedName(level)}, {@code recipeXP * level +
+     * " levels"}, the aspect amounts scaled by {@code level}, and the
+     * instability line ({@code drawInfusionEnchantingPage} reads
+     * {@code ri.enchantment}, {@code ri.recipeXP}, {@code ri.instability},
+     * {@code ri.aspects}, {@code ri.components}, {@code GuiResearchRecipe.java:1354-1368,
+     * 1386-1394, 1420}).
+     *
+     * <p><b>The join is {@code original_key}, never the research gate.</b> All
+     * 24 shipped enchantment rows carry the same {@code research} —
+     * {@code INFUSIONENCHANTMENT} (measured: 24/24) — because the original hung
+     * every enchantment page on that one entry; the gate alone cannot say which
+     * row a page names. Each page's {@code recipe} key is the row's
+     * {@code original_key} (measured: 24/24, e.g. the entry's first
+     * enchantment page names {@code InfEnchRepair} = {@code recipe.201}), so
+     * the faithful-first pass is the only faithful join, and the gate is a
+     * fallback that answers only for that entry.</p>
+     *
+     * @param id              the row's id in the live manager
+     * @param aspects         the recipe's base aspect list (the page draws each
+     *                        amount times the cycling level, {@code :1394})
+     * @param components      the pedestal items, first accepted stack of each
+     *                        component, in the row's order ({@code :1420-1424})
+     * @param instability     the row's base instability (the page prints
+     *                        {@code min(5, instability / 2)}, {@code :1358})
+     * @param enchantmentKey  the enchantment the row names, registered or not
+     * @param enchantment     the resolved enchantment holder — the page cycles
+     *                        its level and draws {@code getFullname(holder,
+     *                        level)}, the 1.21.1 counterpart of the original's
+     *                        {@code getTranslatedName(level)} ({@code :1354,
+     *                        1362})
+     * @param maxLevel        the enchantment's max level (the cycle length,
+     *                        {@code :1354})
+     * @param baseXp          the row's {@code recipeXP} (the original's
+     *                        {@code max(1, minCost(1) / 3)}); the page prints
+     *                        {@code baseXp * level} levels ({@code :1365})
+     */
+    record InfusionEnchantmentBody(ResourceLocation id, AspectList aspects,
+                                   java.util.List<ItemStack> components, int instability,
+                                   net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment>
+                                           enchantmentKey,
+                                   net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>
+                                           enchantment,
+                                   int maxLevel, int baseXp)
+            implements PortRecipePageDisplay {
+
+        /**
+         * Resolve one enchantment page. Faithful-first on {@code original_key}
+         * is the join (all rows share the one research gate); a row naming an
+         * enchantment the port has not registered resolves no body — the page
+         * cannot name what the pack cannot enchant with, the same degradation
+         * as a row the manager does not carry.
+         */
+        static Optional<InfusionEnchantmentBody> resolve(final BookRecipePage ref, final String entryKey,
+                                                         final RecipeManager recipes,
+                                                         final HolderLookup.Provider registries) {
+            RecipeHolder<InfusionEnchantmentRecipe> best = null;
+            for (final RecipeHolder<InfusionEnchantmentRecipe> held : enchantmentRows(recipes)) {
+                if (ref.namedKey().equals(held.value().originalKey())
+                        && (best == null || held.id().compareTo(best.id()) < 0)) {
+                    best = held;
+                }
+            }
+            if (best == null) {
+                for (final RecipeHolder<InfusionEnchantmentRecipe> held : enchantmentRows(recipes)) {
+                    if (entryKey != null && entryKey.equals(held.value().research())
+                            && (best == null || held.id().compareTo(best.id()) < 0)) {
+                        best = held;
+                    }
+                }
+            }
+            if (best == null) {
+                return Optional.empty();
+            }
+            final InfusionEnchantmentRecipe row = best.value();
+            final net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment =
+                    row.enchantment(registries);
+            if (enchantment == null) {
+                // The row names an unregistered enchantment: it can never
+                // match on an altar, so its page draws no body (class doc).
+                return Optional.empty();
+            }
+            final java.util.List<ItemStack> components = new java.util.ArrayList<>();
+            for (final Ingredient component : row.components()) {
+                components.add(display(component));
+            }
+            return Optional.of(new InfusionEnchantmentBody(best.id(), row.aspects(),
+                    java.util.List.copyOf(components), row.instability(), row.enchantmentKey(),
+                    enchantment, enchantment.value().getMaxLevel(),
+                    row.calcBaseXp(registries)));
+        }
+
+        /** The live infusion-enchantment rows — the sweep the probes measure against. */
+        public static java.util.List<RecipeHolder<InfusionEnchantmentRecipe>> enchantmentRows(
+                final RecipeManager recipes) {
+            return recipes.getAllRecipesFor(
+                    com.jonnyutah12.thaumcraftclassic.registration.catalog
+                            .CatalogInfusion.INFUSION_ENCHANTMENT_TYPE.get());
         }
     }
 }

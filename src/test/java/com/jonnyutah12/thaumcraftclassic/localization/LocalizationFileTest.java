@@ -112,9 +112,16 @@ class LocalizationFileTest {
             // the original key shape (GuiResearchRecipe:821 / :888, the key printed centred
             // above the ingredient grid of a crafting page). BOOK-R3 (t_c3805f4c) adds the
             // crucible page's label (GuiResearchRecipe:969, en_US.lang:661) and the arcane
-            // page's label (GuiResearchRecipe:648, en_US.lang:660).
+            // page's label (GuiResearchRecipe:648, en_US.lang:660). BOOK-R3b (t_7f1ec44b)
+            // adds the infusion page's label (GuiResearchRecipe:1162, en_US.lang:662) and
+            // the infusion-enchantment page's label (GuiResearchRecipe:1355, en_US.lang:663),
+            // and the instability line's family tc.inst + tc.inst.0-5 (GuiResearchRecipe:1166
+            // / :1359, en_US.lang:736-742) — the § colour codes dropped, and tc.inst's
+            // trailing space with them, the file's no-trailing-whitespace posture.
             "recipe.type.workbench", "recipe.type.workbenchshapeless", "recipe.type.crucible",
-            "recipe.type.arcane",
+            "recipe.type.arcane", "recipe.type.infusion", "recipe.type.infusionenchantment",
+            "tc.inst", "tc.inst.0", "tc.inst.1", "tc.inst.2", "tc.inst.3", "tc.inst.4",
+            "tc.inst.5",
             // TC-M7-04-m3-d (t_8225c22f): the focal manipulator window's own lines, kept in
             // the original 1.7.10 key shape with the original en_US.lang wording — the three
             // wandtable tooltips (GuiFocalManipulator.java:84/:92/:101, en_US.lang:665-667)
@@ -278,6 +285,21 @@ class LocalizationFileTest {
             // ThaumonomiconScreen.renderArcaneBody (original recipe.type.arcane,
             // GuiResearchRecipe.java:648 / en_US.lang:660).
             "recipe.type.arcane",
+            // BOOK-R3b (t_7f1ec44b): the infusion page's station label and the
+            // instability line's family, drawn by ThaumonomiconScreen.renderInfusionBody
+            // (original recipe.type.infusion, GuiResearchRecipe.java:1162 / en_US.lang:662;
+            // tc.inst + tc.inst.0-5, :1166 / :736-742).
+            "recipe.type.infusion", "tc.inst", "tc.inst.0", "tc.inst.1", "tc.inst.2",
+            "tc.inst.3", "tc.inst.4", "tc.inst.5",
+            // BOOK-R3b (t_7f1ec44b): the infusion-enchantment page's station label,
+            // drawn by ThaumonomiconScreen.renderInfusionEnchantmentBody (original
+            // recipe.type.infusionenchantment, GuiResearchRecipe.java:1355 / en_US.lang:663).
+            "recipe.type.infusionenchantment",
+            // BOOK-R3b (t_7f1ec44b): the infusion-enchantment page's XP line — the
+            // original hardcoded the " levels" suffix (GuiResearchRecipe.java:1366);
+            // the port keys it like the other original-hardcoded GUI strings
+            // (container.thaumcraft.insufficient_vis above).
+            "gui.thaumcraft.infusion_enchantment.levels",
             // The arcane workbench window's own labels (TC-M7-04-m2): the vis
             // notice the original hardcoded as "Insufficient vis"
             // (GuiArcaneWorkbench.java:105) and the wand-slot tooltip the port

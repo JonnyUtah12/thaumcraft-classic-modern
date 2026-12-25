@@ -113,6 +113,16 @@ public class InfusionEnchantmentRecipe implements Recipe<InfusionCraftingRecipe.
         return this.aspects.copy();
     }
 
+    /**
+     * The row's base instability, straight from its JSON — what the original's
+     * page renderer read off the public {@code ri.instability} field
+     * ({@code GuiResearchRecipe.java:1358}); {@link #calcInstability} is the
+     * altar's live value with the target's levels folded in.
+     */
+    public int instability() {
+        return this.instability;
+    }
+
     public List<Ingredient> components() {
         return this.components;
     }

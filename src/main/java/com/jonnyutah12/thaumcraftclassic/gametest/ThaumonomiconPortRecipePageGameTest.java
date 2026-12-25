@@ -13,6 +13,10 @@ import com.jonnyutah12.thaumcraftclassic.recipes.ArcanePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.ArcaneWorkbenchRecipe;
 import com.jonnyutah12.thaumcraftclassic.recipes.CruciblePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.CrucibleRecipe;
+import com.jonnyutah12.thaumcraftclassic.recipes.InfusionCraftingRecipe;
+import com.jonnyutah12.thaumcraftclassic.recipes.InfusionEnchantmentPageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.InfusionEnchantmentRecipe;
+import com.jonnyutah12.thaumcraftclassic.recipes.InfusionPageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.PortRecipePageDisplay;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -70,6 +74,26 @@ import java.util.Optional;
  *   <li>{@link #theArcaneBlockFitsTheBookPanel}: the arcane block fits the
  *       shipped panel region with every grid cell and aspect-row position
  *       inside the column.</li>
+ *   <li>{@link #infusionPagesResolveTheirRowFromTheLiveManager} (BOOK-R3b,
+ *       t_7f1ec44b): every entry whose first port-family page is an infusion
+ *       page resolves exactly the row the page names by {@code original_key}
+ *       (faithful-first — three shipped entries name a row that is not their
+ *       gate's lowest), falling back to the gate's lowest-id row.</li>
+ *   <li>{@link #theInfusionBodyIsTheRowsOwnPicture}: the resolved infusion
+ *       picture is the row's own input, components, output and instability.</li>
+ *   <li>{@link #theInfusionBlockFitsTheBookPanel}: the infusion block fits the
+ *       shipped region with its item cells, whole component ring (2..9) and
+ *       aspect grid (1..7) inside the column.</li>
+ *   <li>{@link #enchantmentPagesResolveTheirRowByOriginalKey} (BOOK-R3b): all
+ *       live enchantment rows share the one research gate, so each page must
+ *       resolve its row by {@code original_key} — a reference naming any live
+ *       row resolves exactly that row, never the gate's lowest.</li>
+ *   <li>{@link #theInfusionEnchantmentBodyIsTheRowsOwnPicture}: the resolved
+ *       enchantment picture is the row's own aspects, components, instability,
+ *       enchantment, max level and base XP.</li>
+ *   <li>{@link #theInfusionEnchantmentBlockFitsTheBookPanel}: the enchantment
+ *       block fits the shipped region with its text rows, component ring and
+ *       aspect grid inside the column.</li>
  * </ul>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
@@ -506,6 +530,371 @@ public final class ThaumonomiconPortRecipePageGameTest {
                 "the catalyst cell draws inside the panel");
         // The widest aspect row (7 tags -> 3 columns + centring shift) stays inside.
         for (int n = 1; n <= 7; n++) {
+            for (int i = 0; i < n; i++) {
+                final int x = layout.aspectX(i, n);
+                final int y = layout.aspectY(i, n);
+                helper.assertTrue(x >= panel.left() && x + 16 <= right
+                                && y >= panel.bodyTop() && y + 16 <= panel.bottom(),
+                        "aspect " + i + " of " + n + " draws outside the panel at (" + x + "," + y + ")");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void infusionPagesResolveTheirRowFromTheLiveManager(final GameTestHelper helper) {
+        final ResearchGraph graph = ResearchManager.graph();
+        final RecipeManager recipes = helper.getLevel().getRecipeManager();
+        final ResearchDetailModel details = new ResearchDetailModel(graph);
+
+        int resolved = 0;
+        int gatedOut = 0;
+        for (final ResearchEntryData entry : graph.entries()) {
+            final BookRecipePage ref = details.detail(entry.key(), null).pageRow();
+            if (ref == null || ref.family() != BookRecipePage.Family.INFUSION) {
+                continue;
+            }
+            // The expected row, derived from the live manager the way the
+            // original joined page to row: the row whose original_key equals
+            // the key the page names wins (faithful-first — RUNICARMOR,
+            // ARMORFORTRESS and ARMORVOIDFORTRESS each name a row that is not
+            // their gate's lowest); otherwise the entry's lowest-id gated row.
+            RecipeHolder<InfusionCraftingRecipe> expected = null;
+            for (final RecipeHolder<InfusionCraftingRecipe> held
+                    : PortRecipePageDisplay.InfusionBody.infusionRows(recipes)) {
+                if (ref.namedKey().equals(held.value().originalKey())
+                        && (expected == null || held.id().compareTo(expected.id()) < 0)) {
+                    expected = held;
+                }
+            }
+            if (expected == null) {
+                for (final RecipeHolder<InfusionCraftingRecipe> held
+                        : PortRecipePageDisplay.InfusionBody.infusionRows(recipes)) {
+                    if (entry.key().equals(held.value().research())
+                            && (expected == null || held.id().compareTo(expected.id()) < 0)) {
+                        expected = held;
+                    }
+                }
+            }
+            final Optional<PortRecipePageDisplay> body = PortRecipePageDisplay.resolve(
+                    ref, entry.key(), recipes, helper.getLevel().registryAccess());
+            if (expected == null) {
+                helper.assertTrue(body.isEmpty(),
+                        entry.key() + " names no live infusion row, so its page must draw no body, "
+                                + "got " + body.map(PortRecipePageDisplay::id).orElse(null));
+                gatedOut++;
+                continue;
+            }
+            helper.assertTrue(body.isPresent(),
+                    entry.key() + " has live infusion row " + expected.id()
+                            + ", so its page must draw a body");
+            helper.assertTrue(expected.id().equals(body.get().id()),
+                    entry.key() + " must draw the row its page names (" + expected.id()
+                            + "), got " + body.get().id());
+            resolved++;
+        }
+        helper.assertTrue(resolved > 0,
+                "the shipped graph has infusion pages with live rows; resolved " + resolved
+                        + ", gated-out " + gatedOut);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theInfusionBodyIsTheRowsOwnPicture(final GameTestHelper helper) {
+        final ResearchGraph graph = ResearchManager.graph();
+        final RecipeManager recipes = helper.getLevel().getRecipeManager();
+        final ResearchDetailModel details = new ResearchDetailModel(graph);
+
+        // The first infusion-reference entry (by key) that has a live row.
+        String chosenKey = null;
+        for (final ResearchEntryData entry : graph.entries()) {
+            final BookRecipePage ref = details.detail(entry.key(), null).pageRow();
+            if (ref != null && ref.family() == BookRecipePage.Family.INFUSION
+                    && PortRecipePageDisplay.resolve(ref, entry.key(), recipes,
+                            helper.getLevel().registryAccess()).isPresent()) {
+                chosenKey = entry.key();
+                break;
+            }
+        }
+        helper.assertTrue(chosenKey != null, "at least one infusion page must resolve a live row");
+
+        final BookRecipePage ref = details.detail(chosenKey, null).pageRow();
+        final String probeKey = chosenKey;
+        final PortRecipePageDisplay body = PortRecipePageDisplay
+                .resolve(ref, chosenKey, recipes, helper.getLevel().registryAccess())
+                .orElseThrow(() -> new AssertionError(
+                        probeKey + " resolved nothing on the second pass"));
+        helper.assertTrue(body instanceof PortRecipePageDisplay.InfusionBody,
+                chosenKey + " is an infusion page, got " + body.getClass().getSimpleName());
+        final PortRecipePageDisplay.InfusionBody infusion =
+                (PortRecipePageDisplay.InfusionBody) body;
+
+        // The body is the row's own picture.
+        final InfusionCraftingRecipe row = recipes.byKey(infusion.id())
+                .map(h -> (InfusionCraftingRecipe) h.value())
+                .orElseThrow(() -> new AssertionError(
+                        probeKey + " resolved " + infusion.id() + ", which the live manager lacks"));
+        helper.assertTrue(ItemStack.isSameItemSameComponents(
+                        row.input().getItems()[0], infusion.input()),
+                chosenKey + "'s body input must be the row's input first stack, got "
+                        + infusion.input());
+        final ItemStack expectedOut = row.concreteOutput() != null
+                ? row.concreteOutput() : row.input().getItems()[0];
+        helper.assertTrue(ItemStack.isSameItemSameComponents(expectedOut, infusion.result())
+                        && expectedOut.getCount() == infusion.result().getCount(),
+                chosenKey + "'s body result must be the row's output (or its input for a "
+                        + "tag-output row, the original's display arm), got " + infusion.result());
+        helper.assertTrue(row.components().size() == infusion.components().size(),
+                chosenKey + "'s body must carry the row's component list, got "
+                        + infusion.components().size() + " vs " + row.components().size());
+        for (int i = 0; i < row.components().size(); i++) {
+            helper.assertTrue(ItemStack.isSameItemSameComponents(
+                            row.components().get(i).getItems()[0], infusion.components().get(i)),
+                    chosenKey + " component " + i + " must be the row's ingredient first stack");
+        }
+        helper.assertTrue(row.instability() == infusion.instability(),
+                chosenKey + "'s body instability must be the row's, got " + infusion.instability()
+                        + " vs " + row.instability());
+        final List<Aspect> expectedAspects = row.aspects().getAspectsSorted();
+        final List<Aspect> bodyAspects = infusion.aspects().getAspectsSorted();
+        helper.assertTrue(expectedAspects.size() == bodyAspects.size(),
+                chosenKey + "'s body must carry the row's aspect list, got " + bodyAspects.size()
+                        + " tags vs " + expectedAspects.size());
+        for (int i = 0; i < expectedAspects.size(); i++) {
+            final Aspect aspect = expectedAspects.get(i);
+            helper.assertTrue(aspect == bodyAspects.get(i)
+                            && row.aspects().getAmount(aspect) == infusion.aspects().getAmount(aspect),
+                    chosenKey + " aspect " + i + " must match the row (tag and amount)");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theInfusionBlockFitsTheBookPanel(final GameTestHelper helper) {
+        final BookDetailPanelLayout panel = new BookDetailPanelLayout(148, 38, 100, 226, 9);
+        final int right = panel.left() + panel.width();
+        helper.assertTrue(InfusionPageLayout.fits(panel.width(), panel.bodyHeight()),
+                "the infusion block must fit the book's " + panel.width() + "x"
+                        + panel.bodyHeight() + " region");
+        final float scale = InfusionPageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        helper.assertTrue(scale > InfusionPageLayout.MIN_SCALE && scale <= 1.0F,
+                "the block fits scaled down, never enlarged, got " + scale);
+        final InfusionPageLayout layout = InfusionPageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(InfusionPageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        helper.assertTrue(layout.x(0) >= panel.left()
+                        && layout.x(0) + layout.size(InfusionPageLayout.BLOCK_WIDTH) <= right + 1,
+                "the block's frame is inside the panel column");
+        helper.assertTrue(layout.y(0) >= panel.bodyTop()
+                        && layout.y(0) + layout.size(InfusionPageLayout.BLOCK_HEIGHT) <= panel.bottom(),
+                "the block's frame is inside the body region");
+        // The instability line's native-size row is the binding bottom edge.
+        helper.assertTrue(layout.y(InfusionPageLayout.INSTABILITY_Y) + 10 <= panel.bottom(),
+                "the instability line draws inside the body region");
+        helper.assertTrue(layout.resultX() + 16 <= right && layout.resultY() >= panel.bodyTop()
+                        && layout.resultY() + 16 <= panel.bottom(),
+                "the result cell draws inside the panel");
+        helper.assertTrue(layout.inputX() + 16 <= right && layout.inputY() >= panel.bodyTop()
+                        && layout.inputY() + 16 <= panel.bottom(),
+                "the input cell draws inside the panel");
+        // The whole component ring for every shipped component count (2..9).
+        for (int count = 2; count <= 9; count++) {
+            for (int i = 0; i < count; i++) {
+                final int x = layout.componentX(i, count);
+                final int y = layout.componentY(i, count);
+                helper.assertTrue(x >= panel.left() && x + 16 <= right
+                                && y >= panel.bodyTop() && y + 16 <= panel.bottom(),
+                        "component " + i + " of " + count + " draws outside the panel at ("
+                                + x + "," + y + ")");
+            }
+        }
+        // The widest aspect grid the shipped rows carry (up to 7 tags).
+        for (int n = 1; n <= 7; n++) {
+            for (int i = 0; i < n; i++) {
+                final int x = layout.aspectX(i, n);
+                final int y = layout.aspectY(i, n);
+                helper.assertTrue(x >= panel.left() && x + 16 <= right
+                                && y >= panel.bodyTop() && y + 16 <= panel.bottom(),
+                        "aspect " + i + " of " + n + " draws outside the panel at (" + x + "," + y + ")");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void enchantmentPagesResolveTheirRowByOriginalKey(final GameTestHelper helper) {
+        final RecipeManager recipes = helper.getLevel().getRecipeManager();
+        final ResearchGraph graph = ResearchManager.graph();
+        final ResearchDetailModel details = new ResearchDetailModel(graph);
+
+        // Measured posture: every live enchantment row shares ONE research
+        // gate, so the gate cannot say which row a page names — the
+        // original_key join is the only faithful one. Derived from the live
+        // rows, not a hardcoded list.
+        final List<RecipeHolder<InfusionEnchantmentRecipe>> rows =
+                PortRecipePageDisplay.InfusionEnchantmentBody.enchantmentRows(recipes);
+        helper.assertTrue(!rows.isEmpty(), "the shipped pack carries infusion-enchantment rows");
+        final String sharedGate = rows.get(0).value().research();
+        for (final RecipeHolder<InfusionEnchantmentRecipe> held : rows) {
+            helper.assertTrue(sharedGate.equals(held.value().research()),
+                    "all enchantment rows share one research gate; " + held.id()
+                            + " carries " + held.value().research() + " vs " + sharedGate);
+        }
+        // A reference naming ANY live row resolves exactly that row — never the
+        // gate's lowest — proving the original_key pass wins over the gate.
+        for (final RecipeHolder<InfusionEnchantmentRecipe> held : rows) {
+            final BookRecipePage ref = new BookRecipePage(
+                    BookRecipePage.Family.INFUSION_ENCHANTMENT, held.value().originalKey());
+            final Optional<PortRecipePageDisplay> body = PortRecipePageDisplay.resolve(
+                    ref, sharedGate, recipes, helper.getLevel().registryAccess());
+            helper.assertTrue(body.isPresent() && held.id().equals(body.get().id()),
+                    "a page naming " + held.value().originalKey() + " must resolve " + held.id()
+                            + ", got " + body.map(PortRecipePageDisplay::id).orElse(null));
+        }
+        // And the entry that carries the pages resolves the row its page names.
+        String entryKey = null;
+        for (final ResearchEntryData entry : graph.entries()) {
+            final BookRecipePage ref = details.detail(entry.key(), null).pageRow();
+            if (ref != null && ref.family() == BookRecipePage.Family.INFUSION_ENCHANTMENT) {
+                entryKey = entry.key();
+                break;
+            }
+        }
+        helper.assertTrue(entryKey != null, "the shipped graph has an enchantment-page entry");
+        final String probeEntry = entryKey;
+        final BookRecipePage ref = details.detail(entryKey, null).pageRow();
+        RecipeHolder<InfusionEnchantmentRecipe> named = null;
+        for (final RecipeHolder<InfusionEnchantmentRecipe> held : rows) {
+            if (ref.namedKey().equals(held.value().originalKey())) {
+                named = held;
+            }
+        }
+        helper.assertTrue(named != null,
+                probeEntry + "'s page names live row " + ref.namedKey()
+                        + " — re-measure if the data changed");
+        final RecipeHolder<InfusionEnchantmentRecipe> namedRow = named;
+        final PortRecipePageDisplay body = PortRecipePageDisplay
+                .resolve(ref, entryKey, recipes, helper.getLevel().registryAccess())
+                .orElseThrow(() -> new AssertionError(
+                        probeEntry + " resolved nothing; its page names " + namedRow.id()));
+        helper.assertTrue(namedRow.id().equals(body.id()),
+                probeEntry + " must draw the row its page names (" + namedRow.id() + "), got "
+                        + body.id());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theInfusionEnchantmentBodyIsTheRowsOwnPicture(final GameTestHelper helper) {
+        final RecipeManager recipes = helper.getLevel().getRecipeManager();
+        final ResearchGraph graph = ResearchManager.graph();
+        final ResearchDetailModel details = new ResearchDetailModel(graph);
+
+        String chosenKey = null;
+        for (final ResearchEntryData entry : graph.entries()) {
+            final BookRecipePage ref = details.detail(entry.key(), null).pageRow();
+            if (ref != null && ref.family() == BookRecipePage.Family.INFUSION_ENCHANTMENT
+                    && PortRecipePageDisplay.resolve(ref, entry.key(), recipes,
+                            helper.getLevel().registryAccess()).isPresent()) {
+                chosenKey = entry.key();
+                break;
+            }
+        }
+        helper.assertTrue(chosenKey != null,
+                "at least one enchantment page must resolve a live row");
+
+        final BookRecipePage ref = details.detail(chosenKey, null).pageRow();
+        final String probeKey = chosenKey;
+        final PortRecipePageDisplay body = PortRecipePageDisplay
+                .resolve(ref, chosenKey, recipes, helper.getLevel().registryAccess())
+                .orElseThrow(() -> new AssertionError(
+                        probeKey + " resolved nothing on the second pass"));
+        helper.assertTrue(body instanceof PortRecipePageDisplay.InfusionEnchantmentBody,
+                chosenKey + " is an enchantment page, got " + body.getClass().getSimpleName());
+        final PortRecipePageDisplay.InfusionEnchantmentBody enchantment =
+                (PortRecipePageDisplay.InfusionEnchantmentBody) body;
+
+        final InfusionEnchantmentRecipe row = recipes.byKey(enchantment.id())
+                .map(h -> (InfusionEnchantmentRecipe) h.value())
+                .orElseThrow(() -> new AssertionError(
+                        probeKey + " resolved " + enchantment.id()
+                                + ", which the live manager lacks"));
+        helper.assertTrue(row.enchantmentKey().equals(enchantment.enchantmentKey()),
+                chosenKey + "'s body must name the row's enchantment, got "
+                        + enchantment.enchantmentKey() + " vs " + row.enchantmentKey());
+        helper.assertTrue(row.instability() == enchantment.instability(),
+                chosenKey + "'s body instability must be the row's base value, got "
+                        + enchantment.instability() + " vs " + row.instability());
+        helper.assertTrue(row.calcBaseXp(helper.getLevel().registryAccess()) == enchantment.baseXp(),
+                chosenKey + "'s body base XP must be the row's recipeXP, got "
+                        + enchantment.baseXp());
+        helper.assertTrue(enchantment.maxLevel() == enchantment.enchantment().value().getMaxLevel()
+                        && enchantment.maxLevel() >= 1,
+                chosenKey + "'s body max level must be the enchantment's, got "
+                        + enchantment.maxLevel());
+        helper.assertTrue(row.components().size() == enchantment.components().size(),
+                chosenKey + "'s body must carry the row's component list, got "
+                        + enchantment.components().size() + " vs " + row.components().size());
+        for (int i = 0; i < row.components().size(); i++) {
+            helper.assertTrue(ItemStack.isSameItemSameComponents(
+                            row.components().get(i).getItems()[0], enchantment.components().get(i)),
+                    chosenKey + " component " + i + " must be the row's ingredient first stack");
+        }
+        final List<Aspect> expectedAspects = row.aspects().getAspectsSorted();
+        final List<Aspect> bodyAspects = enchantment.aspects().getAspectsSorted();
+        helper.assertTrue(expectedAspects.size() == bodyAspects.size(),
+                chosenKey + "'s body must carry the row's aspect list, got " + bodyAspects.size()
+                        + " tags vs " + expectedAspects.size());
+        for (int i = 0; i < expectedAspects.size(); i++) {
+            final Aspect aspect = expectedAspects.get(i);
+            helper.assertTrue(aspect == bodyAspects.get(i)
+                            && row.aspects().getAmount(aspect)
+                                == enchantment.aspects().getAmount(aspect),
+                    chosenKey + " aspect " + i + " must match the row (tag and base amount)");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theInfusionEnchantmentBlockFitsTheBookPanel(final GameTestHelper helper) {
+        final BookDetailPanelLayout panel = new BookDetailPanelLayout(148, 38, 100, 226, 9);
+        final int right = panel.left() + panel.width();
+        helper.assertTrue(InfusionEnchantmentPageLayout.fits(panel.width(), panel.bodyHeight()),
+                "the enchantment block must fit the book's " + panel.width() + "x"
+                        + panel.bodyHeight() + " region");
+        final float scale = InfusionEnchantmentPageLayout.scaleFor(
+                panel.width(), panel.bodyHeight());
+        helper.assertTrue(scale > InfusionEnchantmentPageLayout.MIN_SCALE && scale <= 1.0F,
+                "the block fits scaled down, never enlarged, got " + scale);
+        final InfusionEnchantmentPageLayout layout = InfusionEnchantmentPageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(InfusionEnchantmentPageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        helper.assertTrue(layout.x(0) >= panel.left()
+                        && layout.x(0) + layout.size(InfusionEnchantmentPageLayout.BLOCK_WIDTH) <= right + 1,
+                "the block's frame is inside the panel column");
+        helper.assertTrue(layout.y(0) >= panel.bodyTop()
+                        && layout.y(0) + layout.size(InfusionEnchantmentPageLayout.BLOCK_HEIGHT)
+                            <= panel.bottom(),
+                "the block's frame is inside the body region");
+        // The three centred text rows stay inside the body region.
+        for (final int rowY : new int[]{InfusionEnchantmentPageLayout.NAME_Y,
+                InfusionEnchantmentPageLayout.XP_Y, InfusionEnchantmentPageLayout.INSTABILITY_Y}) {
+            helper.assertTrue(layout.y(rowY) >= panel.bodyTop() && layout.y(rowY) + 10 <= panel.bottom(),
+                    "the text row at local y " + rowY + " draws outside the body region");
+        }
+        // The whole component ring for every shipped component count (2..3,
+        // measured; the arithmetic is checked for 2..9 in the unit test).
+        for (int count = 2; count <= 3; count++) {
+            for (int i = 0; i < count; i++) {
+                final int x = layout.componentX(i, count);
+                final int y = layout.componentY(i, count);
+                helper.assertTrue(x >= panel.left() && x + 16 <= right
+                                && y >= panel.bodyTop() && y + 16 <= panel.bottom(),
+                        "component " + i + " of " + count + " draws outside the panel at ("
+                                + x + "," + y + ")");
+            }
+        }
+        // The aspect grid the shipped rows carry (up to 5 tags).
+        for (int n = 1; n <= 5; n++) {
             for (int i = 0; i < n; i++) {
                 final int x = layout.aspectX(i, n);
                 final int y = layout.aspectY(i, n);
