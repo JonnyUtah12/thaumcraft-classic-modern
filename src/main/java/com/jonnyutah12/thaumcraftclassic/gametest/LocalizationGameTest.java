@@ -235,6 +235,29 @@ public final class LocalizationGameTest {
             // screen is the half this landing does not ship (BD-64).
             Map.entry("recipe.type.workbench",
                     "RecipePageDisplay.station().labelKey() (original GuiResearchRecipe.java:821-823 key)"),
+            Map.entry("recipe.type.crucible",
+                    "ThaumonomiconScreen.renderCrucibleBody (original GuiResearchRecipe.java:969 key)"),
+            Map.entry("recipe.type.arcane",
+                    "ThaumonomiconScreen.renderArcaneBody (original GuiResearchRecipe.java:648 key)"),
+            // BOOK-R3b (t_7f1ec44b): the infusion and infusion-enchantment page
+            // bodies. The station labels and the instability family are the
+            // original's keys (GuiResearchRecipe.java:1162/:1166/:1355/:1359);
+            // the XP line's " levels" suffix was hardcoded in the original's
+            // code (:1366), so the port keys it.
+            Map.entry("recipe.type.infusion",
+                    "ThaumonomiconScreen.renderInfusionBody (original GuiResearchRecipe.java:1162 key)"),
+            Map.entry("recipe.type.infusionenchantment",
+                    "ThaumonomiconScreen.renderInfusionEnchantmentBody (original GuiResearchRecipe.java:1355 key)"),
+            Map.entry("tc.inst",
+                    "ThaumonomiconScreen.renderInfusionBody/renderInfusionEnchantmentBody instability line (original GuiResearchRecipe.java:1166/:1359 key)"),
+            Map.entry("tc.inst.0", "instability line level word (original GuiResearchRecipe.java:1166 key family)"),
+            Map.entry("tc.inst.1", "instability line level word (original GuiResearchRecipe.java:1166 key family)"),
+            Map.entry("tc.inst.2", "instability line level word (original GuiResearchRecipe.java:1166 key family)"),
+            Map.entry("tc.inst.3", "instability line level word (original GuiResearchRecipe.java:1166 key family)"),
+            Map.entry("tc.inst.4", "instability line level word (original GuiResearchRecipe.java:1166 key family)"),
+            Map.entry("tc.inst.5", "instability line level word (original GuiResearchRecipe.java:1166 key family)"),
+            Map.entry("gui.thaumcraft.infusion_enchantment.levels",
+                    "ThaumonomiconScreen.renderInfusionEnchantmentBody XP line (original hardcoded ' levels' suffix, GuiResearchRecipe.java:1366)"),
             Map.entry("recipe.type.workbenchshapeless",
                     "RecipePageDisplay.station().labelKey() (original GuiResearchRecipe.java:887-890 key)"),
             // Arcane workbench GUI (TC-M7-04-m2): the vis notice the original
