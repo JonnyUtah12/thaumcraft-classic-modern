@@ -1785,3 +1785,17 @@ Minted by t_9822a650 (the product-side visibility answer — the registration fa
 (`ChunkHolder#scheduleFullChunkPromotion` cancels the promotion before it) and `MobVisibilityFanout#refanout`
 re-issues it on demand, the mob entering `ServerLevel#entityTickList` at the fanout tick):
 `mob-tick-visibility-fanout-is-the-registration-channel`.
+
+
+<a id="registration-tests-fire-the-seam-not-a-hand-built-map"></a>
+- A registration test that builds the expected map by hand proves the map's shape,
+  not the production route. Measured on the boss/elite renderer slice
+  (`t_92d604b8`): the mind spider's suite asserted its model layer against a
+  hand-assembled `layers` map, and `ModEntityRenderers.registerLayers` never
+  registered `SpiderModel`-backed `MIND_SPIDER_LAYER` at all — the provider would
+  have hit a null baked model in game while the suite stayed green. The fix is the
+  golem suite's shape: fire the real `EntityRenderersEvent.RegisterLayerDefinitions`
+  / `RegisterRenderers` through the production seam and read NeoForge's own
+  `ClientHooks.layerDefinitions` / `EntityRenderers.PROVIDERS` maps reflectively;
+  `BossEliteRendererRegistrationTest` pins all six new layers that way and the
+  missing mind-spider registration landed with the same commit.

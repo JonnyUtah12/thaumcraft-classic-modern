@@ -334,17 +334,19 @@ class MindSpiderRendererRegistrationTest {
     }
 
     @Test
-    void theMindSpiderIsTheFourthRendererAndNothingMoreIsRegistered() throws IOException {
+    void theMindSpiderRegistrationSurvivesTheBossEliteSlice() throws IOException {
         // Comments stripped: the wiring's javadoc names the un-merged wisp branch
         // and the dart/orb renderers as out of scope, and prose about a gap is not
-        // a registration of it.
+        // a registration of it. The count grew from this card's four to fifteen when
+        // the TC-M7-03-s boss/elite slice (t_92d604b8) landed the cultist line, the
+        // brainy/inhabited zombies, the pech, the guardian, the warden and the crab;
+        // the taint mobs and the furniture grate are still declared gaps.
         final String wiring = stripComments(readSource("client/entity/ModEntityRenderers.java"));
-        assertEquals(4, occurrences(wiring, "event.registerEntityRenderer("),
-                "the golem trio plus the mind spider, and no other renderer");
-        for (final String absent : new String[] {"CatalogEntities.", "CatalogPech.", "CatalogTaintMobs.",
-                "CatalogFurniture."}) {
+        assertEquals(15, occurrences(wiring, "event.registerEntityRenderer("),
+                "the golem trio, the mind spider and the boss/elite slice, and no other renderer");
+        for (final String absent : new String[] {"CatalogTaintMobs.", "CatalogFurniture."}) {
             assertTrue(!wiring.contains(absent),
-                    "the un-drawn mobs are this card's declared gaps, not its registrations: " + absent);
+                    "the un-drawn mobs are declared gaps, not registrations: " + absent);
         }
     }
 
