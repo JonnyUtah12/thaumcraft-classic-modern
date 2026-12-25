@@ -3,10 +3,26 @@ package com.jonnyutah12.thaumcraftclassic.client.entity;
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBase;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBobber;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityBrainyZombie;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityCultistCleric;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityCultistKnight;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityEldritchCrab;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityEldritchGuardian;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityGiantBrainyZombie;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityInhabitedZombie;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityPech;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistLeader;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistPortal;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchGolem;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchWarden;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityMindSpider;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEntities;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogGolems;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMindSpider;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogPech;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
@@ -103,14 +119,29 @@ public final class ModEntityRenderers {
         register(event, CatalogGolems.GOLEM.get(), CatalogGolems.ELDRITCH_GOLEM.get(),
                 CatalogGolems.GOLEM_BOBBER.get());
         registerMindSpider(event, CatalogMindSpider.MIND_SPIDER.get());
+        registerCultists(event, CatalogCultists.CULTIST_KNIGHT.get(),
+                CatalogEntities.CULTIST_LEADER.get(), CatalogCultists.CULTIST_CLERIC.get());
+        registerZombies(event, CatalogEntities.BRAINY_ZOMBIE.get(),
+                CatalogEntities.GIANT_BRAINY_ZOMBIE.get(), CatalogEldritchGuardian.INHABITED_ZOMBIE.get());
+        registerPech(event, CatalogPech.PECH.get());
+        registerEldritchBosses(event, CatalogEldritchGuardian.ELDRITCH_GUARDIAN.get(),
+                CatalogEntities.ELDRITCH_WARDEN.get());
+        registerCultistPortal(event, CatalogEntities.CULTIST_PORTAL.get());
+        registerEldritchCrab(event, CatalogEldritchCrab.ELDRITCH_CRAB.get());
     }
 
-    /** The layer seam — all four layers, including the eldritch geometry. */
+    /** The layer seam — every model layer the renderers above bake. */
     static void registerLayers(final EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(GOLEM_LAYER, ModelGolem::layer);
         event.registerLayerDefinition(GOLEM_DAMAGE_LAYER, ModelGolem::layer);
         event.registerLayerDefinition(GOLEM_ACCESSORIES_LAYER, ModelGolemAccessories::layer);
         event.registerLayerDefinition(ELDRITCH_GOLEM_LAYER, ModelEldritchGolem::layer);
+        event.registerLayerDefinition(RenderCultist.LAYER, RenderCultist::layer);
+        event.registerLayerDefinition(RenderBrainyZombie.LAYER, RenderBrainyZombie::layer);
+        event.registerLayerDefinition(RenderInhabitedZombie.LAYER, RenderInhabitedZombie::layer);
+        event.registerLayerDefinition(ModelEldritchCrab.LAYER, ModelEldritchCrab::layer);
+        event.registerLayerDefinition(ModelEldritchGuardian.LAYER, ModelEldritchGuardian::layer);
+        event.registerLayerDefinition(ModelPech.LAYER, ModelPech::layer);
     }
 
     /**
@@ -149,6 +180,60 @@ public final class ModEntityRenderers {
             final EntityType<EntityMindSpider> mindspider) {
         // ClientProxy.java:450 — new RenderMindSpider()
         event.registerEntityRenderer(mindspider, RenderMindSpider::new);
+    }
+
+    /**
+     * The cultist line — {@code ClientProxy.java:454-456}: knight, leader and cleric
+     * all pair with {@link RenderCultist}, which picks its sheet per type.
+     */
+    static void registerCultists(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityCultistKnight> knight, final EntityType<EntityCultistLeader> leader,
+            final EntityType<EntityCultistCleric> cleric) {
+        event.registerEntityRenderer(knight, RenderCultist::new);
+        event.registerEntityRenderer(leader, RenderCultist::new);
+        event.registerEntityRenderer(cleric, RenderCultist::new);
+    }
+
+    /**
+     * The brainy-zombie line — {@code ClientProxy.java:426-428}: the plain and giant
+     * brainies share {@link RenderBrainyZombie} (the giant's anger scale rides inside
+     * it, exactly as the reference branches), and the inhabited zombie takes its own.
+     */
+    static void registerZombies(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityBrainyZombie> brainy, final EntityType<EntityGiantBrainyZombie> giant,
+            final EntityType<EntityInhabitedZombie> inhabited) {
+        event.registerEntityRenderer(brainy, RenderBrainyZombie::new);
+        event.registerEntityRenderer(giant, RenderBrainyZombie::new);
+        event.registerEntityRenderer(inhabited, RenderInhabitedZombie::new);
+    }
+
+    /** {@code ClientProxy.java:429} — the pech and its three skins. */
+    static void registerPech(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityPech> pech) {
+        event.registerEntityRenderer(pech, RenderPech::new);
+    }
+
+    /**
+     * The eldritch bosses — {@code ClientProxy.java:451-452}: the guardian and the
+     * warden, which the reference drew with two instances of one class and the port
+     * splits into {@link RenderEldritchGuardian} and {@link RenderEldritchWarden}.
+     */
+    static void registerEldritchBosses(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityEldritchGuardian> guardian, final EntityType<EntityEldritchWarden> warden) {
+        event.registerEntityRenderer(guardian, RenderEldritchGuardian::new);
+        event.registerEntityRenderer(warden, RenderEldritchWarden::new);
+    }
+
+    /** {@code ClientProxy.java:453} — the crimson portal's model-less billboard. */
+    static void registerCultistPortal(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityCultistPortal> portal) {
+        event.registerEntityRenderer(portal, RenderCultistPortal::new);
+    }
+
+    /** {@code ClientProxy.java:459} — the eldritch crab and its overlay pass. */
+    static void registerEldritchCrab(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityEldritchCrab> crab) {
+        event.registerEntityRenderer(crab, RenderEldritchCrab::new);
     }
 
     private ModEntityRenderers() {

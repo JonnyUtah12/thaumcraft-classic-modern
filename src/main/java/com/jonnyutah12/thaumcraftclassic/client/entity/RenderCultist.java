@@ -1,8 +1,8 @@
 package com.jonnyutah12.thaumcraftclassic.client.entity;
 
+import com.jonnyutah12.thaumcraftclassic.entities.golems.GolemConfig;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityCultistCleric;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistLeader;
-import com.jonnyutah12.thaumcraftclassic.registration.config.GolemConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -18,7 +18,7 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -74,7 +74,7 @@ import java.util.Random;
  *
  * <p>Textures are referenced by path only (D-004).</p>
  */
-public class RenderCultist extends MobRenderer<LivingEntity, HumanoidModel<LivingEntity>> {
+public class RenderCultist extends MobRenderer<Mob, HumanoidModel<Mob>> {
 
     /** {@code :25} — {@code textures/models/cultist.png}. */
     public static final ResourceLocation CULTIST_TEXTURE =
@@ -132,7 +132,7 @@ public class RenderCultist extends MobRenderer<LivingEntity, HumanoidModel<Livin
                 .create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 64).bakeRoot()));
     }
 
-    public RenderCultist(final EntityRendererProvider.Context context, final HumanoidModel<LivingEntity> model) {
+    public RenderCultist(final EntityRendererProvider.Context context, final HumanoidModel<Mob> model) {
         super(context, model, SHADOW_RADIUS);
         // The 1.7.10 ModelBiped (:28) has six parts; the humanoid mesh's hat is
         // the seventh and would double-draw the 64x32 sheet (deviation row).
@@ -148,13 +148,13 @@ public class RenderCultist extends MobRenderer<LivingEntity, HumanoidModel<Livin
 
     /** {@code :31-33}. */
     @Override
-    public ResourceLocation getTextureLocation(final LivingEntity cultist) {
+    public ResourceLocation getTextureLocation(final Mob cultist) {
         return CULTIST_TEXTURE;
     }
 
     /** {@code :36-39} — the leader's 1.25× model scale (the boss bar: see class javadoc). */
     @Override
-    protected void scale(final LivingEntity cultist, final PoseStack poseStack, final float partialTick) {
+    protected void scale(final Mob cultist, final PoseStack poseStack, final float partialTick) {
         if (cultist instanceof EntityCultistLeader) {
             poseStack.scale(LEADER_SCALE, LEADER_SCALE, LEADER_SCALE);
         }
@@ -169,9 +169,10 @@ public class RenderCultist extends MobRenderer<LivingEntity, HumanoidModel<Livin
      * {@code altar + (0,1.5,0)} and the head end rides the hover.
      */
     @Override
-    public void render(final LivingEntity cultist, final float entityYaw, final float partialTick,
+    public void render(final Mob cultist, final float entityYaw, final float partialTick,
             final PoseStack poseStack, final MultiBufferSource bufferSource, final int packedLight) {
-        final boolean ritual = cultist instanceof EntityCultistCleric cleric && cleric.getIsRitualist();
+        final EntityCultistCleric cleric = cultist instanceof EntityCultistCleric c ? c : null;
+        final boolean ritual = cleric != null && cleric.getIsRitualist();
         final float bob = ritual ? clericBob(cleric.getId(), cleric.tickCount, partialTick) : 0.0F;
         poseStack.pushPose();
         if (ritual) {
@@ -218,7 +219,7 @@ public class RenderCultist extends MobRenderer<LivingEntity, HumanoidModel<Livin
         final double z2 = home.getZ() + 0.5;
         final float time = (float) (System.nanoTime() / LINE_TIME_DIVISOR); // :84
         final float distance = Math.min(cleric.tickCount, LINE_DISTANCE_CAP_TICKS) / LINE_DISTANCE_CAP_TICKS; // :67
-        final int quality = GolemConfig.GOLEM_LINK_QUALITY.get(); // :105 — Config.golemLinkQuality
+        final int quality = GolemConfig.GOLEM_LINK_QUALITY; // :105 — Config.golemLinkQuality
 
         final List<double[]> strip = wispyLineVertices(x, y, z, x2, y2, z2, time, distance, quality);
         final List<double[]> stripB = wispyLineVerticesB(x, y, z, x2, y2, z2, time, distance, quality);

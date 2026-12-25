@@ -151,7 +151,7 @@ public class ModelPech extends EntityModel<EntityPech> implements ArmedModel {
     public void prepareMobModel(final EntityPech pech, final float limbSwing, final float limbSwingAmount,
             final float partialTick) {
         super.prepareMobModel(pech, limbSwing, limbSwingAmount, partialTick);
-        this.swingProgress = pech.getSwingProgress(partialTick);
+        this.swingProgress = pech.getAttackAnim(partialTick);
     }
 
     /** {@code func_78087_a:102-159}, transcribed term for term. */
