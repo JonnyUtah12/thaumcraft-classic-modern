@@ -22,6 +22,8 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCreeper;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSpider;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintVillager;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
@@ -144,6 +146,8 @@ public final class ModEntityRenderers {
                 CatalogTaintMobs.TAINTED_COW.get(), CatalogTaintMobs.TAINTED_PIG.get());
         registerTaintSheep(event, CatalogTaintMobs.TAINTED_SHEEP.get());
         registerTaintCreeper(event, CatalogTaintMobs.TAINTED_CREEPER.get());
+        registerTaintSpider(event, CatalogTaintMobs.TAINT_SPIDER.get());
+        registerTaintVillager(event, CatalogTaintMobs.TAINTED_VILLAGER.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -331,6 +335,36 @@ public final class ModEntityRenderers {
             final EntityType<EntityTaintCreeper> creeper) {
         // ClientProxy.java:445 — new RenderTaintCreeper()
         event.registerEntityRenderer(creeper, RenderTaintCreeper::new);
+    }
+
+    /**
+     * The taint spider seam (TC-M7-03-s batch 1, kanban {@code t_ad1ec513}).
+     * {@code ClientProxy.java:436} pairs {@code EntityTaintSpider} with
+     * {@code new RenderTaintSpider()} — the mind spider's sibling: a copy of
+     * the {@code RenderLiving} shape over the vanilla spider geometry (no
+     * layer registration; the renderer self-bakes), with the 0.4 scale, the
+     * 180° death flip and the additive eye pass of {@code
+     * RenderTaintSpider.java:25-60}.
+     */
+    static void registerTaintSpider(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintSpider> spider) {
+        // ClientProxy.java:436 — new RenderTaintSpider()
+        event.registerEntityRenderer(spider, RenderTaintSpider::new);
+    }
+
+    /**
+     * The tainted villager seam (TC-M7-03-s batch 1, kanban {@code
+     * t_ad1ec513}). {@code ClientProxy.java:448} pairs {@code
+     * EntityTaintVillager} with {@code new RenderTaintVillager()} — the
+     * vanilla villager model at 0.9375 scale, armour and equipped-item passes
+     * off ({@code RenderTaintVillager.java:24-26, 32-34}), so no layers and
+     * no model layer registration (the renderer self-bakes the platform
+     * mesh).
+     */
+    static void registerTaintVillager(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintVillager> villager) {
+        // ClientProxy.java:448 — new RenderTaintVillager()
+        event.registerEntityRenderer(villager, RenderTaintVillager::new);
     }
 
     private ModEntityRenderers() {

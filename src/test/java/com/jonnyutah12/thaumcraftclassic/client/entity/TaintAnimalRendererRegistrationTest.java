@@ -4,6 +4,8 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCreeper;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSpider;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintVillager;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.TaintCreeperAiLogic;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.ChickenFlap;
 import net.minecraft.client.model.CowModel;
@@ -479,6 +481,117 @@ class TaintAnimalRendererRegistrationTest {
         final int death = src.indexOf("protected void tickDeath");
         assertTrue(death > 0 && !src.substring(death, death + 400).contains("isClientSide"),
                 "the death fuse (func_70069_a) carries no side gate in the original");
+    }
+
+    // ------------------------------------------------- figures as data: spider
+
+    @Test
+    void theSpiderRendererCarriesTheScaleFlipAndExactlyTheEyePass() throws Exception {
+        // RenderTaintSpider.java:20-23 (model + shadow 0.5 + second model),
+        // :25-27 (flip), :57-60 (scale), :33-55 (eyes).
+        assertEquals(MobRenderer.class, RenderTaintSpider.class.getSuperclass());
+        assertEquals(EntityTaintSpider.class, typeArgument(RenderTaintSpider.class));
+        assertEquals(net.minecraft.client.model.SpiderModel.class,
+                modelArgument(RenderTaintSpider.class), "RenderTaintSpider.java:21 — new ModelSpider()");
+        final RenderTaintSpider spider = new RenderTaintSpider(bareContext());
+        assertEquals(1, layersOf(spider).size(),
+                "the second ModelSpider of :22 is the eye pass — exactly one layer");
+        assertEquals("thaumcraft:textures/models/taint_spider.png",
+                RenderTaintSpider.SPIDER_TEXTURE.toString(), "RenderTaintSpider.java:18");
+        assertEquals("thaumcraft:textures/models/taint_spider_eyes.png",
+                RenderTaintSpider.SPIDER_EYES_TEXTURE.toString(), "RenderTaintSpider.java:37");
+        assertEquals(RenderTaintSpider.SPIDER_TEXTURE, spider.getTextureLocation(null));
+        assertEquals(0.5F, RenderTaintSpider.SHADOW_RADIUS, EPS, "RenderTaintSpider.java:21");
+        assertEquals(0.5F, shadowRadiusOf(spider), EPS);
+        assertEquals(0.4F, RenderTaintSpider.SPIDER_SCALE, EPS,
+                "reference EntityTaintSpider.java:36-39 — spiderScaleAmount() = 0.4F");
+        assertEquals(1.25F, RenderTaintSpider.SPIDER_SCALE_Y_FACTOR, EPS,
+                "RenderTaintSpider.java:59 — glScalef(f1, f1 * 1.25F, f1)");
+        assertEquals(180.0F, RenderTaintSpider.DEATH_FLIP_DEGREES, EPS,
+                "RenderTaintSpider.java:25-27 — 1.21.1's default is 90");
+        assertEquals(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                RenderTaintSpider.EYES_LIGHT, "RenderTaintSpider.java:47-50 — '\\uf0f0' clamps to full");
+        assertEquals(0xFFFFFFFF, RenderTaintSpider.EYES_COLOR,
+                "RenderTaintSpider.java:51-52 — opaque white");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void firingTheSpiderSeamRoutesThePairAndTheEyePassIsTheEyesShader() throws Exception {
+        final Map<EntityType<?>, EntityRendererProvider<?>> providers = vanillaProviders();
+        final EntityRenderersEvent.RegisterRenderers event =
+                new EntityRenderersEvent.RegisterRenderers();
+        final EntityType<EntityTaintSpider> spider =
+                (EntityType<EntityTaintSpider>) (EntityType<?>) EntityType.SPIDER;
+        ModEntityRenderers.registerTaintSpider(event, spider);
+        assertTrue(providers.containsKey(spider),
+                "the registration must land in EntityRenderers' own map");
+        assertInstanceOf(RenderTaintSpider.class, providers.get(spider).create(bareContext()));
+        final String wiring = readSource("client/entity/ModEntityRenderers.java");
+        assertTrue(wiring.contains("registerTaintSpider(event, CatalogTaintMobs.TAINT_SPIDER.get())"),
+                "the production handler must pass the live thaumcraft:taintspider holder");
+        assertTrue(wiring.contains("event.registerEntityRenderer(spider, RenderTaintSpider::new)"),
+                "the seam pairs the spider type with RenderTaintSpider::new");
+        // The eye pass: RenderType.eyes (the additive, depth-blind shader —
+        // the :39-46 arms, BD-87's same delta), drawn at the pinned figures.
+        final String src = readSource("client/entity/RenderTaintSpider.java");
+        assertTrue(src.contains("RenderType.eyes(SPIDER_EYES_TEXTURE)"),
+                "the layer's render type is the eyes shader over the ARR sheet");
+        assertTrue(src.contains("poseStack.scale(SPIDER_SCALE, SPIDER_SCALE * SPIDER_SCALE_Y_FACTOR, SPIDER_SCALE)"),
+                "the scale hook applies 0.4 x 0.5 x 0.4 exactly as :59");
+    }
+
+    // ------------------------------------------------- figures as data: villager
+
+    @Test
+    void theVillagerRendererIsAScaledMobRendererWithNoLayers() throws Exception {
+        // RenderTaintVillager.java:16-18 (model + shadow 0.5), :39-43 (scale
+        // 0.9375), :24-26 + :32-34 (armour and equipped-item passes off).
+        assertEquals(MobRenderer.class, RenderTaintVillager.class.getSuperclass());
+        assertEquals(EntityTaintVillager.class, typeArgument(RenderTaintVillager.class));
+        assertEquals(net.minecraft.client.model.VillagerModel.class,
+                modelArgument(RenderTaintVillager.class), "ClientProxy.java:448 — new ModelVillager(0.0F)");
+        final RenderTaintVillager villager = new RenderTaintVillager(bareContext());
+        assertEquals(0, layersOf(villager).size(),
+                "func_40293_a returns -1 and func_40290_a is empty — no armour, no held item");
+        assertEquals("thaumcraft:textures/models/villager.png",
+                RenderTaintVillager.VILLAGER_TEXTURE.toString(), "RenderTaintVillager.java:14");
+        assertEquals(RenderTaintVillager.VILLAGER_TEXTURE, villager.getTextureLocation(null));
+        assertEquals(0.5F, RenderTaintVillager.SHADOW_RADIUS, EPS, "RenderTaintVillager.java:16-18");
+        assertEquals(0.5F, shadowRadiusOf(villager), EPS);
+        assertEquals(0.9375F, RenderTaintVillager.VILLAGER_SCALE, EPS,
+                "RenderTaintVillager.java:40 — var3 = 0.9375F");
+        final String src = readSource("client/entity/RenderTaintVillager.java");
+        assertTrue(src.contains("poseStack.scale(VILLAGER_SCALE, VILLAGER_SCALE, VILLAGER_SCALE)"),
+                "the scale hook applies the 0.9375 uniformly, as :42");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void firingTheVillagerSeamRoutesThePairAndTheModelHidesTheArmsPart() throws Exception {
+        final Map<EntityType<?>, EntityRendererProvider<?>> providers = vanillaProviders();
+        final EntityRenderersEvent.RegisterRenderers event =
+                new EntityRenderersEvent.RegisterRenderers();
+        final EntityType<EntityTaintVillager> villager =
+                (EntityType<EntityTaintVillager>) (EntityType<?>) EntityType.VILLAGER;
+        ModEntityRenderers.registerTaintVillager(event, villager);
+        assertTrue(providers.containsKey(villager),
+                "the registration must land in EntityRenderers' own map");
+        assertInstanceOf(RenderTaintVillager.class, providers.get(villager).create(bareContext()));
+        final String wiring = readSource("client/entity/ModEntityRenderers.java");
+        assertTrue(wiring.contains("registerTaintVillager(event, CatalogTaintMobs.TAINTED_VILLAGER.get())"),
+                "the production handler must pass the live thaumcraft:taintedvillager holder");
+        assertTrue(wiring.contains("event.registerEntityRenderer(villager, RenderTaintVillager::new)"),
+                "the seam pairs the villager type with RenderTaintVillager::new");
+        // The 1.21.1 arms part — which the 1.7.10 ModelVillager never had —
+        // is hidden on the baked tree the model is built from.
+        final ModelPart root = net.minecraft.client.model.geom.builders.LayerDefinition
+                .create(net.minecraft.client.model.VillagerModel.createBodyModel(), 64, 64)
+                .bakeRoot();
+        assertTrue(root.getChild("arms").visible, "the vanilla part starts visible");
+        new ModelTaintVillager(root);
+        assertTrue(!root.getChild("arms").visible,
+                "ModelTaintVillager hides the arms — the reference model has none");
     }
 
     // ------------------------------------------------- harness helpers
