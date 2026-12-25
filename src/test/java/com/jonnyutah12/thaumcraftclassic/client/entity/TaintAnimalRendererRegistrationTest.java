@@ -2,7 +2,9 @@ package com.jonnyutah12.thaumcraftclassic.client.entity;
 
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCreeper;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.TaintCreeperAiLogic;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.ChickenFlap;
 import net.minecraft.client.model.CowModel;
 import net.minecraft.client.model.PigModel;
@@ -372,6 +374,111 @@ class TaintAnimalRendererRegistrationTest {
                 "the body model drives the laws with the timer the client can have: 0");
         assertTrue(wool.contains("headGrowth(0, 0.0F)") && wool.contains("headTilt(0, 0.0F,"),
                 "the fleece model likewise");
+    }
+
+    // ------------------------------------------------- figures as data: creeper
+
+    @Test
+    void theCreeperRendererIsAMobRendererWithNoLayersAndTheVanillaCreeperModel()
+            throws Exception {
+        // RenderTaintCreeper.java:20-22 super(new ModelCreeper(), 0.5F); the
+        // armour pass is disabled at :73-75, so unlike the platform's
+        // CreeperRenderer this one carries no flash layer.
+        assertEquals(MobRenderer.class, RenderTaintCreeper.class.getSuperclass());
+        assertEquals(EntityTaintCreeper.class, typeArgument(RenderTaintCreeper.class));
+        assertEquals(net.minecraft.client.model.CreeperModel.class,
+                modelArgument(RenderTaintCreeper.class), "ClientProxy.java:445 — new ModelCreeper()");
+        assertEquals(0, layersOf(new RenderTaintCreeper(bareContext())).size(),
+                "func_27007_b returns -1 for every pass — no armour, no flash layer");
+        assertEquals("thaumcraft:textures/models/creeper.png",
+                RenderTaintCreeper.CREEPER_TEXTURE.toString(), "RenderTaintCreeper.java:15");
+        assertEquals(RenderTaintCreeper.CREEPER_TEXTURE,
+                new RenderTaintCreeper(bareContext()).getTextureLocation(null));
+        assertEquals(0.5F, RenderTaintCreeper.SHADOW_RADIUS, EPS, "RenderTaintCreeper.java:20-22");
+        assertEquals(0.5F, shadowRadiusOf(new RenderTaintCreeper(bareContext())), EPS);
+        // The dead armour sheet stays data (the pass that would bind it is off).
+        assertEquals("thaumcraft:textures/entity/creeper/creeper_armor.png",
+                RenderTaintCreeper.DEAD_ARMOR_TEXTURE_PATH, "RenderTaintCreeper.java:16, never bound");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void firingTheCreeperSeamRoutesThePairIntoTheVanillaProviderMapAndBuildsIt() throws Exception {
+        final Map<EntityType<?>, EntityRendererProvider<?>> providers = vanillaProviders();
+        final EntityRenderersEvent.RegisterRenderers event =
+                new EntityRenderersEvent.RegisterRenderers();
+        final EntityType<EntityTaintCreeper> creeper =
+                (EntityType<EntityTaintCreeper>) (EntityType<?>) EntityType.CREEPER;
+        ModEntityRenderers.registerTaintCreeper(event, creeper);
+        assertTrue(providers.containsKey(creeper),
+                "the registration must land in EntityRenderers' own map");
+        assertInstanceOf(RenderTaintCreeper.class, providers.get(creeper).create(bareContext()),
+                "the stored provider must build RenderTaintCreeper");
+        final String wiring = readSource("client/entity/ModEntityRenderers.java");
+        assertTrue(wiring.contains("registerTaintCreeper(event, CatalogTaintMobs.TAINTED_CREEPER.get())"),
+                "the production handler must pass the live thaumcraft:taintedcreeper holder");
+        assertTrue(wiring.contains("event.registerEntityRenderer(creeper, RenderTaintCreeper::new)"),
+                "the seam pairs the creeper type with RenderTaintCreeper::new");
+    }
+
+    @Test
+    void theCreeperFlashLawIsTheReferenceExpression() {
+        // EntityTaintCreeper.getCreeperFlashIntensity (lines 191-193):
+        // (last + (fuse - last) * pt) / 28. Hand-worked samples.
+        assertEquals(0.0F, TaintCreeperAiLogic.flashIntensity(0, 0, 0.5F), EPS, "unlit");
+        assertEquals(0.75F, TaintCreeperAiLogic.flashIntensity(14, 28, 0.5F), EPS,
+                "(14 + 14*0.5)/28 = 0.75");
+        assertEquals(1.0F, TaintCreeperAiLogic.flashIntensity(0, 28, 1.0F), EPS, "28/28");
+    }
+
+    @Test
+    void theCreeperSwellScaleIsTheReferenceExpression() {
+        // RenderTaintCreeper.java:26-42, pinned at hand-worked samples.
+        final float[] rest = TaintCreeperAiLogic.swellScale(0.0F);
+        assertEquals(1.0F, rest[0], EPS, "no flash, no swell");
+        assertEquals(1.0F, rest[1], EPS);
+        final float[] half = TaintCreeperAiLogic.swellScale(0.5F);
+        assertEquals(1.02365530F, half[0], SIN_EPS, "x at flash 0.5");
+        assertEquals(1.00757182F, half[1], SIN_EPS, "y at flash 0.5");
+        final float[] full = TaintCreeperAiLogic.swellScale(1.0F);
+        assertEquals(1.39291084F, full[0], SIN_EPS, "x at flash 1 (var5 = 1 + sin(100)*0.01)");
+        assertEquals(1.10559833F, full[1], SIN_EPS, "y at flash 1");
+        // A negative raw flash still feeds var5 (line 28 precedes the clamp):
+        // var5 = 1 + sin(-100)*(-1)*0.01 = 1 - 0.00506366 = 0.99493634; var4
+        // clamps to 0, so x = var5 and y = 1/var5.
+        final float[] neg = TaintCreeperAiLogic.swellScale(-1.0F);
+        assertEquals(0.99493634F, neg[0], SIN_EPS, "var5 rides the RAW flash");
+        assertEquals(1.00508943F, neg[1], SIN_EPS);
+    }
+
+    @Test
+    void theCreeperWhiteOverlayIsTheReferenceExpression() {
+        // RenderTaintCreeper.java:44-63: blink gate (int)(f*10) % 2, then
+        // clamp((int)(f*0.2*255), 0, 255) / 255. Hand-worked samples.
+        assertEquals(0.0F, TaintCreeperAiLogic.whiteOverlay(0.0F), EPS, "gate 0 even");
+        assertEquals(7 / 255.0F, TaintCreeperAiLogic.whiteOverlay(0.15F), EPS, "gate 1 odd, var6 7");
+        assertEquals(0.0F, TaintCreeperAiLogic.whiteOverlay(0.25F), EPS, "gate 2 even — blink off");
+        assertEquals(17 / 255.0F, TaintCreeperAiLogic.whiteOverlay(0.35F), EPS, "gate 3 odd, var6 17");
+        assertEquals(50 / 255.0F, TaintCreeperAiLogic.whiteOverlay(0.99F), EPS, "gate 9 odd, var6 50");
+        assertEquals(0.0F, TaintCreeperAiLogic.whiteOverlay(1.0F), EPS, "gate 10 even — blink off");
+    }
+
+    @Test
+    void theCreeperFuseNowRunsOnBothSidesAsTheOriginalDoes() throws IOException {
+        // func_70071_h_ gates on isEntityAlive, not isRemote: the fuse rides
+        // the client (the renderer's flash input), only the blast is
+        // server-gated. Pinned structurally on the entity source.
+        final String src = readSource("entities/monster/EntityTaintCreeper.java");
+        final String flat = src.replaceAll("\\s+", "");
+        assertTrue(!flat.contains("if(this.level().isClientSide){return;}"),
+                "tick() must not early-return on the client — the fuse advances on both sides");
+        assertTrue(flat.contains("if(!this.level().isClientSide&&state>0&&this.timeSinceIgnited==0)"),
+                "the fuse sound stays server-side");
+        assertTrue(flat.contains("if(!this.level().isClientSide&&TaintCreeperAiLogic.explodedThisTick"),
+                "the blast stays server-side (the !isRemote arm of line 133)");
+        final int death = src.indexOf("protected void tickDeath");
+        assertTrue(death > 0 && !src.substring(death, death + 400).contains("isClientSide"),
+                "the death fuse (func_70069_a) carries no side gate in the original");
     }
 
     // ------------------------------------------------- harness helpers

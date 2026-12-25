@@ -45,9 +45,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * have renderers — 15 ids — and so do the wisp and the firebat (the TC-M7-03-s
  * sibling slice on t_155b7018: the wisp salvaged from the unmerged
  * wt/m7-renderers branch, the firebat ported fresh) and the taint farm trio
- * plus the sheep (the TC-M7-03-s batch-1 slice on t_ad1ec513: chicken, cow,
- * pig, sheep) — 21 ids in
- * all; 16 ids do
+ * plus the sheep and the creeper (the TC-M7-03-s batch-1 slice on t_ad1ec513:
+ * chicken, cow, pig, sheep, creeper) — 22 ids in
+ * all; 15 ids do
  * not, all of them listed below with the ledger cell that owns them, so the
  * enforceable contract is <i>rendered or declared</i>, and a new un-named id
  * fails.</p>
@@ -94,6 +94,7 @@ class EntityRendererCoverageTest {
         EXPECTED_RENDERERS.put("taintedcow", "RenderTaintCow");
         EXPECTED_RENDERERS.put("taintedpig", "RenderTaintPig");
         EXPECTED_RENDERERS.put("taintedsheep", "RenderTaintSheep");
+        EXPECTED_RENDERERS.put("taintedcreeper", "RenderTaintCreeper");
 
         // Every other registered entity type, with the cell that owns it. The
         // renderer lane TC-M7-03-s (t_215d6fd4) is closed, and its own handoff
@@ -117,7 +118,6 @@ class EntityRendererCoverageTest {
         final String taint = "the taint rows of docs/FEATURE_MATRIX.md name the renderers on "
                 + "TC-M7-03-s, the lane that closed at t_215d6fd4 without them";
         EXPECTED_GAPS.put("fallingtaint", taint);
-        EXPECTED_GAPS.put("taintedcreeper", taint);
         EXPECTED_GAPS.put("taintedvillager", taint);
         EXPECTED_GAPS.put("taintspider", taint);
         EXPECTED_GAPS.put("taintacle", taint);

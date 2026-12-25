@@ -20,6 +20,7 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchWar
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityMindSpider;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCreeper;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintSheep;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
@@ -142,6 +143,7 @@ public final class ModEntityRenderers {
         registerTaintFarm(event, CatalogTaintMobs.TAINTED_CHICKEN.get(),
                 CatalogTaintMobs.TAINTED_COW.get(), CatalogTaintMobs.TAINTED_PIG.get());
         registerTaintSheep(event, CatalogTaintMobs.TAINTED_SHEEP.get());
+        registerTaintCreeper(event, CatalogTaintMobs.TAINTED_CREEPER.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -315,6 +317,20 @@ public final class ModEntityRenderers {
             final EntityType<EntityTaintSheep> sheep) {
         // ClientProxy.java:447 — new RenderTaintSheep(body, wool, 0.7F)
         event.registerEntityRenderer(sheep, RenderTaintSheep::new);
+    }
+
+    /**
+     * The tainted creeper seam (TC-M7-03-s batch 1, kanban {@code
+     * t_ad1ec513}). {@code ClientProxy.java:445} pairs {@code
+     * EntityTaintCreeper} with {@code new RenderTaintCreeper()} — the vanilla
+     * creeper model with the swell-scale and white-flash hooks of {@code
+     * RenderTaintCreeper.java:26-63} and the armour pass disabled ({@code
+     * :73-75}), so no layer and no model layer registration.
+     */
+    static void registerTaintCreeper(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintCreeper> creeper) {
+        // ClientProxy.java:445 — new RenderTaintCreeper()
+        event.registerEntityRenderer(creeper, RenderTaintCreeper::new);
     }
 
     private ModEntityRenderers() {
