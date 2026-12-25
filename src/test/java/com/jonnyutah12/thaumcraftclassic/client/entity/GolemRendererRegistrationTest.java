@@ -501,7 +501,7 @@ class GolemRendererRegistrationTest {
     }
 
     @Test
-    void rendererClassesDoNotSelfRegisterAndTheGolemFamilyIsTheOnlyThingRegistered() throws Exception {
+    void rendererClassesDoNotSelfRegisterAndTheGolemSeamOwnsOnlyTheGolemFamily() throws Exception {
         for (final String name : new String[] {"RenderGolemBase.java", "RenderGolemBobber.java",
                 "RenderEldritchGolem.java", "ModelGolem.java", "ModelGolemAccessories.java",
                 "ModelEldritchGolem.java"}) {
@@ -509,9 +509,19 @@ class GolemRendererRegistrationTest {
             assertTrue(!source.contains("@EventBusSubscriber"), name + " must not self-register");
         }
         final String wiring = readSource("client/entity/ModEntityRenderers.java");
-        // The card's scope: three renderers, and the dart/orb renderers are not this card's.
-        assertTrue(!wiring.contains("CatalogGolems.DART"), "the dart renderer is a separate reference class");
-        assertTrue(!wiring.contains("CatalogGolems.GOLEM_ORB"), "the orb has no renderer in the reference's golem block");
+        // The card's scope was always three renderers; the dart/orb renderers are
+        // separate reference classes and never were this seam's. They left the
+        // not-registered side on the TC-M7-03-s batch-3 slice (t_863fc1a5): the
+        // wiring now passes both live holders — to the projectile seam, not to
+        // the golem seam — so the honest pin is WHERE they are registered.
+        assertTrue(wiring.contains("registerProjectiles(event, CatalogGolems.GOLEM_ORB.get(), "
+                        + "CatalogGolems.DART.get(),"),
+                "the dart and the orb ride the batch-3 projectile seam, not the golem seam");
+        final int golemSeam = wiring.indexOf("static void register(final EntityRenderersEvent");
+        final int projectileSeam = wiring.indexOf("static void registerProjectiles(");
+        assertTrue(golemSeam >= 0 && projectileSeam > golemSeam
+                        && !wiring.substring(golemSeam, projectileSeam).contains("CatalogGolems.DART"),
+                "the golem seam itself still registers only the golem family");
     }
 
     @Test
