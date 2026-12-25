@@ -21,7 +21,7 @@ import java.util.Random;
  * <p>The 19×16×19 block table is generated verbatim from the original's
  * sequential setBlock calls by {@code scripts/extract_mound_structure.py}
  * ({@link MoundStructure}); transcription parity is pinned by
- * MoundStructureParityTest. The tile/loot tail (loot crate/urn pair, chest
+ * StructureParityTest. The tile/loot tail (loot crate/urn pair, chest
  * or trapped-chest+TNT trap, two mob spawners) is hand-ported below, as in
  * the original.</p>
  *
@@ -80,8 +80,8 @@ final class WorldGenMoundGen {
             }
         }
 
-        StructureGen.set(level, i + 4, j + 5, k + 4, Blocks.TRIAL_SPAWNER.defaultBlockState());
-        StructureGen.set(level, i + 4, j + 5, k + 14, Blocks.TRIAL_SPAWNER.defaultBlockState());
+        StructureGen.set(level, i + 4, j + 5, k + 4, Blocks.SPAWNER.defaultBlockState());
+        StructureGen.set(level, i + 4, j + 5, k + 14, Blocks.SPAWNER.defaultBlockState());
         StructureGen.setSpawnerEntity(level, new BlockPos(i + 4, j + 5, k + 4), "minecraft:skeleton");
         StructureGen.setSpawnerEntity(level, new BlockPos(i + 4, j + 5, k + 14), "minecraft:zombie");
 

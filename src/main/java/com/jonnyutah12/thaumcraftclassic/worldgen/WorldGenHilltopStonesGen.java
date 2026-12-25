@@ -83,7 +83,7 @@ final class WorldGenHilltopStonesGen {
                                 StructureGen.set(level, x, j + y + 1, z, Blocks.CHEST.defaultBlockState());
                                 StructureGen.fillDungeonChest(level, new BlockPos(x, j + y + 1, z));
                                 StructureGen.fillDungeonChest(level, new BlockPos(x, j + y + 1, z));
-                                StructureGen.set(level, x, j + y - 1, z, Blocks.TRIAL_SPAWNER.defaultBlockState());
+                                StructureGen.set(level, x, j + y - 1, z, Blocks.SPAWNER.defaultBlockState());
                                 StructureGen.setSpawnerEntity(level, new BlockPos(x, j + y - 1, z), "thaumcraft:wisp");
                             }
 

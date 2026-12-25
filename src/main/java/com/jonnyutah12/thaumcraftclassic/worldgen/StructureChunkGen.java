@@ -37,14 +37,15 @@ import java.util.concurrent.atomic.AtomicLong;
  * this pass.</p>
  *
  * <p>Gate transcription from generateSurface: overworld only (the original's
- * {@code field_76574_g == 0}; the nether totem call site is dead code — its
- * dimension gate is literally {@code == 0 || == 1}, verified in the original
- * bytecode), dimension-blacklist {@code == -1}, {@code World_Generation.
- * generate_structures} (Config.genStructure), non-flat worldgen (the
- * original's generator-name {@code startsWith("flat")} check, here the
- * generator instance), and {@code newGen} is always true in the modern
- * once-per-chunk pipeline (the {@code World_Regeneration.*} options have no
- * effect here, as for aura nodes — worldgen.md note 7).</p>
+ * {@code field_76574_g == 0}; the nether totem call site is dead code —
+ * {@code generateNether} calls {@code generateTotem}, whose dimension gate is
+ * literally {@code == 0 || == 1} and rejects the nether's {@code -1}),
+ * dimension-blacklist {@code == -1}, {@code World_Generation.
+ * generate_structures} (Config.genStructure), the generator-name
+ * {@code startsWith("flat")} guard (not reproduced — BD-175), and {@code newGen}
+ * is always true in the modern once-per-chunk pipeline (the
+ * {@code World_Regeneration.*} options have no effect here, as for aura nodes —
+ * worldgen.md note 7).</p>
  *
  * <p>Hook order: the totem's {@code !auraGen} check reads the nodes the node
  * pass created for this chunk, so this hook must run after
@@ -101,10 +102,10 @@ public final class StructureChunkGen {
         if (!TcConfig.getBool(TcConfigCatalog.GENERATE_STRUCTURES)) {
             return; // Config.genStructure gate
         }
-        // No 1.21.1 analog of the original's generator-name "flat" guard: 1.21.1
-        // flat worlds run on NoiseBasedChunkGenerator, and no FlatLevelGenerator
-        // class exists to test against (BD-15). The config gate below is the
-        // user-facing substitute; recorded as an accepted deviation.
+        // The original's generator-name "flat" guard (generateSurface:448,
+        // generateNether:579) is not reproduced: it keyed on the 1.7.10
+        // generator-name string, and the port ships the generate_structures
+        // config gate above as the user-facing substitute (BD-175).
         final Random random = new Random(level.getSeed() ^ pos.asLong(pos.x, pos.z));
         generateStructures(level, pos, data, random);
     }
