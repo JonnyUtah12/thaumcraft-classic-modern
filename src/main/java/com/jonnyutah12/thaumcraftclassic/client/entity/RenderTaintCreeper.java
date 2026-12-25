@@ -31,7 +31,7 @@ import net.minecraft.resources.ResourceLocation;
  *       #getWhiteOverlayProgress} — the white-overlay pass ({@code
  *       CreeperRenderer.java:33} is the platform's own use of the same hook).
  *       The alpha law rides {@link TaintCreeperAiLogic#whiteOverlay}; the
- *       mechanism delta is the batch-1 BD row.</li>
+ *       mechanism delta is BD-168.</li>
  *   <li>{@code func_27007_b} ({@code :73-75}) returns {@code -1} for every
  *       pass — the reference DISABLES the armour/overlay pass, so the {@code
  *       creeper_armor.png} of {@code :16} and the {@code new

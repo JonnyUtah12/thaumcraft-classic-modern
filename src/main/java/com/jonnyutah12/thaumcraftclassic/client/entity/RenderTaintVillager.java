@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>The model is {@link ModelTaintVillager} — the platform's villager
  * geometry with the 1.21.1 arms part hidden (that file's doc). The geometry
- * is the platform twin, not the 1.7.10 skeleton part for part (BD row).</p>
+ * is the platform twin, not the 1.7.10 skeleton part for part (BD-168).</p>
  *
  * <p>Textures are referenced by path only (D-004): {@code
  * textures/models/villager.png} is an {@code docs/asset-mapping.csv} row and
