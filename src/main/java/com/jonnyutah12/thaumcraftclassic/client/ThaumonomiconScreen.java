@@ -15,6 +15,7 @@ import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
 import com.jonnyutah12.thaumcraftclassic.research.book.PageMarkup;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageLayout;
+import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,6 +25,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -75,10 +78,15 @@ import java.util.Optional;
  * because 1.21.1 draws text through {@link GuiGraphics} and the port ships no
  * node art. The node icons, the hover popups ({@code GuiResearchPopup}, 134
  * lines), the recipe pages ({@code GuiResearchRecipe}, 1613 lines) and the
- * cheat sheet stay BD-13. A tab click plays no sound: the original plays
- * {@code thaumcraft:cameraclack} ({@code :766-776}) and the port registers
- * {@code cameraticks}, not that id — recorded in BD-13 with the rest of the
- * browser's FX.</p>
+ * cheat sheet stay BD-13. A tab click plays {@code thaumcraft:cameraclack}
+ * at volume {@code 0.4F} / pitch {@code 1.0F} through the level at the
+ * player's position — the original's {@code playButtonClick}
+ * ({@code :774-787}), fired on any tab hit ({@code :748-750}: no equality
+ * gate, so re-clicking the already-selected tab plays it too). The decision
+ * is {@link ResearchBrowserModel#tabClickSound()}'s and the window plays it
+ * (BOOK-R1, t_07a516f2; the earlier claim here that the port registered only
+ * {@code cameraticks} was wrong — {@code ModSounds.CAMERACLACK} has been
+ * registered since TC-M7-05).</p>
  *
  * <p><b>Labels are the graph's strings.</b> Row text, tab text and the entry
  * pane's body are the {@code nameEnUs} / {@code textEnUs} values of the JSON —
@@ -424,6 +432,10 @@ public class ThaumonomiconScreen extends Screen {
             if (mouseX >= left - TAB_SIZE - 1 && mouseX < left - 1
                     && mouseY >= tabTop && mouseY < tabTop + TAB_SIZE) {
                 this.browser.selectCategory(tabs.get(i).key());
+                // The original plays on ANY tab hit (:748-750) — no equality
+                // gate — so the arm fires here on every accepted click,
+                // including a re-click of the already-selected tab.
+                this.playTabClick();
                 return true;
             }
         }
@@ -477,6 +489,40 @@ public class ThaumonomiconScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /**
+     * The original's {@code playButtonClick} ({@code GuiResearchBrowser.java:774-787}):
+     * the world plays {@code thaumcraft:cameraclack} at the player's position,
+     * volume {@code 0.4F}, pitch {@code 1.0F}. The decision — which event,
+     * which source, which values — is the model's
+     * ({@link ResearchBrowserModel#tabClickSound()}, D-019); this method only
+     * maps the model's names to the port's registered event and the 1.21.1
+     * source and plays it through the level at the player's position, the
+     * same client-side positional form {@code items/ItemThaumonomicon.use}
+     * uses for the book-open {@code PAGE} sound (on a {@code ClientLevel} the
+     * player argument is the player that hears it). An unmapped name plays
+     * nothing: the model's table is the contract.
+     */
+    private void playTabClick() {
+        if (this.minecraft == null || this.minecraft.level == null || this.minecraft.player == null) {
+            return;
+        }
+        final ResearchBrowserModel.TabClickSound sound = this.browser.tabClickSound();
+        final SoundEvent event = switch (sound.soundPath()) {
+            case "cameraclack" -> ModSounds.CAMERACLACK.get();
+            default -> null;
+        };
+        final SoundSource source = switch (sound.soundSource()) {
+            case "players" -> SoundSource.PLAYERS;
+            default -> null;
+        };
+        if (event == null || source == null) {
+            return;
+        }
+        this.minecraft.level.playSound(this.minecraft.player,
+                this.minecraft.player.getX(), this.minecraft.player.getY(), this.minecraft.player.getZ(),
+                event, source, sound.volume(), sound.pitch());
     }
 
     /** The y of the page footer band (under the last possible row). */

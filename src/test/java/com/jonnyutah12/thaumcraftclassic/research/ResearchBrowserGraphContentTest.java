@@ -284,6 +284,99 @@ class ResearchBrowserGraphContentTest {
         }
     }
 
+    // ---------------------------------------------------- the tab click sound
+
+    /**
+     * BOOK-R1 (t_07a516f2): the original's tab hit test calls
+     * {@code playButtonClick()} on <b>any</b> tab hit
+     * ({@code GuiResearchBrowser.java:747-751}: set category, update the
+     * listing, play — no equality gate, so re-clicking the already-selected
+     * tab plays too), and {@code playButtonClick} ({@code :774-787}) plays
+     * {@code thaumcraft:cameraclack} ({@code :782}) at volume {@code 0.4F}
+     * ({@code :783}) and pitch {@code 1.0F} ({@code :784}) through the
+     * world's positional {@code playSound} at the player. That 1.7.10 form
+     * plays under {@code EnumSoundType.PLAYS}, which is 1.21.1's
+     * {@code SoundSource.PLAYERS} — the mapping the book-open {@code PAGE}
+     * sound already uses in {@code items/ItemThaumonomicon.use}. The decision
+     * rides the model (D-019); this pins it as data and proves the event is
+     * registered, or the window is silent.
+     */
+    @Test
+    void tabClickPlaysTheOriginalsCameraclackAtTheOriginalsValues() throws Exception {
+        final ShippedGraph graph = ShippedGraph.read();
+        final ResearchBrowserModel model = new ResearchBrowserModel(ResearchGraphLoader.loadDefault());
+
+        final ResearchBrowserModel.TabClickSound sound = model.tabClickSound();
+        assertEquals("cameraclack", sound.soundPath(),
+                "the tab click plays thaumcraft:cameraclack (GuiResearchBrowser:782)");
+        assertEquals("players", sound.soundSource(),
+                "the original's positional World.playSound form plays under EnumSoundType.PLAYS, "
+                        + "which is 1.21.1's SoundSource.PLAYERS");
+        assertEquals(0.4F, sound.volume(), 0.0F, "volume 0.4F (GuiResearchBrowser:783)");
+        assertEquals(1.0F, sound.pitch(), 0.0F, "pitch 1.0F (GuiResearchBrowser:784)");
+
+        // The event must be registered, or the arm is silent (TC-M7-05 registry).
+        assertTrue(readSource("sound/ModSounds.java").contains("register(\"cameraclack\")"),
+                "cameraclack must be registered by ModSounds, or the tab click is silent");
+
+        // The arm fires on ANY tab hit: the original has no equality gate
+        // (:748-750), so a re-click of the already-selected tab is an accepted
+        // hit and plays. selectCategory returning true for the selected tab is
+        // the port's half of that contract, and the decision is stateless —
+        // it cannot quietly become change-only.
+        final String first = graph.categoryKeys.get(0);
+        assertTrue(model.selectCategory(first), "the tab for " + first + " must switch");
+        assertTrue(model.selectCategory(first),
+                "re-clicking the already-selected tab is an accepted hit — the original "
+                        + "plays playButtonClick on every hit (:748-750)");
+        assertEquals(sound, model.tabClickSound(),
+                "the sound decision is stateless: every accepted tab hit plays it");
+    }
+
+    /**
+     * The routing half of BOOK-R1: the window must play the model's decision
+     * on the tab arm and nowhere else. A {@code Screen} cannot be constructed
+     * in a plain JVM and the game-test harness never fires a mouse event at
+     * one (D-019), so the click path is pinned by source scan — the same
+     * mechanism {@code theBrowserSourcesCarryNoHardcodedGraphKeys} uses for
+     * the listing.
+     */
+    @Test
+    void theTabClickArmRoutesThroughTheModelSeam() throws Exception {
+        final String screen = stripComments(readSource("client/ThaumonomiconScreen.java"));
+
+        // The play arm takes the decision from the model and passes its
+        // values through — the window carries no volume/pitch of its own.
+        assertTrue(screen.contains("this.browser.tabClickSound()"),
+                "the window must take the sound decision from the model (D-019)");
+        assertTrue(screen.contains("sound.volume()") && screen.contains("sound.pitch()"),
+                "the play call must pass the model's volume and pitch, not literals");
+
+        // The mapping: the model's names resolve to the registered event and
+        // the PLAYERS source (the original's EnumSoundType.PLAYS form).
+        assertTrue(screen.contains("ModSounds.CAMERACLACK"),
+                "the cameraclack path must map to the registered event");
+        assertTrue(screen.contains("SoundSource.PLAYERS"),
+                "the players source name must map to SoundSource.PLAYERS");
+
+        // The call sits in the tab hit-test branch: after the switch, before
+        // the return — and it is the ONLY call site, as the original's
+        // playButtonClick has exactly one (:750).
+        final int select = screen.indexOf("this.browser.selectCategory(tabs.get(i).key())");
+        assertTrue(select >= 0, "the tab hit-test branch must switch the category");
+        final int play = screen.indexOf("this.playTabClick()", select);
+        final int armReturn = screen.indexOf("return true", select);
+        assertTrue(play > select && play < armReturn,
+                "the tab arm must play the sound after switching and before returning");
+        int callSites = 0;
+        for (int i = screen.indexOf("playTabClick()"); i >= 0; i = screen.indexOf("playTabClick()", i + 1)) {
+            callSites++;
+        }
+        assertEquals(2, callSites,
+                "playTabClick has its definition plus the one tab-arm call — the "
+                        + "original's playButtonClick (:750) has exactly one call site too");
+    }
+
     // ---------------------------------------------------------------- plumbing
 
     private static List<String> keys(final List<ResearchBrowserModel.Tab> tabs) {
