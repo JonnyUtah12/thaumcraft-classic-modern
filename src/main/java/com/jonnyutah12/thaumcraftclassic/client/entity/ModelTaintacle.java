@@ -116,8 +116,14 @@ public class ModelTaintacle extends EntityModel<EntityTaintacle> {
         this.length = length;
         this.tentacle = root.getChild("tentacle");
         this.segments = new ModelPart[length - 1];
+        // The reference nests each segment under its predecessor
+        // (ModelTaintacle.java:28-37 — `this` is the parent inside the chain),
+        // so the walk rides DOWN the chain: segment_1 is a child of segment_0,
+        // not of the tentacle root.
+        ModelPart parent = this.tentacle;
         for (int k = 0; k < length - 1; k++) {
-            this.segments[k] = this.tentacle.getChild("segment_" + k);
+            parent = parent.getChild("segment_" + k);
+            this.segments[k] = parent;
         }
         this.orb = this.segments[length - 2].getChild("orb");
         this.head = this.segments[length - 2].getChild("head");

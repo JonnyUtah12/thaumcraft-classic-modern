@@ -145,8 +145,7 @@ class TaintFxRendererRegistrationTest {
         final EntityType<EntityTaintacle> taintacle =
                 (EntityType<EntityTaintacle>) (EntityType<?>) EntityType.COW;
         final EntityType<EntityTaintacleSmall> tiny =
-                (EntityType<EntityTaintacleSmall>) (EntityType<?>) EntityType.COW == null
-                        ? null : (EntityType<EntityTaintacleSmall>) (EntityType<?>) EntityType.PIG;
+                (EntityType<EntityTaintacleSmall>) (EntityType<?>) EntityType.PIG;
         final EntityType<EntityTaintacleGiant> giant =
                 (EntityType<EntityTaintacleGiant>) (EntityType<?>) EntityType.SHEEP;
 
@@ -176,7 +175,7 @@ class TaintFxRendererRegistrationTest {
         final EntityType<EntityTaintSporeSwarmer> swarmer =
                 (EntityType<EntityTaintSporeSwarmer>) (EntityType<?>) EntityType.PIG;
         final EntityType<EntityTaintSwarm> swarm =
-                (EntityType<EntityTaintSwarm>) (EntityType<?>) EntityType.COW;
+                (EntityType<EntityTaintSwarm>) (EntityType<?>) EntityType.BAT;
         final EntityType<EntityFallingTaint> falling =
                 (EntityType<EntityFallingTaint>) (EntityType<?>) EntityType.FALLING_BLOCK;
         final EntityType<EntityThaumicSlime> slime =
@@ -212,7 +211,7 @@ class TaintFxRendererRegistrationTest {
                 "ClientProxy.java:437 — the normal taintacle takes (0.6F, 10)");
         assertTrue(wiring.contains("event.registerEntityRenderer(tiny, context -> new RenderTaintacle(context, 0.2F, 6))"),
                 "ClientProxy.java:438 — the tiny taintacle takes (0.2F, 6)");
-        assertTrue(wiring.contains("event.registerEntityRenderer(giant, context -> new RenderTaintacle(context, 1.0F, 14))"),
+        assertTrue(wiring.contains("event.registerEntityRenderer(giantTaintacle, context -> new RenderTaintacle(context, 1.0F, 14))"),
                 "ClientProxy.java:439 — the giant taintacle takes (1.0F, 14)");
         assertTrue(wiring.contains("registerTaintSpores(event, CatalogTaintMobs.TAINT_SPORE.get(),"),
                 "the production handler must pass the live thaumcraft:taintspore holder");
@@ -330,10 +329,12 @@ class TaintFxRendererRegistrationTest {
     void theTaperAndTheGlowSplitAreTheReferenceFigures() throws Exception {
         // ModelRendererTaintacle.java:50 — every child renders under
         // glScalef(0.88F): the port sets xScale/yScale/zScale on every
-        // segment, the orb and the head. The main tree hides the leaves;
-        // the glow tree keeps their cubes and drops the chain's.
-        final ModelTaintacle main = new ModelTaintacle(ModelTaintacle.layer(10).bakeRoot(), 10);
+        // segment, the orb and the head — applyTaper runs on the tree the
+        // constructor is handed, exactly as RenderTaintacle bakes one layer
+        // and passes it in. The main tree hides the leaves; the glow tree
+        // keeps their cubes and drops the chain's.
         final ModelPart mainRoot = ModelTaintacle.layer(10).bakeRoot();
+        final ModelTaintacle main = new ModelTaintacle(mainRoot, 10);
         final ModelPart segment = mainRoot.getChild("tentacle").getChild("segment_0");
         assertEquals(0.88F, segment.xScale, EPS, "ModelRendererTaintacle.java:50 — the taper");
         assertEquals(0.88F, segment.yScale, EPS);
@@ -344,7 +345,7 @@ class TaintFxRendererRegistrationTest {
         final ModelPart glowRoot = ModelTaintacle.glowLayer(10).bakeRoot();
         final ModelPart glowSegment = glowRoot.getChild("tentacle").getChild("segment_0");
         assertEquals(0, cubeCount(glowSegment), "the glow tree's chain parts carry no cubes");
-        assertEquals(1, cubeCount(glowRoot.getChild("tentacle")), "not even the root draws");
+        assertEquals(0, cubeCount(glowRoot.getChild("tentacle")), "not even the root draws");
         final ModelPart glowParent = lastSegment(glowRoot, 10);
         assertEquals(1, cubeCount(glowParent.getChild("orb")), "the orb keeps its cube");
         assertEquals(1, cubeCount(glowParent.getChild("head")), "the head keeps its cube");
@@ -549,6 +550,12 @@ class TaintFxRendererRegistrationTest {
             } catch (NoSuchFieldException ignored) {
                 // walk up: LivingEntityRenderer owns the list
             }
+        }
+        if (!(renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer)) {
+            // A plain EntityRenderer carries no layer list at all — zero
+            // layers is the shipped shape (the swarm and the falling taint
+            // are the reference's plain renderers), not a moved field.
+            return List.of();
         }
         throw new IllegalStateException("LivingEntityRenderer.layers moved: " + renderer.getClass());
     }

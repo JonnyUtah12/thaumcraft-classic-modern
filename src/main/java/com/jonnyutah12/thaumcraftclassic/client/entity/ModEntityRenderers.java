@@ -401,15 +401,21 @@ public final class ModEntityRenderers {
      * ModelTaintacle#TINY_LAYER}, {@link ModelTaintacle#GIANT_LAYER}) join
      * {@link #registerLayers}.
      */
+    // The parameter names are part of the coverage contract: the
+    // EntityRendererCoverageTest parser keys the renderer class by parameter
+    // name across the whole file, so `giant` here is `giantTaintacle` — the
+    // boss/elite seam already owns the bare `giant` for the giant brainy
+    // zombie (RenderBrainyZombie::new above) and a reused name would
+    // silently re-key that pair.
     static void registerTaintacles(final EntityRenderersEvent.RegisterRenderers event,
             final EntityType<EntityTaintacle> taintacle, final EntityType<EntityTaintacleSmall> tiny,
-            final EntityType<EntityTaintacleGiant> giant) {
+            final EntityType<EntityTaintacleGiant> giantTaintacle) {
         // ClientProxy.java:437 — new RenderTaintacle(0.6F, 10)
         event.registerEntityRenderer(taintacle, context -> new RenderTaintacle(context, 0.6F, 10));
         // ClientProxy.java:438 — new RenderTaintacle(0.2F, 6)
         event.registerEntityRenderer(tiny, context -> new RenderTaintacle(context, 0.2F, 6));
         // ClientProxy.java:439 — new RenderTaintacle(1.0F, 14)
-        event.registerEntityRenderer(giant, context -> new RenderTaintacle(context, 1.0F, 14));
+        event.registerEntityRenderer(giantTaintacle, context -> new RenderTaintacle(context, 1.0F, 14));
     }
 
     /**

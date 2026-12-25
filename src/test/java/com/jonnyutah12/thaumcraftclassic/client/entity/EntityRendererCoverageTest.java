@@ -227,7 +227,7 @@ class EntityRendererCoverageTest {
     // ------------------------------------------------- the wiring, parsed
 
     @Test
-    void theWiringBindsExactlyTheTwentyFourRenderersItClaims() throws IOException {
+    void theWiringBindsExactlyTheThirtyTwoRenderersItClaims() throws IOException {
         assertEquals(EXPECTED_RENDERERS, rendered(),
                 "the id -> renderer pairs the wiring source establishes");
         // Every declared name must resolve to a real class in the client package,
