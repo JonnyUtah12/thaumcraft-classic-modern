@@ -272,6 +272,14 @@ class ResearchBrowserGraphContentTest {
                 stripComments(readSource("research/ResearchDetailModel.java")));
         sources.put("client/ThaumonomiconScreen.java",
                 stripComments(readSource("client/ThaumonomiconScreen.java")));
+        // BOOK-R2 (t_3372924c): the completion-toast sources are browser-side
+        // too — the queue is fed by the graph, so no key may be hardcoded.
+        sources.put("research/book/CompletionToastModel.java",
+                stripComments(readSource("research/book/CompletionToastModel.java")));
+        sources.put("research/book/CompletionToastQueue.java",
+                stripComments(readSource("research/book/CompletionToastQueue.java")));
+        sources.put("client/CompletionToastClientEvents.java",
+                stripComments(readSource("client/CompletionToastClientEvents.java")));
 
         final List<String> keys = new ArrayList<>(graph.categoryKeys);
         keys.addAll(graph.entryKeys);
@@ -375,6 +383,85 @@ class ResearchBrowserGraphContentTest {
         assertEquals(2, callSites,
                 "playTabClick has its definition plus the one tab-arm call — the "
                         + "original's playButtonClick (:750) has exactly one call site too");
+    }
+
+    // ------------------------------------------------- the completion toast arm
+
+    /**
+     * BOOK-R2 (t_3372924c): the routing half of the "Research Completed!"
+     * toast. The payload handler must reach the hook, and the hook must carry
+     * the original's two arms ({@code PacketResearchComplete.java:41-51}):
+     * the {@code @}-clue arm plays the registered learn event at the
+     * original's 0.2F / 1.0+rand*0.1, every other completion queues through
+     * the Minecraft-free seam. A dedicated server never runs the client
+     * handler, so the routing is pinned by source scan — the same mechanism
+     * {@code theTabClickArmRoutesThroughTheModelSeam} uses.
+     */
+    @Test
+    void theCompletionToastArmRoutesThroughTheQueueSeam() throws Exception {
+        final String handlers = stripComments(readSource("network/ClientPayloadHandlers.java"));
+        assertTrue(handlers.contains("ClientEffectHooks.researchCompleteNotification(payload.key())"),
+                "the ResearchCompletePayload handler must feed the notification hook");
+
+        final String hooks = stripComments(readSource("network/ClientEffectHooks.java"));
+        final int arm = hooks.indexOf("static void researchCompleteNotification");
+        assertTrue(arm >= 0, "the hook must exist");
+        final int armEnd = hooks.indexOf("static void", arm + 10);
+        final String body = hooks.substring(arm, armEnd < 0 ? hooks.length() : armEnd);
+
+        // The clue arm: the @ gate, the registered event, the original's values.
+        assertTrue(body.contains("startsWith(\"@\")"),
+                "the clue arm must gate on the @ prefix (PacketResearchComplete.java:41)");
+        assertTrue(body.contains("ModSounds.LEARN"),
+                "the clue arm must play the registered learn event");
+        assertTrue(body.contains("0.2F"), "the learn volume is the original's 0.2F (:46)");
+        assertTrue(body.contains("1.0F +") && body.contains("0.1F"),
+                "the learn pitch is the original's 1.0F + rand*0.1F (:46)");
+
+        // The toast arm: the decision rides the model seam, not the window.
+        assertTrue(body.contains("CompletionToastQueue.enqueue(ResearchManager.graph(), key,"),
+                "the plain arm must queue through the model seam with the client's graph copy (D-019)");
+    }
+
+    /**
+     * BOOK-R2 (t_3372924c): the toast window draws the model's lines and keeps
+     * no list of its own (D-019), and covers both halves of the 1.21.1 frame
+     * (in-world HUD and over an open screen) the way the original's global
+     * RenderTickEvent driver did ({@code ClientTickEventsFML.java:283-286}).
+     */
+    @Test
+    void theToastWindowDrawsTheModelAndKeepsNoState() throws Exception {
+        final String overlay = stripComments(readSource("client/CompletionToastClientEvents.java"));
+
+        // Both frame halves: in-world and over the real screen (the original
+        // drew over any GUI; 1.21.1 splits the frame in two mutually
+        // exclusive halves — GameRenderer.render's gui.render vs drawScreen).
+        assertTrue(overlay.contains("RenderGuiEvent.Post"),
+                "the in-world frame must draw the toast");
+        assertTrue(overlay.contains("ScreenEvent.Render.Post"),
+                "the toast must draw over an open screen too (the original's global driver)");
+        assertTrue(overlay.contains("event.getScreen() != Minecraft.getInstance().screen"),
+                "only the real screen's Post is on top — GUI layers fire it too");
+
+        // The window reads the seam and the model's maths; it holds no queue.
+        assertTrue(overlay.contains("CompletionToastQueue.model()"),
+                "the window must read the one global queue (D-019)");
+        assertTrue(overlay.contains(".current(now)"), "the window must advance the queue per frame");
+        assertTrue(overlay.contains("slideEase(") && overlay.contains("panelY("),
+                "the slide math is the model's, not the window's");
+        assertTrue(overlay.contains("nameScale(") && overlay.contains("nameScaledY("),
+                "the name-scale rule is the model's, not the window's");
+        for (final String listType : List.of("ArrayList", "LinkedList", "ArrayDeque")) {
+            assertFalse(overlay.contains(listType),
+                    "the window must keep no list of its own (D-019), found " + listType);
+        }
+
+        // The vanilla panel texture (not ARR — D-004) and the original's arms.
+        assertTrue(overlay.contains("textures/gui/achievement/achievement_background.png"),
+                "the panel is the vanilla achievement texture (GuiResearchPopup.java:25)");
+        assertTrue(overlay.contains("renderItem("), "the item-icon arm draws the item");
+        assertTrue(overlay.contains("BuiltInRegistries.ITEM.containsKey(id)"),
+                "an unregistered icon item draws nothing (BD-172) — no invented sprite");
     }
 
     // ---------------------------------------------------------------- plumbing

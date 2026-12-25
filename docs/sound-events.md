@@ -45,7 +45,7 @@ played inside packet handlers are live (volume/pitch copied exactly):
 | whispers | `PacketWarpMessage.onMessage` (client): player sound 0.5/1.0 when warp increases (sticky or temporary) | `ClientEffectHooks.warpNotification` when `change > 0` |
 | heartbeat | `PacketMiscEvent.onMessage` (client) type 0: world sound at player 1.0/1.0 | `ClientEffectHooks.miscEvent` when `eventKind == 0` |
 | zap | `PacketFXBlockZap.onMessage` (client): world sound at pos 0.1/(1.0+rand*0.2) | `ClientEffectHooks.fxBlockZap` |
-| learn | `PacketResearchComplete.onMessage` (client): player sound 0.2/(1.0+rand*0.1) only for clue-type research; `PacketPlayerCompleteToServer` (server): world sound at player 0.75/1.0 on successful completion | deferred to TC-M3-02 — the clue condition needs the research graph; contract recorded in `ClientEffectHooks.researchCompleteNotification` |
+| learn | `PacketResearchComplete.onMessage` (client): player sound 0.2/(1.0+rand*0.1) only for clue-type research; `PacketPlayerCompleteToServer` (server): world sound at player 0.75/1.0 on successful completion | **wired (BOOK-R2 / t_3372924c)**: the server arm plays 0.75/1.0 on completion (`ResearchManager`); the client clue arm plays 0.2F / 1.0F + rand*0.1F on the local player in `ClientEffectHooks.researchCompleteNotification` — the graph landed, and the port does send `@`-keys through `ResearchCompletePayload` (`ResearchManager.completeRandomClue`, the craft-trigger clue reveal); the same original arm's `tc.addclue` notification has no port surface yet (BD-172) |
 
 All other events belong to systems that do not exist in the port yet
 (machines, entities, wands, GUIs, taint). Their rows below name the
