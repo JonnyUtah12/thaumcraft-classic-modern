@@ -37,7 +37,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 public class ChestHungryScreen extends AbstractContainerScreen<ChestHungryMenu> {
 
     /** The lang key of the chest hungry menu type. */
-    static final String TITLE_KEY="contai...ngry";
+    static final String TITLE_KEY="container.thaumcraft.gui_chest_hungry";
 
     public ChestHungryScreen(final ChestHungryMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title.getString().isEmpty() ? Component.translatable(TITLE_KEY) : title);

@@ -205,9 +205,12 @@ public final class ChestHungryMenuGameTest {
 
         // BlockChestHungry.useWithoutItem: server side, player.openMenu(chest, pos) —
         // the port's shape for the original's func_71007_a(IInventory) generic open.
+        // The use seam is a raw level call: it needs the ABSOLUTE cell (the pad's
+        // template-relative (2,1,2) is a world position in the millions away).
+        final BlockPos absolute = helper.absolutePos(chestPos);
         final InteractionResult used = CatalogFurniture.BLOCK_CHEST_HUNGRY.get().useWithoutItem(
-                helper.getBlockState(chestPos), helper.getLevel(), chestPos, player,
-                new BlockHitResult(Vec3.atCenterOf(chestPos), Direction.UP, chestPos, false));
+                helper.getLevel().getBlockState(absolute), helper.getLevel(), absolute, player,
+                new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false));
         helper.assertTrue(used == InteractionResult.CONSUME,
                 "right-clicking the hungry chest consumes the action (the original opened its window), got " + used);
         helper.assertTrue(player.containerMenu instanceof ChestHungryMenu,
