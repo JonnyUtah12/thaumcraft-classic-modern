@@ -83,6 +83,29 @@ public final class ResearchBrowserModel {
     public record Row(String key, String label, String category, int index) {
     }
 
+    /**
+     * The sound decision for one tab click: the registered sound path, the
+     * 1.21.1 sound-source name, and the original's volume and pitch. The
+     * {@code Screen} maps the two names to the Minecraft enum/event and plays
+     * the sound; the decision itself lives here, model-side, so the unit suite
+     * can pin it (D-019 — the same split {@code NoteScreenModel.UiSound} uses
+     * for the note window's six arms).
+     */
+    public record TabClickSound(String soundPath, String soundSource, float volume, float pitch) {
+    }
+
+    /**
+     * The original's {@code playButtonClick} ({@code GuiResearchBrowser.java:774-787}):
+     * the world plays {@code thaumcraft:cameraclack} at the player's position
+     * with volume {@code 0.4F} and pitch {@code 1.0F} ({@code :782-784}). The
+     * 1.7.10 positional {@code World.playSound(double,double,double,String,float,float,boolean)}
+     * form is client-side and plays under the {@code EnumSoundType.PLAYS}
+     * category, which is 1.21.1's {@code SoundSource.PLAYERS} — the same
+     * mapping the book-open {@code PAGE} sound uses in
+     * {@code items/ItemThaumonomicon.use}.
+     */
+    public static final TabClickSound TAB_CLICK_SOUND = new TabClickSound("cameraclack", "players", 0.4F, 1.0F);
+
     private final ResearchGraph graph;
     private final List<Tab> tabs;
     private final Map<String, List<Row>> rowsByCategory;
@@ -213,6 +236,20 @@ public final class ResearchBrowserModel {
             }
         }
         return "";
+    }
+
+    /**
+     * The sound a tab click plays. It fires on <b>any</b> tab hit: the
+     * original's hit test ({@code GuiResearchBrowser.java:747-751}) sets
+     * {@code selectedCategory}, calls {@code updateResearch()} and calls
+     * {@code playButtonClick()} for every click inside a tab's 24x24 box —
+     * there is no equality gate, so re-clicking the already-selected tab
+     * plays it too. The port's {@link #selectCategory(String)} matches that:
+     * it accepts a click on the selected tab and returns true, and this
+     * decision is stateless, so the arm fires on every accepted hit.
+     */
+    public TabClickSound tabClickSound() {
+        return TAB_CLICK_SOUND;
     }
 
     /**
