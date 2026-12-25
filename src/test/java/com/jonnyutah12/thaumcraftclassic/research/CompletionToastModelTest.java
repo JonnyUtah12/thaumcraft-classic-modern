@@ -313,17 +313,19 @@ class CompletionToastModelTest {
 
         assertEquals(27, textureIcons,
                 "the shipped graph's ARR (kind:texture) icon count changed — BD-172 records this skip set");
-        // The ledger-pending set: 17 distinct ids at this commit (elemental
-        // tools, traveller boots, bath salts, the primal set, the reservoir,
-        // the jar-node item, the void fortress pieces, the sanity pair, the
-        // bone bow). A change here means the ledger moved — update on purpose.
-        assertEquals(17, ledgerPending.size(),
+        // The ledger-pending set: 16 distinct ids at this commit (elemental
+        // tools, traveller boots, bath salts, the primal set, the jar-node
+        // item, the void fortress pieces, the sanity pair, the bone bow). A
+        // change here means the ledger moved — update on purpose. The
+        // reservoir left this set with TC-M4-07-r (t_c69f9092): its content
+        // row flipped done/tested when the block + same-id item registered.
+        assertEquals(16, ledgerPending.size(),
                 "the ledger-pending icon set changed size — update the record deliberately: " + ledgerPending);
         for (final String id : List.of("thaumcraft:itemprimalcrusher", "thaumcraft:bootstraveller",
-                "thaumcraft:blockessentiareservoir", "thaumcraft:primalarrow")) {
+                "thaumcraft:primalarrow")) {
             assertTrue(ledgerPending.contains(id), "expected " + id + " in the ledger-pending set");
         }
-        assertEquals(49, ledgerDone.size() - 1, // minus the one vanilla id
+        assertEquals(50, ledgerDone.size() - 1, // minus the one vanilla id
                 "the ledger-done icon count changed, got " + ledgerDone.size());
     }
 

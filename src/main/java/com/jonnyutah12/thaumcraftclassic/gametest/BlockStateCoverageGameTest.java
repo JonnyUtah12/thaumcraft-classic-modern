@@ -115,7 +115,9 @@ public final class BlockStateCoverageGameTest {
      * already records ("blockstates for 51 of 52 blocks are still missing", carried
      * forward by BD-62 and owned by the SPINE-4 follow-up cards): the taint pair, the
      * eldritch stone / air / portal trio, the death-essence and pure-essence fluid
-     * carriers, the custom plant and the tube. They render the missing-model cube in
+     * carriers, the custom plant, the tube, and the essentia reservoir (TC-M4-07-r —
+     * its OBJ shell is the TC-M7-01 renderer card, the tube's posture). They render
+     * the missing-model cube in
      * world, which is what this list states rather than hides.
      *
      * <p>The list is exact on purpose, and both coverage probes enforce it in both
@@ -128,7 +130,8 @@ public final class BlockStateCoverageGameTest {
      */
     private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
             "blockcustomplant", "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
-            "blockfluidpure", "blockportaleldritch", "blocktaint", "blocktaintfibres", "blocktube");
+            "blockfluidpure", "blockportaleldritch", "blocktaint", "blocktaintfibres", "blocktube",
+            "blockessentiareservoir");
 
     private BlockStateCoverageGameTest() {
     }

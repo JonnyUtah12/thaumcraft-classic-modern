@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:block",
+  "_comment": "The original BlockEssentiaReservoir drops itself (no metadata variants; the stored essentia is NOT preserved through a break - the tile's contents die with it, and the break spill in BlockEssentiaReservoir.breakBlock is the original's consequence). 1.21.1 has no implicit self-drop, so the table exists to carry that drop (the blocktube precedent).",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [ { "type": "minecraft:item", "name": "thaumcraft:blockessentiareservoir" } ]
+    }
+  ]
+}
