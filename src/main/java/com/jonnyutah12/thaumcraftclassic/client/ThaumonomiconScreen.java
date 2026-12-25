@@ -1,5 +1,6 @@
 package com.jonnyutah12.thaumcraftclassic.client;
 
+import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.config.TcConfig;
 import com.jonnyutah12.thaumcraftclassic.config.TcConfigCatalog;
 import com.jonnyutah12.thaumcraftclassic.network.ClientNetworkData;
@@ -13,6 +14,8 @@ import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookDetailPanelLayout;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
 import com.jonnyutah12.thaumcraftclassic.research.book.PageMarkup;
+import com.jonnyutah12.thaumcraftclassic.recipes.CruciblePageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.PortRecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageLayout;
 import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
@@ -647,10 +650,21 @@ public class ThaumonomiconScreen extends Screen {
         // live manager before the text is laid out: when there is no body — no
         // linked row, no world, or a row the pack gated out — the text keeps the
         // whole panel, which is the degradation the card asks for (BD-64).
+        // BOOK-R3 (t_c3805f4c): with no vanilla row, the entry's port-family
+        // page (arcane / crucible / infusion / infusion-enchantment) resolves
+        // its own live row through the same id-only posture — the model carries
+        // the family and the original's recipes-map key, and only here, on the
+        // client, is that resolved against the live RecipeManager. A page with
+        // no live row (gated out, or a kind the port has no rows for —
+        // compound, smelting) keeps this same text degradation.
         final BookDetailPanelLayout panel = new BookDetailPanelLayout(
                 panelLeft, panelTop, DETAIL_WIDTH, panelBottom, DETAIL_PITCH);
         final Optional<RecipePageDisplay> pageBody = resolveBody(detail);
-        final boolean drawBody = pageBody.isPresent() && panel.bodyFits();
+        final Optional<PortRecipePageDisplay> portBody = pageBody.isEmpty()
+                ? resolvePortBody(detail) : Optional.empty();
+        final boolean drawBody = pageBody.isPresent()
+                ? panel.bodyFits()
+                : portBody.isPresent() && portBodyFits(portBody.get(), panel);
         final int textBottom = drawBody ? panel.textBottomWithBody() : panel.textBottom();
 
         // The panel's text, wrapped to the column: the entry's own label, the
@@ -716,7 +730,11 @@ public class ThaumonomiconScreen extends Screen {
                     panelLeft, y, DIM_TEXT);
         }
         if (drawBody) {
-            renderRecipeBody(guiGraphics, panel, pageBody.get(), mouseX, mouseY);
+            if (pageBody.isPresent()) {
+                renderRecipeBody(guiGraphics, panel, pageBody.get(), mouseX, mouseY);
+            } else {
+                renderPortBody(guiGraphics, panel, portBody.get(), mouseX, mouseY);
+            }
         }
     }
 
@@ -808,6 +826,122 @@ public class ThaumonomiconScreen extends Screen {
         if (within(mouseX, mouseY, resultX, resultY,
                 resultX + RecipePageLayout.ITEM, resultY + RecipePageLayout.ITEM)) {
             hover = row.result();
+        }
+        if (hover != null) {
+            guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);
+        }
+    }
+
+    /**
+     * Resolve the entry's port-family page body out of the {@code RecipeManager}
+     * the client was sent (BOOK-R3, t_c3805f4c). The page state carries the
+     * family and the original's recipes-map key only —
+     * {@link ResearchDetailModel.Detail#pageRow()}, joined from the shipped
+     * graph by {@code BookRecipePage} — so this is where a port recipe type is
+     * first touched, on the client, and where the picture can only ever be the
+     * row the game crafts with.
+     *
+     * @return the row's picture, or empty when the entry names no port-family
+     *     page, no world is loaded, or the live manager carries no row for the
+     *     page — in every one of those cases the panel shows its text body.
+     */
+    private Optional<PortRecipePageDisplay> resolvePortBody(final ResearchDetailModel.Detail detail) {
+        if (detail == null || detail.pageRow() == null) {
+            return Optional.empty();
+        }
+        final ClientLevel level = this.minecraft == null ? null : this.minecraft.level;
+        if (level == null) {
+            return Optional.empty();
+        }
+        return PortRecipePageDisplay.resolve(detail.pageRow(), detail.key(),
+                level.getRecipeManager(), level.registryAccess());
+    }
+
+    /** Whether the family's block fits the panel's body region at its fitted scale. */
+    private static boolean portBodyFits(final PortRecipePageDisplay body, final BookDetailPanelLayout panel) {
+        return switch (body) {
+            case PortRecipePageDisplay.CrucibleBody ignored ->
+                    CruciblePageLayout.fits(panel.width(), panel.bodyHeight());
+        };
+    }
+
+    /** Draw the resolved port-family row in the panel's body region (BOOK-R3). */
+    private void renderPortBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                final PortRecipePageDisplay body, final int mouseX, final int mouseY) {
+        switch (body) {
+            case PortRecipePageDisplay.CrucibleBody crucible ->
+                    renderCrucibleBody(guiGraphics, panel, crucible, mouseX, mouseY);
+        }
+    }
+
+    /**
+     * Draw the crucible row at the original's offsets — the station label
+     * centred on {@code x + 56}, the result at {@code (48, 36)}, the thrown
+     * catalyst at {@code (26, 72)}, the aspect list in the original's
+     * centring grid at {@code (28, 128 - 10 * rows)} with 20 px pitch
+     * ({@code GuiResearchRecipe#drawCruciblePage},
+     * {@code reference/decompiled/thaumcraft/thaumcraft/client/gui/GuiResearchRecipe.java:948-1075})
+     * — scaled down, never up, through {@link CruciblePageLayout}.
+     *
+     * <p>The original's ARR backdrop is not shipped (D-004): the block is a
+     * code-drawn outline and the two item cells carry the vanilla slot square
+     * (BD-17's art delta, the same posture as the crafting body). The tags go
+     * through the ported {@code UtilsFX.drawTag}
+     * ({@link AspectTagRenderer#drawTag}) at alpha 1.0 — the original's
+     * six-argument call ({@code :1000}) — and every cell and tag carries the
+     * original's tooltip (its mouse loops at {@code :1032-1054, 1058-1071});
+     * the tag tooltip names the aspect, its description line deferred with the
+     * {@code tc.aspect.*} lang family (BD-173).</p>
+     */
+    private void renderCrucibleBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                    final PortRecipePageDisplay.CrucibleBody row,
+                                    final int mouseX, final int mouseY) {
+        final float scale = CruciblePageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        final CruciblePageLayout layout = CruciblePageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(CruciblePageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        final int slot = layout.slotSize();
+
+        final String label = Component.translatable("recipe.type.crucible").getString();
+        guiGraphics.drawString(this.font, label, layout.headerX(this.font.width(label)),
+                layout.y(0), BODY_LABEL, false);
+        guiGraphics.renderOutline(layout.x(0), layout.y(0),
+                layout.size(CruciblePageLayout.BLOCK_WIDTH),
+                layout.size(CruciblePageLayout.BLOCK_HEIGHT), BODY_FRAME);
+
+        ItemStack hover = null;
+        final int resultX = layout.resultX();
+        final int resultY = layout.resultY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.resultSlotX(), layout.resultSlotY(), slot, slot);
+        guiGraphics.renderItem(row.result(), resultX, resultY);
+        guiGraphics.renderItemDecorations(this.font, row.result(), resultX, resultY);
+        if (within(mouseX, mouseY, resultX, resultY,
+                resultX + RecipePageLayout.ITEM, resultY + RecipePageLayout.ITEM)) {
+            hover = row.result();
+        }
+        final int catalystX = layout.catalystX();
+        final int catalystY = layout.catalystY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.catalystSlotX(), layout.catalystSlotY(), slot, slot);
+        guiGraphics.renderItem(row.catalyst(), catalystX, catalystY);
+        guiGraphics.renderItemDecorations(this.font, row.catalyst(), catalystX, catalystY);
+        if (within(mouseX, mouseY, catalystX, catalystY,
+                catalystX + RecipePageLayout.ITEM, catalystY + RecipePageLayout.ITEM)) {
+            hover = row.catalyst();
+        }
+
+        final List<Aspect> aspects = row.aspects().getAspectsSorted();
+        final int count = aspects.size();
+        for (int i = 0; i < count; i++) {
+            final Aspect aspect = aspects.get(i);
+            final int tagX = layout.aspectX(i, count);
+            final int tagY = layout.aspectY(i, count);
+            AspectTagRenderer.drawTag(guiGraphics, this.font, tagX, tagY,
+                    aspect, row.aspects().getAmount(aspect), 0);
+            if (within(mouseX, mouseY, tagX, tagY,
+                    tagX + CruciblePageLayout.TAG, tagY + CruciblePageLayout.TAG)) {
+                guiGraphics.renderTooltip(this.font, List.of(Component.literal(aspect.getName())),
+                        Optional.empty(), mouseX, mouseY);
+            }
         }
         if (hover != null) {
             guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);

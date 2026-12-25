@@ -2,6 +2,7 @@ package com.jonnyutah12.thaumcraftclassic.research;
 
 import com.jonnyutah12.thaumcraftclassic.player.PlayerKnowledgeData;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
+import com.jonnyutah12.thaumcraftclassic.research.book.BookRecipePage;
 import com.jonnyutah12.thaumcraftclassic.research.book.ResearchRecipeLinks;
 
 import java.util.ArrayList;
@@ -164,10 +165,21 @@ public final class ResearchDetailModel {
      * Null is the normal case: 44 of the graph's 45 {@code normal_crafting}
      * pages name recipes-map keys whose ledger rows are not implemented, and
      * every other page kind has no vanilla row to draw.</p>
+     *
+     * <p>{@code pageRow} is the entry's port-family page body (BOOK-R3,
+     * t_c3805f4c): the family and original recipes-map key of the first of the
+     * entry's {@code arcane_crafting} / {@code crucible_crafting} /
+     * {@code infusion_crafting} / {@code infusion_enchantment} pages
+     * ({@link BookRecipePage#of}). Like {@code recipeId} it is data only —
+     * this class imports no {@code net.minecraft.world.item.crafting} type —
+     * and the client resolves it against the live {@code RecipeManager}
+     * through {@code PortRecipePageDisplay#resolve} before drawing, so a row
+     * the pack gated out draws no body and the panel keeps its text.</p>
      */
     public record Detail(String key, String label, String category, Integer pointCost, State state,
                          boolean autoUnlock, int warp, List<AspectRequirement> aspects,
-                         List<Link> links, List<String> missingPrerequisites, String recipeId) {
+                         List<Link> links, List<String> missingPrerequisites, String recipeId,
+                         BookRecipePage pageRow) {
 
         public Detail {
             aspects = aspects == null ? List.of() : List.copyOf(aspects);
@@ -395,7 +407,7 @@ public final class ResearchDetailModel {
         return new Detail(entry.key(), display(entry.nameEnUs(), entry.key()), entry.category(),
                 entry.complexity(), state, entry.flags() != null && entry.flags().autoUnlock(),
                 entry.warp(), List.copyOf(aspects), List.copyOf(links), List.copyOf(missing),
-                ResearchRecipeLinks.linkedRowOf(entry));
+                ResearchRecipeLinks.linkedRowOf(entry), BookRecipePage.of(entry));
     }
 
     /** The graph's own edge list for one link kind, in the JSON's order. */
