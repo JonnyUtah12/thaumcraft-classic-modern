@@ -21,15 +21,43 @@ import net.minecraft.world.level.Level;
  * {@code xpReward} is invented.
  *
  * <p>Deferred to their own rows: the egg-throw {@code func_70097_a} hook
- * (none in the original — the chicken is a plain attacker) and the flap
- * animation (TC-M7-03-s renderers).</p>
+ * (none in the original — the chicken is a plain attacker). The flap
+ * animation landed with the TC-M7-03-s batch-1 renderer: the five field
+ * block of {@code func_70636_d} lines 66-88 rides {@link #tick()} through
+ * {@link TaintedAnimalAiLogic.ChickenFlap}.</p>
  */
 public class EntityTaintChicken extends EntityTaintedAnimalBase {
+
+    /**
+     * The flap state of {@code func_70636_d} lines 66-88 (the original's five
+     * copied vanilla-chicken fields), advanced every tick on BOTH sides and
+     * read by {@code RenderTaintChicken}'s wing rotation (TC-M7-03-s batch 1).
+     */
+    private TaintedAnimalAiLogic.ChickenFlap flap = TaintedAnimalAiLogic.ChickenFlap.REST;
 
     public EntityTaintChicken(final EntityType<? extends EntityTaintChicken> type, final Level level) {
         super(type, level);
         // ctor line 34: func_70105_a(0.5F, 0.8F); the original sets no
         // field_70728_aV, so no xpReward is invented here
+    }
+
+    /** The renderer's read of the flap state ({@code RenderTaintChicken.java:27-31}). */
+    public TaintedAnimalAiLogic.ChickenFlap flapState() {
+        return this.flap;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // func_70636_d (lines 66-88): the flap state machine runs on both
+        // sides (no isRemote gate in the original); the sploosh particle arm
+        // (lines 89-92) is the FX lane's, not this block's law.
+        this.flap = TaintedAnimalAiLogic.flapStep(this.flap, this.onGround());
+        final net.minecraft.world.phys.Vec3 motion = this.getDeltaMovement();
+        final double damped = TaintedAnimalAiLogic.flapFallDamp(motion.y, this.onGround());
+        if (damped != motion.y) {
+            this.setDeltaMovement(motion.x, damped, motion.z);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {

@@ -1,0 +1,340 @@
+package com.jonnyutah12.thaumcraftclassic.client.entity;
+
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.ChickenFlap;
+import net.minecraft.client.model.CowModel;
+import net.minecraft.client.model.PigModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+
+import static com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.flapFallDamp;
+import static com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.flapStep;
+import static com.jonnyutah12.thaumcraftclassic.entities.monster.TaintedAnimalAiLogic.wingRotation;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The TC-M7-03-s batch-1 slice (kanban {@code t_ad1ec513}): the tainted-animal
+ * renderers — registration and figures. The shape is the sibling slice's
+ * ({@code WispFirebatRendererRegistrationTest}, itself the boss/elite shape):
+ * the seams are fired with the real {@link EntityRenderersEvent}s and the
+ * pairs are followed into 1.21.1's own provider map
+ * ({@code EntityRenderers.PROVIDERS}); every figure — shadow radii, texture
+ * paths, the chicken's flap and wing laws — is pinned as data with reference
+ * line citations. Rendered pixels are not provable in CI (dedicated-server
+ * harness, D-005).
+ *
+ * <p>This file grows with the slice: the farm trio (chicken, cow, pig) is the
+ * first commit; the sheep, the creeper, and the spider + villager follow.</p>
+ */
+class TaintAnimalRendererRegistrationTest {
+
+    private static final float EPS = 1.0E-4F;
+    /** Tolerance for figures the port evaluates through 1.21.1's quantised Mth.sin. */
+    private static final float SIN_EPS = 1.0E-3F;
+
+    // ------------------------------------------------- contract level
+
+    @Test
+    void theFarmRenderersAreMobRenderersOverTheVanillaModelTwins() {
+        // The reference's three RenderLiving bases (RenderTaintChicken.java:11,
+        // RenderTaintCow.java:10, RenderTaintPig.java:10) twin to MobRenderer,
+        // and ClientProxy.java:443-446 hands each a vanilla model — the port
+        // uses the platform's model twins: ChickenModel (via ModelTaintChicken,
+        // which only re-fills the wing slot), CowModel, PigModel.
+        assertEquals(MobRenderer.class, RenderTaintChicken.class.getSuperclass());
+        assertEquals(EntityTaintChicken.class, typeArgument(RenderTaintChicken.class));
+        assertEquals(ModelTaintChicken.class, modelArgument(RenderTaintChicken.class),
+                "the chicken model is the platform geometry with the reference's wing law");
+        assertEquals(MobRenderer.class, RenderTaintCow.class.getSuperclass());
+        assertEquals(EntityTaintCow.class, typeArgument(RenderTaintCow.class));
+        assertEquals(CowModel.class, modelArgument(RenderTaintCow.class),
+                "ClientProxy.java:444 — new ModelCow()");
+        assertEquals(MobRenderer.class, RenderTaintPig.class.getSuperclass());
+        assertEquals(EntityTaintCow.Pig.class, typeArgument(RenderTaintPig.class));
+        assertEquals(PigModel.class, modelArgument(RenderTaintPig.class),
+                "ClientProxy.java:446 — new ModelPig()");
+    }
+
+    @Test
+    void everyFarmRendererHasThePublicProviderConstructorTheEventDemands() throws Exception {
+        for (final Class<?> renderer :
+                List.of(RenderTaintChicken.class, RenderTaintCow.class, RenderTaintPig.class)) {
+            final var ctor = renderer.getConstructor(EntityRendererProvider.Context.class);
+            assertTrue(Modifier.isPublic(ctor.getModifiers()),
+                    renderer.getSimpleName() + " must expose the (Context) provider ctor");
+        }
+    }
+
+    // ------------------------------------------------- registry level
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void firingTheFarmSeamRoutesAllThreePairsIntoTheVanillaProviderMapAndBuildsThem()
+            throws Exception {
+        final Map<EntityType<?>, EntityRendererProvider<?>> providers = vanillaProviders();
+        final EntityRenderersEvent.RegisterRenderers event =
+                new EntityRenderersEvent.RegisterRenderers();
+        // The harness's registries are frozen, so vanilla stand-ins ride the
+        // seam (the sibling suite's shape) — and each stand-in is the mob's own
+        // vanilla lineage: chicken for the chicken, cow for the cow, pig for
+        // the pig.
+        final EntityType<EntityTaintChicken> chicken =
+                (EntityType<EntityTaintChicken>) (EntityType<?>) EntityType.CHICKEN;
+        final EntityType<EntityTaintCow> cow =
+                (EntityType<EntityTaintCow>) (EntityType<?>) EntityType.COW;
+        final EntityType<EntityTaintCow.Pig> pig =
+                (EntityType<EntityTaintCow.Pig>) (EntityType<?>) EntityType.PIG;
+
+        ModEntityRenderers.registerTaintFarm(event, chicken, cow, pig);
+
+        final Map<EntityType<?>, Class<?>> expected = Map.of(
+                chicken, RenderTaintChicken.class,
+                cow, RenderTaintCow.class,
+                pig, RenderTaintPig.class);
+        for (final Map.Entry<EntityType<?>, Class<?>> entry : expected.entrySet()) {
+            assertTrue(providers.containsKey(entry.getKey()),
+                    "the registration must land in EntityRenderers' own map: " + entry.getKey());
+            assertInstanceOf(entry.getValue(), providers.get(entry.getKey()).create(bareContext()),
+                    "the stored provider must build " + entry.getValue().getSimpleName());
+        }
+    }
+
+    @Test
+    void theHandlerCallsTheFarmSeamWithTheLiveHolders() throws IOException {
+        final String wiring = readSource("client/entity/ModEntityRenderers.java");
+        assertTrue(wiring.contains("registerTaintFarm(event, CatalogTaintMobs.TAINTED_CHICKEN.get(),"),
+                "the production handler must pass the live thaumcraft:taintedchicken holder");
+        assertTrue(wiring.contains("CatalogTaintMobs.TAINTED_COW.get(), CatalogTaintMobs.TAINTED_PIG.get())"),
+                "the production handler must pass the live cow and pig holders");
+        assertTrue(wiring.contains("event.registerEntityRenderer(chicken, RenderTaintChicken::new)"),
+                "the seam pairs the chicken type with RenderTaintChicken::new");
+        assertTrue(wiring.contains("event.registerEntityRenderer(cow, RenderTaintCow::new)"),
+                "the seam pairs the cow type with RenderTaintCow::new");
+        assertTrue(wiring.contains("event.registerEntityRenderer(pig, RenderTaintPig::new)"),
+                "the seam pairs the pig type with RenderTaintPig::new");
+    }
+
+    @Test
+    void theFarmClassesDoNotSelfRegisterOntoTheServerSide() throws IOException {
+        for (final String file : List.of("client/entity/RenderTaintChicken.java",
+                "client/entity/ModelTaintChicken.java", "client/entity/RenderTaintCow.java",
+                "client/entity/RenderTaintPig.java")) {
+            assertTrue(!readSource(file).contains("@EventBusSubscriber"),
+                    file + " must not self-register; ModEntityRenderers owns the wiring");
+        }
+    }
+
+    @Test
+    void theFarmRenderersRegisterNoModelLayerBecauseTheySelfBakeVanillaGeometry()
+            throws Exception {
+        // The mind-spider hole: the chicken/cow/pig geometry is the platform's
+        // own (ClientProxy.java:443-446 hands vanilla models), so the renderers
+        // bake it in their ctors and registerLayers must carry nothing for
+        // them — a mod registering vanilla's layer id would collide.
+        final Map<ModelLayerLocation, Supplier<net.minecraft.client.model.geom.builders.LayerDefinition>>
+                layers = vanillaLayerDefinitions();
+        ModEntityRenderers.registerLayers(new EntityRenderersEvent.RegisterLayerDefinitions());
+        final Set<String> farmLayers = layers.keySet().stream()
+                .filter(location -> {
+                    final String path = location.getModel().getPath();
+                    return path.contains("taint_chicken") || path.contains("taint_cow")
+                            || path.contains("taint_pig");
+                })
+                .map(String::valueOf)
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(), farmLayers, "the farm trio bakes no mod-owned model layer");
+    }
+
+    // ------------------------------------------------- figures as data
+
+    @Test
+    void theFarmTexturesAreTheSheetsTheReferenceNames() {
+        // D-004: paths only, never bytes.
+        assertEquals("thaumcraft:textures/models/chicken.png",
+                RenderTaintChicken.CHICKEN_TEXTURE.toString(),
+                "RenderTaintChicken.java:12");
+        assertEquals("thaumcraft:textures/models/cow.png",
+                RenderTaintCow.COW_TEXTURE.toString(), "RenderTaintCow.java:12");
+        assertEquals("thaumcraft:textures/models/pig.png",
+                RenderTaintPig.PIG_TEXTURE.toString(), "RenderTaintPig.java:12");
+        assertEquals(RenderTaintChicken.CHICKEN_TEXTURE,
+                new RenderTaintChicken(bareContext()).getTextureLocation(null),
+                "the getter names the sheet the draw binds");
+        assertEquals(RenderTaintCow.COW_TEXTURE,
+                new RenderTaintCow(bareContext()).getTextureLocation(null));
+        assertEquals(RenderTaintPig.PIG_TEXTURE,
+                new RenderTaintPig(bareContext()).getTextureLocation(null));
+    }
+
+    @Test
+    void theFarmShadowRadiiAreTheProxyConstructorFigures() throws Exception {
+        // ClientProxy.java:443 (0.3F), :444 (0.7F), :446 (0.7F).
+        assertEquals(0.3F, RenderTaintChicken.SHADOW_RADIUS, EPS, "ClientProxy.java:443");
+        assertEquals(0.7F, RenderTaintCow.SHADOW_RADIUS, EPS, "ClientProxy.java:444");
+        assertEquals(0.7F, RenderTaintPig.SHADOW_RADIUS, EPS, "ClientProxy.java:446");
+        assertEquals(0.3F, shadowRadiusOf(new RenderTaintChicken(bareContext())), EPS,
+                "and the built renderer carries it");
+        assertEquals(0.7F, shadowRadiusOf(new RenderTaintCow(bareContext())), EPS);
+        assertEquals(0.7F, shadowRadiusOf(new RenderTaintPig(bareContext())), EPS);
+    }
+
+    @Test
+    void noFarmRendererAddsAPassTheReferenceDoesNotHave() throws Exception {
+        // None of the three reference classes adds a second model or a layer:
+        // RenderTaintChicken's only hook is the wing slot (into the model),
+        // the cow's and pig's classes are texture getters and super-only
+        // pass-throughs.
+        assertEquals(0, layersOf(new RenderTaintChicken(bareContext())).size());
+        assertEquals(0, layersOf(new RenderTaintCow(bareContext())).size());
+        assertEquals(0, layersOf(new RenderTaintPig(bareContext())).size());
+    }
+
+    // ------------------------------------------------- figures as data: chicken
+
+    @Test
+    void theWingRotationIsTheReferenceFormula() {
+        // RenderTaintChicken.java:27-31 — (sin(lerp(angle)) + 1) * lerp(spread).
+        assertEquals(0.0F, wingRotation(ChickenFlap.REST, 0.5F), EPS, "zero state draws no wing");
+        final ChickenFlap mid = new ChickenFlap(
+                (float) (Math.PI / 2), (float) (Math.PI / 2), 1.0F, 1.0F, 0.9F);
+        assertEquals(2.0F, wingRotation(mid, 0.0F), SIN_EPS,
+                "sin(PI/2) = 1 at full spread gives 2.0");
+        final ChickenFlap lerp = new ChickenFlap((float) Math.PI, 0.0F, 1.0F, 0.0F, 0.9F);
+        assertEquals(1.0F, wingRotation(lerp, 1.0F), SIN_EPS, "sin(PI) = 0 gives 1.0");
+        // A hand-computed mid-frame sample: angle lerps 0 -> PI/2 at pt 0.5 = PI/4,
+        // spread lerps 0.5 -> 1.0 at pt 0.5 = 0.75; (sin(PI/4) + 1) * 0.75 = 1.2803301.
+        final ChickenFlap sample = new ChickenFlap((float) (Math.PI / 2), 0.0F, 1.0F, 0.5F, 0.9F);
+        assertEquals(1.2803301F, wingRotation(sample, 0.5F), SIN_EPS);
+    }
+
+    @Test
+    void theFlapStepIsTheReferenceStateMachine() {
+        // EntityTaintChicken.func_70636_d lines 66-88, pinned at hand-worked
+        // samples (the reference's own arithmetic, not a re-evaluation here).
+        assertEquals(ChickenFlap.REST, flapStep(ChickenFlap.REST, true),
+                "a grounded, still chicken stays still (lines 67-83)");
+        // Airborne from rest: spread = clamp(0 + 4*0.3) = 1.0 (lines 69-74);
+        // speed floors to 1.0 then decays to 0.9 (lines 75-78); angle += 0.9*2
+        // = 1.8 (line 83).
+        final ChickenFlap first = flapStep(ChickenFlap.REST, false);
+        assertEquals(1.8F, first.angle(), EPS, "angle += speed * 2.0F");
+        assertEquals(0.0F, first.angleO(), EPS, "angleO is last tick's angle");
+        assertEquals(1.0F, first.spread(), EPS, "spread clamps to 1.0");
+        assertEquals(0.0F, first.spreadO(), EPS);
+        assertEquals(0.9F, first.speed(), EPS, "floor 1.0 then * 0.9");
+        // Second airborne tick: spread stays clamped 1.0; speed floors again
+        // (0.9 < 1 -> 1 -> 0.9); angle = 1.8 + 1.8 = 3.6.
+        final ChickenFlap second = flapStep(first, false);
+        assertEquals(3.6F, second.angle(), EPS);
+        assertEquals(1.8F, second.angleO(), EPS);
+        assertEquals(1.0F, second.spread(), EPS);
+        assertEquals(0.9F, second.speed(), EPS);
+        // Landing: spread steps down 1.0 - 0.3 = 0.7; speed decays 0.9 * 0.9 =
+        // 0.81 (no floor on ground); angle = 3.6 + 1.62 = 5.22.
+        final ChickenFlap landed = flapStep(second, true);
+        assertEquals(5.22F, landed.angle(), EPS);
+        assertEquals(0.7F, landed.spread(), EPS);
+        assertEquals(0.81F, landed.speed(), EPS);
+    }
+
+    @Test
+    void theFlapFallDampIsTheReferenceMotionLaw() {
+        // func_70636_d lines 79-81: falling and airborne -> motionY * 0.9.
+        assertEquals(-0.9D, flapFallDamp(-1.0D, false), EPS, "falling damp");
+        assertEquals(-1.0D, flapFallDamp(-1.0D, true), EPS, "on the ground nothing damps");
+        assertEquals(0.5D, flapFallDamp(0.5D, false), EPS, "rising nothing damps");
+    }
+
+    // ------------------------------------------------- harness helpers
+
+    private static EntityRendererProvider.Context bareContext() {
+        return new EntityRendererProvider.Context(null, null, null, null, null, null, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<EntityType<?>, EntityRendererProvider<?>> vanillaProviders() throws Exception {
+        final Field field = EntityRenderers.class.getDeclaredField("PROVIDERS");
+        field.setAccessible(true);
+        return (Map<EntityType<?>, EntityRendererProvider<?>>) field.get(null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<ModelLayerLocation, Supplier<net.minecraft.client.model.geom.builders.LayerDefinition>>
+            vanillaLayerDefinitions() throws Exception {
+        final Field field = net.neoforged.neoforge.client.ClientHooks.class
+                .getDeclaredField("layerDefinitions");
+        field.setAccessible(true);
+        return (Map<ModelLayerLocation, Supplier<net.minecraft.client.model.geom.builders.LayerDefinition>>)
+                field.get(null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<net.minecraft.client.renderer.entity.layers.RenderLayer<?, ?>> layersOf(
+            final EntityRenderer<?> renderer) throws Exception {
+        for (Class<?> owner = renderer.getClass(); owner != null; owner = owner.getSuperclass()) {
+            try {
+                final Field field = owner.getDeclaredField("layers");
+                field.setAccessible(true);
+                return (List<net.minecraft.client.renderer.entity.layers.RenderLayer<?, ?>>)
+                        field.get(renderer);
+            } catch (NoSuchFieldException ignored) {
+                // walk up: LivingEntityRenderer owns the list
+            }
+        }
+        throw new IllegalStateException("LivingEntityRenderer.layers moved: " + renderer.getClass());
+    }
+
+    private static float shadowRadiusOf(final EntityRenderer<?> renderer) throws Exception {
+        final Field field = EntityRenderer.class.getDeclaredField("shadowRadius");
+        field.setAccessible(true);
+        return field.getFloat(renderer);
+    }
+
+    private static Class<?> typeArgument(final Class<?> renderer) {
+        final java.lang.reflect.ParameterizedType type =
+                (java.lang.reflect.ParameterizedType) renderer.getGenericSuperclass();
+        return (Class<?>) type.getActualTypeArguments()[0];
+    }
+
+    private static Class<?> modelArgument(final Class<?> renderer) {
+        final java.lang.reflect.ParameterizedType type =
+                (java.lang.reflect.ParameterizedType) renderer.getGenericSuperclass();
+        final java.lang.reflect.Type model = type.getActualTypeArguments()[1];
+        if (model instanceof java.lang.reflect.ParameterizedType) {
+            return (Class<?>) ((java.lang.reflect.ParameterizedType) model).getRawType();
+        }
+        return (Class<?>) model;
+    }
+
+    /** A source file under this worktree's {@code src/main/java}. */
+    private static String readSource(final String relativeToSourceRoot) throws IOException {
+        final Path csv = Path.of(System.getProperty("tc.contentMappingFile", ""));
+        assertTrue(Files.isRegularFile(csv), "content-mapping.csv not wired - run tests through ./gradlew test");
+        final Path repoRoot = csv.getParent().getParent();
+        final Path source = repoRoot.resolve(
+                "src/main/java/com/jonnyutah12/thaumcraftclassic/" + relativeToSourceRoot);
+        assertTrue(Files.isRegularFile(source), "expected the source at " + source);
+        return Files.readString(source, StandardCharsets.UTF_8);
+    }
+}

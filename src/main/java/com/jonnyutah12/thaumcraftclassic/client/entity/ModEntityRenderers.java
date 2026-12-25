@@ -18,6 +18,8 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistPort
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchGolem;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchWarden;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityMindSpider;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintChicken;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintCow;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
@@ -25,6 +27,7 @@ import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEntities;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogGolems;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMindSpider;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogPech;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTaintMobs;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
@@ -135,6 +138,8 @@ public final class ModEntityRenderers {
         registerEldritchCrab(event, CatalogEldritchCrab.ELDRITCH_CRAB.get());
         registerWisp(event, CatalogEntities.WISP.get());
         registerFireBat(event, CatalogEntities.FIREBAT.get());
+        registerTaintFarm(event, CatalogTaintMobs.TAINTED_CHICKEN.get(),
+                CatalogTaintMobs.TAINTED_COW.get(), CatalogTaintMobs.TAINTED_PIG.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -270,6 +275,27 @@ public final class ModEntityRenderers {
             final EntityType<EntityFireBat> firebat) {
         // ClientProxy.java:430 — new RenderFireBat()
         event.registerEntityRenderer(firebat, RenderFireBat::new);
+    }
+
+    /**
+     * The taint farm trio (TC-M7-03-s batch 1, kanban {@code t_ad1ec513}).
+     * {@code ClientProxy.java:443} pairs {@code EntityTaintChicken} with
+     * {@code new RenderTaintChicken(new ModelChicken(), 0.3F)}, {@code :444}
+     * the cow with {@code new RenderTaintCow(new ModelCow(), 0.7F)} and
+     * {@code :446} the pig with {@code new RenderTaintPig(new ModelPig(),
+     * 0.7F)} — three vanilla-model {@code RenderLiving}s, so three bare
+     * {@code MobRenderer}s over the platform's model twins. No model layer is
+     * registered for any of them: each renderer self-bakes the vanilla
+     * geometry (the mind spider's precedent — the layer ids are vanilla's
+     * own), and the chicken's wing law rides {@link ModelTaintChicken}.
+     */
+    static void registerTaintFarm(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityTaintChicken> chicken, final EntityType<EntityTaintCow> cow,
+            final EntityType<EntityTaintCow.Pig> pig) {
+        // ClientProxy.java:443 / :444 / :446
+        event.registerEntityRenderer(chicken, RenderTaintChicken::new);
+        event.registerEntityRenderer(cow, RenderTaintCow::new);
+        event.registerEntityRenderer(pig, RenderTaintPig::new);
     }
 
     private ModEntityRenderers() {
