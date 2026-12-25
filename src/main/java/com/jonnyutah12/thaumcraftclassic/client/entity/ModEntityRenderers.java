@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.client.entity;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.entities.EntityItemGrate;
 import com.jonnyutah12.thaumcraftclassic.entities.EntityFallingTaint;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBase;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBobber;
@@ -32,15 +33,21 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintacle;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityTaintacleSmall;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityThaumicSlime;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityTaintacleGiant;
+import com.jonnyutah12.thaumcraftclassic.entities.projectile.EntityDart;
+import com.jonnyutah12.thaumcraftclassic.entities.projectile.EntityEldritchOrb;
+import com.jonnyutah12.thaumcraftclassic.entities.projectile.EntityGolemOrb;
+import com.jonnyutah12.thaumcraftclassic.entities.projectile.EntityPechBlast;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCultists;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCrab;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEntities;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogGolems;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMindSpider;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogPech;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTaintMobs;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -88,11 +95,10 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * renderer table and its model set from.</p>
  *
  * <p>The parent card's two other projectile types — {@code thaumcraft:golemorb}
- * and {@code thaumcraft:dart} — are not registered here: the reference renders
- * them with {@code RenderDart} and an item renderer, classes outside this
- * card's six ({@code client/renderers/entity/RenderDart.java} is its own
- * reference file), and 1.21.1's default for an unregistered type is to render
- * nothing, which is the state the parent card shipped.</p>
+ * and {@code thaumcraft:dart} — joined this seam in the TC-M7-03-s batch-3
+ * slice ({@code t_863fc1a5}), together with the pech blast, the eldritch orb
+ * and the item grate: see {@link #registerProjectiles} and {@link
+ * #registerItemGrate}.</p>
  *
  * <p><b>Merge note for the integrator — RESOLVED by {@code t_155b7018}.</b>
  * The unmerged {@code wt/m7-renderers} branch carried a {@code
@@ -163,6 +169,9 @@ public final class ModEntityRenderers {
         registerTaintSwarm(event, CatalogTaintMobs.TAINT_SWARM.get());
         registerFallingTaint(event, CatalogTaintMobs.FALLING_TAINT.get());
         registerThaumicSlime(event, CatalogTaintMobs.THAUMIC_SLIME.get());
+        registerProjectiles(event, CatalogGolems.GOLEM_ORB.get(), CatalogGolems.DART.get(),
+                CatalogPech.PECH_BLAST.get(), CatalogEldritchCrab.ELDRITCH_ORB.get());
+        registerItemGrate(event, CatalogFurniture.ENTITY_ITEM_GRATE.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -471,6 +480,50 @@ public final class ModEntityRenderers {
             final EntityType<EntityThaumicSlime> thaumslime) {
         // ClientProxy.java:435 — new RenderThaumicSlime(new ModelSlime(16), new ModelSlime(0), 0.25F)
         event.registerEntityRenderer(thaumslime, RenderThaumicSlime::new);
+    }
+
+    /**
+     * The projectile/orb family (TC-M7-03-s batch 3, kanban {@code
+     * t_863fc1a5}). Four reference registration lines, four types: {@code
+     * ClientProxy.java:421} pairs {@code EntityGolemOrb} with {@code new
+     * RenderElectricOrb()} (the same class serves the shock orb at {@code
+     * :423}, but only the golem orb is on this port's roster), {@code :432}
+     * the dart with {@code new RenderDart()} — a verbatim copy of vanilla's
+     * 1.7.10 arrow renderer, so the port binds the platform {@code
+     * ArrowRenderer} twin through {@link RenderDart} — {@code :425} the pech
+     * blast with {@code new RenderPechBlast()}, an EMPTY draw (the blast is
+     * particles), and {@code :420} the eldritch orb with {@code new
+     * RenderEldritchOrb()}, the twelve-triangle plus sprite-orb draw. None of
+     * the four registers a model layer: none draws a model.
+     */
+    static void registerProjectiles(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityGolemOrb> golemorb, final EntityType<EntityDart> dart,
+            final EntityType<EntityPechBlast> pechblast, final EntityType<EntityEldritchOrb> eldrithchorb) {
+        // ClientProxy.java:421 — new RenderElectricOrb()
+        event.registerEntityRenderer(golemorb, RenderElectricOrb::new);
+        // ClientProxy.java:432 — new RenderDart()
+        event.registerEntityRenderer(dart, RenderDart::new);
+        // ClientProxy.java:425 — new RenderPechBlast()
+        event.registerEntityRenderer(pechblast, RenderPechBlast::new);
+        // ClientProxy.java:420 — new RenderEldritchOrb()
+        event.registerEntityRenderer(eldrithchorb, RenderEldritchOrb::new);
+    }
+
+    /**
+     * The item-grate seam (TC-M7-03-s batch 3, kanban {@code t_863fc1a5}).
+     * {@code ClientProxy.java:410} pairs {@code EntityItemGrate} with a bare
+     * {@code new RenderItem()} — the platform's own item-entity renderer of
+     * 1.7.10, not a Thaumcraft class. The honest 1.21.1 twin is therefore the
+     * platform's own {@link ItemEntityRenderer}, registered directly: the
+     * port's {@code EntityItemGrate extends ItemEntity} is exactly the type it
+     * binds, and minting a TC subclass would add a class the reference does
+     * not have. This is the roster's one declared platform twin
+     * ({@code EntityRendererCoverageTest}).
+     */
+    static void registerItemGrate(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityItemGrate> grate) {
+        // ClientProxy.java:410 — new RenderItem(), the platform item renderer
+        event.registerEntityRenderer(grate, ItemEntityRenderer::new);
     }
 
     private ModEntityRenderers() {

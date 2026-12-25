@@ -335,27 +335,28 @@ class MindSpiderRendererRegistrationTest {
 
     @Test
     void theMindSpiderRegistrationSurvivesTheBossEliteSlice() throws IOException {
-        // Comments stripped: the wiring's javadoc prose about declared gaps and
-        // the dart/orb renderers being out of scope is not a registration of
-        // them. The count grew from this card's four to fifteen when the
+        // Comments stripped: the wiring's javadoc prose is not a registration.
+        // The count grew from this card's four to fifteen when the
         // TC-M7-03-s boss/elite slice (t_92d604b8) landed the cultist line, the
         // brainy/inhabited zombies, the pech, the guardian, the warden and the
         // crab, to seventeen when the wisp/firebat sibling slice (t_155b7018)
         // registered its pair, to twenty-four when the taint-animal batch-1
-        // slice (t_ad1ec513) registered its seven, and to thirty-two when the
+        // slice (t_ad1ec513) registered its seven, to thirty-two when the
         // blocky taint batch-2 slice (t_4b450720) registered its eight (the
         // three taintacles, the spore, the swarmer, the swarm, the falling
-        // taint and the thaumic slime); the furniture grate is a still-declared
-        // gap.
+        // taint and the thaumic slime), and to thirty-seven when the
+        // projectile batch-3 slice (t_863fc1a5) registered the golem orb, the
+        // dart, the pech blast, the eldritch orb and the furniture grate —
+        // the last declared gaps closed, so the roster renders end to end.
         final String wiring = stripComments(readSource("client/entity/ModEntityRenderers.java"));
-        assertEquals(32, occurrences(wiring, "event.registerEntityRenderer("),
+        assertEquals(37, occurrences(wiring, "event.registerEntityRenderer("),
                 "the golem trio, the mind spider, the boss/elite slice, the "
                         + "wisp/firebat pair, the taint-animal seven, the blocky "
-                        + "taint eight, and no other renderer");
-        for (final String absent : new String[] {"CatalogFurniture."}) {
-            assertTrue(!wiring.contains(absent),
-                    "the un-drawn mobs are declared gaps, not registrations: " + absent);
-        }
+                        + "taint eight, the projectile five, and no other renderer");
+        // The grate left the declared-gap side on t_863fc1a5: the wiring now
+        // passes the live furniture holder to the platform-twin seam.
+        assertTrue(wiring.contains("CatalogFurniture.ENTITY_ITEM_GRATE.get()"),
+                "the furniture grate is now a registration, not a declared gap");
     }
 
     // ---------------------------------------------------- harness helpers

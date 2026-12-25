@@ -39,20 +39,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code MenuTypeScreenCoverageTest} shape — the catalogs are parsed and every
  * declared thing must appear in the client wiring — is what stops the next mob
  * from landing the same way. The strict form (every registered type rendered)
- * is not true of this repo today: the golem trio, the mind spider and the whole
- * boss/elite family of TC-M7-03-s (kanban t_92d604b8: the cultist line, the
- * brainy and inhabited zombies, the pech, the eldritch guardian, warden and crab)
- * have renderers — 15 ids — and so do the wisp and the firebat (the TC-M7-03-s
- * sibling slice on t_155b7018: the wisp salvaged from the unmerged
- * wt/m7-renderers branch, the firebat ported fresh), the taint animals
- * (the TC-M7-03-s batch-1 slice on t_ad1ec513:
- * chicken, cow, pig, sheep, creeper, spider, villager) and the blocky taint
- * family (the TC-M7-03-s batch-2 slice on t_4b450720: fallingtaint, the three
- * taintacles, spore, swarmer, swarm, thaumslime) — 32 ids in
- * all; 5 ids do
- * not, all of them listed below with the ledger cell that owns them, so the
- * enforceable contract is <i>rendered or declared</i>, and a new un-named id
- * fails.</p>
+ * became TRUE with the batch-3 slice (kanban t_863fc1a5): the golem trio, the
+ * mind spider, the boss/elite family (t_92d604b8), the wisp and firebat
+ * (t_155b7018), the taint animals (t_ad1ec513), the blocky taint family
+ * (t_4b450720) and the projectile/utility family — golemorb, dart, pechblast,
+ * eldritchorb and the platform-twin specialitemgrate (t_863fc1a5) — cover all
+ * 37 roster ids; the gap map is empty. The enforceable contract stays
+ * <i>rendered or declared</i> in both directions, so a new un-named id fails
+ * and a closed gap that rots fails.</p>
  *
  * <p>Level of proof: source level on a plain JVM. The provider map is read from
  * the real event in {@link MindSpiderRendererRegistrationTest}, which is where
@@ -109,33 +103,25 @@ class EntityRendererCoverageTest {
         EXPECTED_RENDERERS.put("taintswarmer", "RenderTaintSporeSwarmer");
         EXPECTED_RENDERERS.put("taintswarm", "RenderTaintSwarm");
         EXPECTED_RENDERERS.put("thaumslime", "RenderThaumicSlime");
+        // The projectile/utility family is the TC-M7-03-s batch-3 slice on
+        // t_863fc1a5 (ClientProxy.java:421, :432, :425, :420, :410). The
+        // eldritch orb's old gap note cited :458 — stale, that line is the
+        // bottle taint; :420 is the orb's registration. The grate's renderer
+        // is the platform's own ItemEntityRenderer: the reference binds a
+        // bare `new RenderItem()` (the 1.7.10 platform item renderer), so the
+        // declared 1.21.1 twin is the platform class itself, not a TC subclass.
+        EXPECTED_RENDERERS.put("golemorb", "RenderElectricOrb");
+        EXPECTED_RENDERERS.put("dart", "RenderDart");
+        EXPECTED_RENDERERS.put("pechblast", "RenderPechBlast");
+        EXPECTED_RENDERERS.put("eldritchorb", "RenderEldritchOrb");
+        EXPECTED_RENDERERS.put("specialitemgrate", "ItemEntityRenderer");
 
-        // Every other registered entity type, with the cell that owns it. The
-        // renderer lane TC-M7-03-s (t_215d6fd4) is closed, and its own handoff
-        // ships none of these, so the notes say so and quote the reference's
-        // registration line (client/ClientProxy.java) where it has one.
-        // (The wisp and the firebat left this map on t_155b7018: the wisp
-        // renderer was salvaged from the wt/m7-renderers branch the old gap
-        // note pointed at, and the old firebat note's "0 hits for Firebat in
-        // client/ClientProxy.java" claim was stale — :430 registers
-        // RenderFireBat — so both rows now sit in EXPECTED_RENDERERS.)
-        EXPECTED_GAPS.put("pechblast", "the reference binds RenderPechBlast at ClientProxy.java:425; "
-                + "the same c3-a row names TC-M7-03-s, closed at t_215d6fd4 without it");
-        EXPECTED_GAPS.put("golemorb", "the reference binds RenderElectricOrb at ClientProxy.java:421; the "
-                + "golem card's ModEntityRenderers javadoc names the orb outside its six classes, so the "
-                + "orb's renderer is its own reference file and no card mints it");
-        EXPECTED_GAPS.put("dart", "the reference binds RenderDart at ClientProxy.java:432; the golem "
-                + "card's ModEntityRenderers javadoc names RenderDart as its own reference file");
-        EXPECTED_GAPS.put("specialitemgrate", "the reference draws it with a plain item renderer "
-                + "(ClientProxy.java:410, new RenderItem()), whose 1.21.1 twin is the item entity "
-                + "renderer and not a per-type mob renderer; no card mints it");
-        // (The eight taint rows — fallingtaint, the three taintacles, the spore,
-        // the swarmer, the swarm and the thaumslime — left this map on t_4b450720:
-        // the TC-M7-03-s batch-2 slice landed their renderers, so those rows now
-        // sit in EXPECTED_RENDERERS.)
-        EXPECTED_GAPS.put("eldritchorb", "TC-M7-03-s sibling slice (projectiles/utility orbs): the "
-                + "reference binds RenderEldritchOrb at ClientProxy.java:458, and the crab card's "
-                + "own row of docs/FEATURE_MATRIX.md keeps the orb's draw on the renderer lane");
+        // The gap map is EMPTY since the batch-3 slice (t_863fc1a5): every
+        // registered entity type now has a renderer — 32 from the earlier
+        // renderer slices plus the five projectile/utility ids above. The
+        // map and the both-directions contract below stay: a future entity
+        // that lands without a renderer must be declared here, and a declared
+        // gap that gains a renderer must leave.
     }
 
     /** The six catalog files that create a {@code Registries.ENTITY_TYPE} register. */
@@ -219,7 +205,11 @@ class EntityRendererCoverageTest {
                             || note.contains("ModEntityRenderers") || note.contains("0 hits"),
                     gap.getKey() + ": a gap must be traceable to evidence, not a shrug");
         }
-        assertTrue(!EXPECTED_GAPS.isEmpty(), "the gap set is not empty today");
+        // The batch-3 slice (t_863fc1a5) closed the last five declared gaps —
+        // the roster renders end to end. The loop above stays live: the day an
+        // entity lands without a renderer, its note must earn its place.
+        assertTrue(EXPECTED_GAPS.isEmpty(),
+                "the gap set is empty today: every registered entity type has a renderer");
         assertTrue(!EXPECTED_GAPS.containsKey("mindspider"),
                 "the mind spider is not a gap: this card draws it");
     }
@@ -227,15 +217,23 @@ class EntityRendererCoverageTest {
     // ------------------------------------------------- the wiring, parsed
 
     @Test
-    void theWiringBindsExactlyTheThirtyTwoRenderersItClaims() throws IOException {
+    void theWiringBindsExactlyTheThirtySevenRenderersItClaims() throws IOException {
         assertEquals(EXPECTED_RENDERERS, rendered(),
                 "the id -> renderer pairs the wiring source establishes");
-        // Every declared name must resolve to a real class in the client package,
-        // so the map cannot claim a renderer that was never written.
+        // Every declared name must resolve to a real class — the port's own
+        // client package, or (for the one declared platform twin) the
+        // platform's renderer package.
         for (final Map.Entry<String, String> entry : EXPECTED_RENDERERS.entrySet()) {
             final Class<?> renderer = rendererClass(entry.getValue());
-            assertEquals("com.jonnyutah12.thaumcraftclassic.client.entity", renderer.getPackageName(),
-                    entry.getKey() + " -> " + entry.getValue() + " must live in the client package");
+            if (entry.getValue().equals("ItemEntityRenderer")) {
+                // The grate's declared platform twin (ClientProxy.java:410
+                // binds the bare 1.7.10 RenderItem — no TC class exists).
+                assertEquals(net.minecraft.client.renderer.entity.ItemEntityRenderer.class, renderer,
+                        entry.getKey() + " rides the platform item-entity renderer itself");
+            } else {
+                assertEquals("com.jonnyutah12.thaumcraftclassic.client.entity", renderer.getPackageName(),
+                        entry.getKey() + " -> " + entry.getValue() + " must live in the client package");
+            }
             assertTrue(net.minecraft.client.renderer.entity.EntityRenderer.class
                             .isAssignableFrom(renderer),
                     entry.getValue() + " must be an EntityRenderer, the thing 1.21.1's registration binds");
@@ -461,11 +459,17 @@ class EntityRendererCoverageTest {
 
     /** A renderer the wiring declares, resolved to its class; a typo fails here. */
     private static Class<?> rendererClass(final String simpleName) {
-        try {
-            return Class.forName("com.jonnyutah12.thaumcraftclassic.client.entity." + simpleName);
-        } catch (ClassNotFoundException e) {
-            throw new AssertionError("the wiring names a renderer class that does not exist: " + simpleName, e);
+        for (final String pkg : new String[] {
+                "com.jonnyutah12.thaumcraftclassic.client.entity",
+                "net.minecraft.client.renderer.entity"}) {
+            try {
+                return Class.forName(pkg + "." + simpleName);
+            } catch (ClassNotFoundException ignored) {
+                // try the next home: the port's client package, then the
+                // platform's renderer package (the declared platform twin).
+            }
         }
+        throw new AssertionError("the wiring names a renderer class that does not exist: " + simpleName);
     }
 
     private static Class<?> typeArgument(final Class<?> renderer) {
