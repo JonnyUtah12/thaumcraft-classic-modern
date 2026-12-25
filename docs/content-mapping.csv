@@ -151,7 +151,7 @@ Thaumcraft:TileAlchemyFurnace,thaumcraft:tilealchemyfurnace,tile_entity,TileAlch
 Thaumcraft:TileAlchemyFurnaceAdvanced,thaumcraft:tilealchemyfurnaceadvanced,tile_entity,TileAlchemyFurnaceAdvanced,not_started,not_tested,,class=TileAlchemyFurnaceAdvanced
 Thaumcraft:TileAlchemyFurnaceAdvancedNozzle,thaumcraft:tilealchemyfurnaceadvancednozzle,tile_entity,TileAlchemyFurnaceAdvancedNozzle,not_started,not_tested,,class=TileAlchemyFurnaceAdvancedNozzle
 Thaumcraft:TileDeconstructionTable,thaumcraft:tiledeconstructiontable,tile_entity,TileDeconstructionTable,done,tested,,class=TileDeconstructionTable
-Thaumcraft:TilePurifyTotem,thaumcraft:tilepurifytotem,tile_entity,TileEtherealBloom,done,not_tested,,class=TileEtherealBloom - slice landed - gated on the merged tree
+Thaumcraft:TilePurifyTotem,thaumcraft:tilepurifytotem,tile_entity,TileEtherealBloom,done,tested,,class=TileEtherealBloom - slice landed - gated on the merged tree - tested flip by t_97c835a8: TaintCleansingGameTest drives the variant-4 BE + ticker + the disc and restore paths
 Thaumcraft:TileTube,thaumcraft:tiletube,tile_entity,TileTube,done,tested,,class=TileTube
 Thaumcraft:TileTubeValve,thaumcraft:tiletubevalve,tile_entity,TileTubeValve,done,tested,,class=TileTubeValve
 Thaumcraft:TileCentrifuge,thaumcraft:tilecentrifuge,tile_entity,TileCentrifuge,done,tested,,class=TileCentrifuge
