@@ -38,7 +38,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
  * hazard.</p>
  *
  * <p><b>Coverage.</b> As of this commit every {@code MenuType} the mod
- * registers has a screen here: fifteen registrations in
+ * registers has a screen here: seventeen registrations in
  * {@link #registerScreens} — {@code gui_trunk} (TC-M7-04-s-cr1),
  * {@code gui_hand_mirror}, {@code gui_decon_table}, {@code gui_magic_box} and
  * {@code gui_spa} (TC-M7-04-s, carried into main by the golem-visual lane,
@@ -52,17 +52,20 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
  * {@code gui_id} 9, registered from the essentia-storage catalog) and
  * {@code gui_arcane_bore} (the original's {@code gui_id} 15, from the devices
  * catalog), {@code gui_pech} (TC-M7-04-m3-b, the original's {@code gui_id} 1),
- * {@code gui_focus_pouch} (TC-M7-04-m3, the original's {@code gui_id} 5) and
- * {@code gui_hover_harness} (TC-M7-04-m3-c, the original's {@code gui_id} 17,
- * from the armour family's catalog). The crucible needs no screen: the 1.7.10
+ * {@code gui_focus_pouch} (TC-M7-04-m3, the original's {@code gui_id} 5),
+ * {@code gui_focal_manupulator} (TC-M6-05-tile's menu contract, the original's
+ * {@code gui_id} 20, drawn by TC-M7-04-m3-d) and {@code gui_hover_harness}
+ * (TC-M7-04-m3-c, the original's {@code gui_id} 17, from the armour family's
+ * catalog). The crucible needs no screen: the 1.7.10
  * crucible ships no GUI at
  * all — no {@code GuiCrucible} in the reference {@code client/gui/}, and both
  * {@code ClientProxy} and {@code CommonProxy} return null for every crucible
  * gui id — so it is a direct-manipulation block and its
  * {@code docs/content-mapping.csv} {@code gui_crucible} row closes on absence,
- * proved by {@code CrucibleGuiParityTest}. The focal manipulator is the last
- * gui row without a menu type, and one — the book's containerless browser
- * (t_547e7ad8) — is opened
+ * proved by {@code CrucibleGuiParityTest}. The chest hungry was the last
+ * content-mapping gui row without a menu type and gained one with TC-M7-04 /
+ * t_6ee4182f ({@code gui_chest_hungry}, the original's {@code gui_id} 11,
+ * BD-171); one screen — the book's containerless browser (t_547e7ad8) — is opened
  * by a payload and must never be paired with a menu factory here (BD-22). A
  * new menu type added without a screen fails
  * {@code MenuTypeScreenCoverageTest}.</p>
@@ -120,6 +123,12 @@ public final class ModClientScreens {
         // authoritative close rule (BD-152). Its menu type rides the armour
         // family's holder (CatalogArmor), the harness item's own catalog.
         event.register(CatalogArmor.GUI_HOVER_HARNESS.get(), HoverHarnessScreen::new);
+        // TC-M7-04 / t_6ee4182f: the hungry chest window (original gui_id 11,
+        // handler -) over thaumcraft:gui_chest_hungry — the vanilla 27-slot chest
+        // layout the original's generic inventory open drew, bound live to the
+        // tile's storage (menus/ChestHungryMenu, BD-171). Its menu type rides the
+        // chest block's own catalog (CatalogFurniture).
+        event.register(CatalogFurniture.MENU_CHEST_HUNGRY.get(), ChestHungryScreen::new);
     }
 
     private ModClientScreens() {

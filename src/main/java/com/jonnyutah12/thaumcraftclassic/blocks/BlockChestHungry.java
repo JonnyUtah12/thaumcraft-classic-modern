@@ -27,8 +27,11 @@ import javax.annotation.Nullable;
  * <p>Original: {@code thaumcraft.common.blocks.BlockChestHungry}. A chest
  * that sucks up dropped items landing on it (entityInside →
  * {@link TileChestHungry#absorb}) — in 4.2.3.5 it never feeds the player
- * (card-body mismatch noted in the handoff). The GUI is the vanilla chest
- * menu (the original gui row has no custom handler).</p>
+ * (card-body mismatch noted in the handoff). The original had no GUI class:
+ * it opened the tile through vanilla's generic inventory open
+ * ({@code BlockChestHungry.java:153}); the port realizes that window as the
+ * dedicated menu type {@code thaumcraft:gui_chest_hungry} (TC-M7-04 /
+ * t_6ee4182f, BD-171).</p>
  */
 public class BlockChestHungry extends Block implements EntityBlock {
 

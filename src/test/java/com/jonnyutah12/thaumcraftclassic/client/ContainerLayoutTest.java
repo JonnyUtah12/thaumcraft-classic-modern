@@ -1061,4 +1061,36 @@ class ContainerLayoutTest {
         assertEquals(ContainerLayout.PLAYER_HOTBAR_TOP, 142,
                 "the marker sits on the hotbar row (GuiHoverHarness.func_146979_b)");
     }
+
+    // ---------------------------------------------------- hungry chest window
+
+    @Test
+    void chestHungryWindowIsTheVanillaChestGeometryTheOriginalsGenericOpenDrew() {
+        // The original shipped no GUI class: BlockChestHungry.java:153 opened the
+        // tile through vanilla's generic inventory open, so the window was the
+        // vanilla 27-slot chest. The chest grid's first slot is (8, 18) on the
+        // 18 px pitch — the platform's own ChestMenu binds the identical formula
+        // (ChestMenu.java:58-60), and the fleet's ContainerLayout javadoc measures
+        // the same 1.7.10 geometry from the generic_54 blit ("a 3-row chest blits
+        // it at rows*18 + 17 = 71 and its first player row is at 84").
+        assertEquals(8, ContainerLayout.CHEST_SLOT_X_ORIGIN,
+                "the chest grid starts at the vanilla 8 px inset");
+        assertEquals(18, ContainerLayout.CHEST_SLOT_Y_ORIGIN,
+                "the chest grid's first row is at y = 18 (the vanilla chest geometry)");
+        // The window's own player rows are the fleet's measured chest origins.
+        assertEquals(84, ContainerLayout.PLAYER_GRID_TOP,
+                "the 3-row chest's first player row is at 84 (ContainerLayout's measured "
+                        + "generic_54 arithmetic: piece top rows*18 + 17 = 71, +13 to the first row)");
+        assertEquals(142, ContainerLayout.PLAYER_HOTBAR_TOP, "the hotbar row is at 142");
+        // The panel: top piece 0..71 + the 96 px player piece = 167 (the fleet's
+        // derived-panel convention for the original's 168 px chest panel).
+        assertEquals(167, ContainerLayout.panelHeight(ContainerLayout.PLAYER_GRID_TOP),
+                "the derived panel is the 71 px top piece + the 96 px player piece");
+        // The 27-slot region is exactly three rows of nine on the 18 px pitch:
+        // last slot (col 8, row 2) = (8 + 8*18, 18 + 2*18) = (152, 54).
+        assertEquals(152, ContainerLayout.CHEST_SLOT_X_ORIGIN + 8 * ContainerLayout.SLOT_FRAME,
+                "the chest grid's last column lands at x = 152 inside the 176 px panel");
+        assertEquals(54, ContainerLayout.CHEST_SLOT_Y_ORIGIN + 2 * ContainerLayout.SLOT_FRAME,
+                "the chest grid's last row lands at y = 54");
+    }
 }
