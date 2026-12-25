@@ -106,7 +106,15 @@ public final class CompletionToastGameTest {
         // the craft-trigger clue reveal) — the original answers them with the
         // learn sound + tc.addclue notification, never the toast (:41-46).
         CompletionToastQueue.reset();
-        final String key = "@" + firstToastablePlainKey();
+        final String plain = firstToastablePlainKey();
+        final String key = "@" + plain;
+        // The gate itself, asserted directly: the original checks the prefix
+        // BEFORE the graph lookup (PacketResearchComplete.java:41), so the
+        // missing-entry gate must not be what drops the @-key here.
+        helper.assertTrue(CompletionToastQueue.toastsForKey(plain),
+                "a plain key must pass the key gate");
+        helper.assertTrue(!CompletionToastQueue.toastsForKey(key),
+                "the @ prefix itself must fail the key gate (PacketResearchComplete.java:41)");
         CompletionToastQueue.enqueue(ResearchManager.graph(), key, System.currentTimeMillis());
         helper.assertTrue(CompletionToastQueue.model().current(System.currentTimeMillis()) == null,
                 "an @-key completion is the clue arm — it must never queue a toast");
