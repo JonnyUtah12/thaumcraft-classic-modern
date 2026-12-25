@@ -1,8 +1,10 @@
-# Taint system (TC-M5-04-s, half 1)
+# Taint system (TC-M5-04-s + TC-M5-04-s-b)
 
-Port of Thaumcraft 4.2.3.5's taint at shipping size, **half 1**: the spread /
-conversion rule layer, the two taint blocks, the Tainted Land biome as data, the
-runtime biome-conversion primitive, and the client biome-sync seam.
+Port of Thaumcraft 4.2.3.5's taint at shipping size. **Half 1 (TC-M5-04-s)**: the
+spread / conversion rule layer, the two taint blocks, the Tainted Land biome as
+data, the runtime biome-conversion primitive, and the client biome-sync seam.
+**Half 2 (TC-M5-04-s-b1/b2)**: the cleansing engine (the Ethereal Bloom), the
+aura/vis node rules and the pre-taint biome restore — see Scope.
 
 Code: `taint/TaintRules.java` (pure arithmetic — every threshold a named
 constant), `taint/TaintManager.java` (the tick bodies in the original's order,
@@ -19,7 +21,11 @@ Tests: `taint/TaintRulesTest` (12 unit tests over the rule matrix),
 `taint/TaintRulesParityTest` (48 regex pins over the decompiled
 `reference/decompiled/thaumcraft` sources, 2 test methods; skipped by house
 convention when `reference/` is absent, so CI runs it only where the reference
-tree exists), `gametest/TaintGameTest` (8 in-world probes).
+tree exists), `gametest/TaintGameTest` (8 in-world probes),
+`gametest/TaintCleansingGameTest` (4 cleansing probes incl. the variant-4
+BE+ticker gate), `gametest/TaintCleansingRollCoverageTest` (the disc sweep's
+unit guard), and the nodes lane's `NodeBehaviorMathTest` / `NodeGenerationRollTest`
+taint arms (see the half-2 paragraph below).
 
 ## Scope
 
@@ -30,12 +36,28 @@ primitive + per-column biome sync, the Tainted Land biome as registry data with
 the original's colours/climate, and the taint-material / biome-change /
 `ITaintedMob` seams.
 
-**Half 2 (`t_a85fbd52`, TC-M5-04b) owns taint cleansing, the aura/vis
-interaction and restoring the original biome of a tainted column.** The
-`restoreBiome` primitive here is the seam it builds on: today it hands a
-tainted column back to `minecraft:plains` (1.7.10 never stored the pre-taint
-biome either), so "the biome the column had before" is that card's row, not
-this one.
+**Half 2 — taint cleansing, the aura/vis interaction and restoring the
+original biome of a tainted column — LANDED** (TC-M5-04-s-b1/b2 on
+`wt/taint-b1`/`wt/taint-b2`; the retired TC-M5-04b `t_a85fbd52` was re-scoped
+and its residual measured empty by TC-M5-04b-rem `t_97c835a8`). Cleansing is
+the Ethereal Bloom (`tiles/TileEtherealBloom`, blockCustomPlant meta 4, the
+original's "TilePurifyTotem"): every 20 ticks it rolls one column of the ±7
+disc (`nextInt(8) − nextInt(8)` per axis, x first), and a cleansable column
+(`TaintBiomes.CLEANSABLE_BIOMES` — taint, eerie, magical forest; the eerie and
+magical-forest keys stay inert until those biome rows land) inside the squared
+radius gate `tx² + tz² + 0.25 ≤ 81.0` (the original's squared `getDistance`,
+`TileEtherealBloom.java:29`) is handed back the biome recorded at the moment
+taint overwrote it (`ModAttachments.BIOME_RECORD`, first-conversion-only,
+consumed on restore) — plains only when even that recorded answer is the taint
+biome (`TileEtherealBloom.java:37`) — `TaintManager.restoreBiome`, BD-18. The
+aura/vis rules live with the nodes lane: a non-PURE node generated in a taint
+biome takes baura ×1.5 and a coin flip to TAINTED with another ×1.5
+(`TaintRules.taintBiomeAura`, `NodeGeneration`), a TAINTED node paints a ±7
+column taint every 50 ticks, and a foreign node standing in a taint column
+flips to TAINTED at `nextInt(500) == 0` every 100 ticks
+(`NodeRuntime.handleTaintNode`, `TileNode.java:773-801`), wired live through
+`NodeTickDriver.WorldContext` and `BiomeAura.registerTaintBiome` (called from
+`CatalogTaint`).
 
 Left to its own card, each with a working seam here: the taint entities —
 falling taint, spores, swarms, the crawlers, the taint mobs and spawn eggs —
