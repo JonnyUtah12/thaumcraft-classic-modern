@@ -111,8 +111,10 @@ class LocalizationFileTest {
             // TC-M3-04-s-iv-b: the Thaumonomicon crafting-page station labels, kept in
             // the original key shape (GuiResearchRecipe:821 / :888, the key printed centred
             // above the ingredient grid of a crafting page). BOOK-R3 (t_c3805f4c) adds the
-            // crucible page's label (GuiResearchRecipe:969, en_US.lang:661).
+            // crucible page's label (GuiResearchRecipe:969, en_US.lang:661) and the arcane
+            // page's label (GuiResearchRecipe:648, en_US.lang:660).
             "recipe.type.workbench", "recipe.type.workbenchshapeless", "recipe.type.crucible",
+            "recipe.type.arcane",
             // TC-M7-04-m3-d (t_8225c22f): the focal manipulator window's own lines, kept in
             // the original 1.7.10 key shape with the original en_US.lang wording — the three
             // wandtable tooltips (GuiFocalManipulator.java:84/:92/:101, en_US.lang:665-667)
@@ -272,6 +274,10 @@ class LocalizationFileTest {
             // ThaumonomiconScreen.renderCrucibleBody (original recipe.type.crucible,
             // GuiResearchRecipe.java:969 / en_US.lang:661).
             "recipe.type.crucible",
+            // BOOK-R3 (t_c3805f4c): the arcane page's station label, drawn by
+            // ThaumonomiconScreen.renderArcaneBody (original recipe.type.arcane,
+            // GuiResearchRecipe.java:648 / en_US.lang:660).
+            "recipe.type.arcane",
             // The arcane workbench window's own labels (TC-M7-04-m2): the vis
             // notice the original hardcoded as "Insufficient vis"
             // (GuiArcaneWorkbench.java:105) and the wand-slot tooltip the port

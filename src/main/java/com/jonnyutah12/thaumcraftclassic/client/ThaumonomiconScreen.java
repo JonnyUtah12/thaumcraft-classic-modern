@@ -14,6 +14,7 @@ import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookDetailPanelLayout;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookNoteRequest;
 import com.jonnyutah12.thaumcraftclassic.research.book.PageMarkup;
+import com.jonnyutah12.thaumcraftclassic.recipes.ArcanePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.CruciblePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.PortRecipePageDisplay;
 import com.jonnyutah12.thaumcraftclassic.recipes.RecipePageDisplay;
@@ -862,6 +863,8 @@ public class ThaumonomiconScreen extends Screen {
         return switch (body) {
             case PortRecipePageDisplay.CrucibleBody ignored ->
                     CruciblePageLayout.fits(panel.width(), panel.bodyHeight());
+            case PortRecipePageDisplay.ArcaneBody ignored ->
+                    ArcanePageLayout.fits(panel.width(), panel.bodyHeight());
         };
     }
 
@@ -871,6 +874,8 @@ public class ThaumonomiconScreen extends Screen {
         switch (body) {
             case PortRecipePageDisplay.CrucibleBody crucible ->
                     renderCrucibleBody(guiGraphics, panel, crucible, mouseX, mouseY);
+            case PortRecipePageDisplay.ArcaneBody arcane ->
+                    renderArcaneBody(guiGraphics, panel, arcane, mouseX, mouseY);
         }
     }
 
@@ -952,6 +957,86 @@ public class ThaumonomiconScreen extends Screen {
     private static boolean within(final double mouseX, final double mouseY,
                                   final int x1, final int y1, final int x2, final int y2) {
         return mouseX >= x1 && mouseX <= x2 && mouseY >= y1 && mouseY <= y2;
+    }
+
+    /**
+     * Draw the arcane row at the original's offsets — the station label
+     * centred on {@code x + 56} ({@code :648-649}), the result at
+     * {@code (48, 22)} with its tooltip box at {@code y + 27} ({@code :624,
+     * :641}), the 3x3 ingredient grid from {@code (16, 66)} at a 32 px pitch
+     * ({@code :663-664, :711-712}) and the aspect row at {@code y = 172}
+     * centred by {@code (5 - n) * 8} ({@code :593}) — scaled down, never up,
+     * through {@link ArcanePageLayout}.
+     *
+     * <p>The original's ARR backdrop, slot frame and dim pedestal glyph are
+     * not shipped (D-004): the block is a code-drawn outline and every cell
+     * carries the vanilla slot sprite (BD-17's art delta). Item cells and tags
+     * carry the original's tooltips ({@code :641, :680-693, :600-602}); the
+     * original's click-through line into the referencing recipe
+     * ({@code recipe.clickthrough}, {@code :685-687}) rides the detail panel's
+     * own link rows, not the body.</p>
+     */
+    private void renderArcaneBody(final GuiGraphics guiGraphics, final BookDetailPanelLayout panel,
+                                  final PortRecipePageDisplay.ArcaneBody row,
+                                  final int mouseX, final int mouseY) {
+        final float scale = ArcanePageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        final ArcanePageLayout layout = ArcanePageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(ArcanePageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        final int slot = layout.slotSize();
+
+        final String label = Component.translatable("recipe.type.arcane").getString();
+        guiGraphics.drawString(this.font, label, layout.headerX(this.font.width(label)),
+                layout.y(0), BODY_LABEL, false);
+        guiGraphics.renderOutline(layout.x(0), layout.y(0),
+                layout.size(ArcanePageLayout.BLOCK_WIDTH),
+                layout.size(ArcanePageLayout.BLOCK_HEIGHT), BODY_FRAME);
+
+        ItemStack hover = null;
+        final int resultX = layout.resultX();
+        final int resultY = layout.resultY();
+        guiGraphics.blitSprite(SLOT_SPRITE, layout.resultSlotX(), layout.resultSlotY(), slot, slot);
+        guiGraphics.renderItem(row.result(), resultX, resultY);
+        guiGraphics.renderItemDecorations(this.font, row.result(), resultX, resultY);
+        if (within(mouseX, mouseY, resultX, layout.y(ArcanePageLayout.RESULT_TIP_Y),
+                resultX + RecipePageLayout.ITEM, layout.y(ArcanePageLayout.RESULT_TIP_Y)
+                        + RecipePageLayout.ITEM)) {
+            hover = row.result();
+        }
+
+        for (int cell = 0; cell < row.cells().size(); cell++) {
+            final ItemStack stack = row.cells().get(cell);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            final int cellX = layout.cellX(cell);
+            final int cellY = layout.cellY(cell);
+            guiGraphics.blitSprite(SLOT_SPRITE, layout.cellSlotX(cell), layout.cellSlotY(cell),
+                    slot, slot);
+            guiGraphics.renderItem(stack, cellX, cellY);
+            guiGraphics.renderItemDecorations(this.font, stack, cellX, cellY);
+            if (within(mouseX, mouseY, cellX, cellY,
+                    cellX + RecipePageLayout.ITEM, cellY + RecipePageLayout.ITEM)) {
+                hover = stack;
+            }
+        }
+
+        final List<Aspect> aspects = row.aspects().getAspectsSorted();
+        for (int i = 0; i < aspects.size(); i++) {
+            final Aspect aspect = aspects.get(i);
+            final int tagX = layout.aspectX(i, aspects.size());
+            final int tagY = layout.aspectY();
+            AspectTagRenderer.drawTag(guiGraphics, this.font, tagX, tagY,
+                    aspect, row.aspects().getAmount(aspect), 0);
+            if (within(mouseX, mouseY, tagX, tagY,
+                    tagX + ArcanePageLayout.TAG, tagY + ArcanePageLayout.TAG)) {
+                guiGraphics.renderTooltip(this.font, List.of(Component.literal(aspect.getName())),
+                        Optional.empty(), mouseX, mouseY);
+            }
+        }
+        if (hover != null) {
+            guiGraphics.renderTooltip(this.font, hover, mouseX, mouseY);
+        }
     }
 
     /** One wrapped row of the detail panel: its kind, its content, and its click target. */

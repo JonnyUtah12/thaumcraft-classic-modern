@@ -44,7 +44,8 @@ import java.util.Optional;
  * ledger {@code not_started}, and the one smelting page's furnace row is not
  * shipped), so they keep the text body under the existing no-draw rule.</p>
  */
-public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.CrucibleBody {
+public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.CrucibleBody,
+        PortRecipePageDisplay.ArcaneBody {
 
     /** The resolved row's id, as it lives in the live manager. */
     ResourceLocation id();
@@ -67,8 +68,9 @@ public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.Cruc
         }
         return switch (ref.family()) {
             case CRUCIBLE -> CrucibleBody.resolve(ref, entryKey, recipes, registries).map(body -> body);
-            // The arcane and infusion families land in the later BOOK-R3
-            // family commits; until then their pages keep the text body.
+            case ARCANE -> ArcaneBody.resolve(ref, entryKey, recipes).map(body -> body);
+            // The infusion families land in the final BOOK-R3 family commit;
+            // until then their pages keep the text body.
             default -> Optional.empty();
         };
     }
@@ -127,6 +129,86 @@ public sealed interface PortRecipePageDisplay permits PortRecipePageDisplay.Cruc
         public static java.util.List<RecipeHolder<CrucibleRecipe>> crucibleRows(final RecipeManager recipes) {
             return recipes.getAllRecipesFor(
                     com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogCrucible.CRUCIBLE_TYPE.get());
+        }
+    }
+
+    /**
+     * The arcane page's picture: the row's aspect list, its output, and the
+     * 3x3 ingredient grid as the original laid it out — shaped rows walk
+     * {@code items[i + j * rw]} over {@code (16 + i * 32, 66 + j * 32)}
+     * ({@code GuiResearchRecipe.java:651-676}), shapeless rows walk the flat
+     * list over {@code (16 + i % 3 * 32, 66 + i / 3 * 32)} ({@code :705-716}),
+     * both capped at nine cells.
+     *
+     * @param id      the row's id in the live manager
+     * @param aspects the recipe's aspect list (drawn in the row's own sorted
+     *                order, one centred row — {@code :591-605})
+     * @param result  the row's output ({@code :624})
+     * @param cells   nine display stacks, index {@code row * 3 + column},
+     *                {@link ItemStack#EMPTY} for a blank cell
+     */
+    record ArcaneBody(ResourceLocation id, AspectList aspects, ItemStack result,
+                      java.util.List<ItemStack> cells) implements PortRecipePageDisplay {
+
+        /**
+         * Resolve one arcane page. The arcane rows carry no {@code original_key}
+         * (measured: 0 of 324), so the join is the research gate alone: a live
+         * row whose {@code research} is the entry, or whose {@code research_all}
+         * names it (the sceptre rows gate on three entries at once). The lowest
+         * id wins — the original cycled the gate's whole array, the delta
+         * BD-173 records.
+         */
+        static Optional<ArcaneBody> resolve(final BookRecipePage ref, final String entryKey,
+                                            final RecipeManager recipes) {
+            RecipeHolder<ArcaneWorkbenchRecipe> best = null;
+            for (final RecipeHolder<ArcaneWorkbenchRecipe> held : arcaneRows(recipes)) {
+                if (entryKey != null && gatesEntry(held.value(), entryKey)
+                        && (best == null || held.id().compareTo(best.id()) < 0)) {
+                    best = held;
+                }
+            }
+            if (best == null) {
+                return Optional.empty();
+            }
+            final ArcaneWorkbenchRecipe row = best.value();
+            final java.util.List<ItemStack> cells = new java.util.ArrayList<>(
+                    java.util.Collections.nCopies(9, ItemStack.EMPTY));
+            if (!row.pattern().isEmpty()) {
+                final int width = Math.min(row.width(), ArcanePageLayout.COLUMNS);
+                final int height = Math.min(row.height(), ArcanePageLayout.ROWS);
+                for (int j = 0; j < height && j < row.pattern().size(); j++) {
+                    final String line = row.pattern().get(j);
+                    for (int i = 0; i < width && i < line.length(); i++) {
+                        final char symbol = line.charAt(i);
+                        if (symbol != ' ') {
+                            final Ingredient ingredient = row.key().get(String.valueOf(symbol));
+                            if (ingredient != null) {
+                                cells.set(j * 3 + i, display(ingredient));
+                            }
+                        }
+                    }
+                }
+            } else {
+                final java.util.List<Ingredient> ingredients = row.ingredients();
+                for (int i = 0; i < ingredients.size() && i < 9; i++) {
+                    cells.set(i, display(ingredients.get(i)));
+                }
+            }
+            return Optional.of(new ArcaneBody(best.id(), row.aspects(), row.output().copy(),
+                    java.util.List.copyOf(cells)));
+        }
+
+        /** The research gate the original's page array was built from. */
+        public static boolean gatesEntry(final ArcaneWorkbenchRecipe row, final String entryKey) {
+            return entryKey.equals(row.research()) || row.researchAll().contains(entryKey);
+        }
+
+        /** The live arcane rows — the sweep the probes measure against. */
+        public static java.util.List<RecipeHolder<ArcaneWorkbenchRecipe>> arcaneRows(
+                final RecipeManager recipes) {
+            return recipes.getAllRecipesFor(
+                    com.jonnyutah12.thaumcraftclassic.registration.catalog
+                            .CatalogArcaneWorkbench.ARCANE_WORKBENCH_TYPE.get());
         }
     }
 }

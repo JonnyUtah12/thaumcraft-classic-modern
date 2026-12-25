@@ -237,6 +237,8 @@ public final class LocalizationGameTest {
                     "RecipePageDisplay.station().labelKey() (original GuiResearchRecipe.java:821-823 key)"),
             Map.entry("recipe.type.crucible",
                     "ThaumonomiconScreen.renderCrucibleBody (original GuiResearchRecipe.java:969 key)"),
+            Map.entry("recipe.type.arcane",
+                    "ThaumonomiconScreen.renderArcaneBody (original GuiResearchRecipe.java:648 key)"),
             Map.entry("recipe.type.workbenchshapeless",
                     "RecipePageDisplay.station().labelKey() (original GuiResearchRecipe.java:887-890 key)"),
             // Arcane workbench GUI (TC-M7-04-m2): the vis notice the original

@@ -9,6 +9,8 @@ import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchPageData;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookDetailPanelLayout;
 import com.jonnyutah12.thaumcraftclassic.research.book.BookRecipePage;
+import com.jonnyutah12.thaumcraftclassic.recipes.ArcanePageLayout;
+import com.jonnyutah12.thaumcraftclassic.recipes.ArcaneWorkbenchRecipe;
 import com.jonnyutah12.thaumcraftclassic.recipes.CruciblePageLayout;
 import com.jonnyutah12.thaumcraftclassic.recipes.CrucibleRecipe;
 import com.jonnyutah12.thaumcraftclassic.recipes.PortRecipePageDisplay;
@@ -57,6 +59,17 @@ import java.util.Optional;
  *   <li>{@link #theCrucibleBlockFitsTheBookPanel}: the original's 112x188
  *       crucible block fits the shipped panel's body region scaled down,
  *       never up, inside the column.</li>
+ *   <li>{@link #arcanePagesResolveTheirRowFromTheLiveManager}: every entry
+ *       whose first port-family page is an arcane page resolves exactly the
+ *       live arcane row its research gate names (plain {@code research} or a
+ *       name of a {@code research_all} group; lowest id), and an entry with no
+ *       gated row resolves none.</li>
+ *   <li>{@link #theArcaneBodyIsTheRowsOwnPicture}: the resolved arcane picture
+ *       is the row's own output, aspect list and 3x3 grid (shaped rows from
+ *       {@code pattern}+{@code key}, shapeless rows from the flat list).</li>
+ *   <li>{@link #theArcaneBlockFitsTheBookPanel}: the arcane block fits the
+ *       shipped panel region with every grid cell and aspect-row position
+ *       inside the column.</li>
  * </ul>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
@@ -273,6 +286,175 @@ public final class ThaumonomiconPortRecipePageGameTest {
         helper.assertTrue(smeltingPages == 1,
                 "the shipped graph has exactly one smelting page (the CRUCIBLE entry), got "
                         + smeltingPages);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void arcanePagesResolveTheirRowFromTheLiveManager(final GameTestHelper helper) {
+        final ResearchGraph graph = ResearchManager.graph();
+        final RecipeManager recipes = helper.getLevel().getRecipeManager();
+        final ResearchDetailModel details = new ResearchDetailModel(graph);
+
+        int resolved = 0;
+        int gatedOut = 0;
+        for (final ResearchEntryData entry : graph.entries()) {
+            final BookRecipePage ref = details.detail(entry.key(), null).pageRow();
+            if (ref == null || ref.family() != BookRecipePage.Family.ARCANE) {
+                continue;
+            }
+            // The expected row, derived from the live manager: the lowest-id
+            // arcane row whose research gate names this entry (the plain
+            // research field or one name of a research_all group).
+            RecipeHolder<ArcaneWorkbenchRecipe> expected = null;
+            for (final RecipeHolder<ArcaneWorkbenchRecipe> held
+                    : PortRecipePageDisplay.ArcaneBody.arcaneRows(recipes)) {
+                if (PortRecipePageDisplay.ArcaneBody.gatesEntry(held.value(), entry.key())
+                        && (expected == null || held.id().compareTo(expected.id()) < 0)) {
+                    expected = held;
+                }
+            }
+            final Optional<PortRecipePageDisplay> body = PortRecipePageDisplay.resolve(
+                    ref, entry.key(), recipes, helper.getLevel().registryAccess());
+            if (expected == null) {
+                helper.assertTrue(body.isEmpty(),
+                        entry.key() + " gates no live arcane row, so its page must draw no body, "
+                                + "got " + body.map(PortRecipePageDisplay::id).orElse(null));
+                gatedOut++;
+                continue;
+            }
+            helper.assertTrue(body.isPresent(),
+                    entry.key() + " gates live arcane row " + expected.id()
+                            + ", so its page must draw a body");
+            helper.assertTrue(expected.id().equals(body.get().id()),
+                    entry.key() + " must draw its lowest-id gated row " + expected.id()
+                            + ", got " + body.get().id());
+            resolved++;
+        }
+        helper.assertTrue(resolved > 0,
+                "the shipped graph has arcane pages with live rows; resolved " + resolved
+                        + ", gated-out " + gatedOut);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theArcaneBodyIsTheRowsOwnPicture(final GameTestHelper helper) {
+        final ResearchGraph graph = ResearchManager.graph();
+        final RecipeManager recipes = helper.getLevel().getRecipeManager();
+        final ResearchDetailModel details = new ResearchDetailModel(graph);
+
+        // The first arcane-reference entry (by key) that has a live row.
+        String chosenKey = null;
+        for (final ResearchEntryData entry : graph.entries()) {
+            final BookRecipePage ref = details.detail(entry.key(), null).pageRow();
+            if (ref != null && ref.family() == BookRecipePage.Family.ARCANE
+                    && PortRecipePageDisplay.resolve(ref, entry.key(), recipes,
+                            helper.getLevel().registryAccess()).isPresent()) {
+                chosenKey = entry.key();
+                break;
+            }
+        }
+        helper.assertTrue(chosenKey != null, "at least one arcane page must resolve a live row");
+
+        final BookRecipePage ref = details.detail(chosenKey, null).pageRow();
+        final String probeKey = chosenKey;
+        final PortRecipePageDisplay body = PortRecipePageDisplay
+                .resolve(ref, chosenKey, recipes, helper.getLevel().registryAccess())
+                .orElseThrow(() -> new AssertionError(
+                        probeKey + " resolved nothing on the second pass"));
+        helper.assertTrue(body instanceof PortRecipePageDisplay.ArcaneBody,
+                chosenKey + " is an arcane page, got " + body.getClass().getSimpleName());
+        final PortRecipePageDisplay.ArcaneBody arcane =
+                (PortRecipePageDisplay.ArcaneBody) body;
+
+        // The body is the row's own picture.
+        final ArcaneWorkbenchRecipe row = recipes.byKey(arcane.id())
+                .map(h -> (ArcaneWorkbenchRecipe) h.value())
+                .orElseThrow(() -> new AssertionError(
+                        probeKey + " resolved " + arcane.id() + ", which the live manager lacks"));
+        helper.assertTrue(ItemStack.isSameItemSameComponents(row.output(), arcane.result())
+                        && row.output().getCount() == arcane.result().getCount(),
+                chosenKey + "'s body result must be the row's output, got " + arcane.result()
+                        + " vs " + row.output());
+        final List<Aspect> expectedAspects = row.aspects().getAspectsSorted();
+        final List<Aspect> bodyAspects = arcane.aspects().getAspectsSorted();
+        helper.assertTrue(expectedAspects.size() == bodyAspects.size(),
+                chosenKey + "'s body must carry the row's aspect list, got " + bodyAspects.size()
+                        + " tags vs " + expectedAspects.size());
+        for (int i = 0; i < expectedAspects.size(); i++) {
+            final Aspect aspect = expectedAspects.get(i);
+            helper.assertTrue(aspect == bodyAspects.get(i)
+                            && row.aspects().getAmount(aspect) == arcane.aspects().getAmount(aspect),
+                    chosenKey + " aspect " + i + " must match the row (tag and amount)");
+        }
+        // The grid: shaped rows fill cells from pattern+key, shapeless rows
+        // walk the flat ingredient list — re-derived here from the row data.
+        int expectedCells = 0;
+        for (int cell = 0; cell < 9; cell++) {
+            if (!arcane.cells().get(cell).isEmpty()) {
+                expectedCells++;
+            }
+        }
+        helper.assertTrue(expectedCells > 0,
+                chosenKey + "'s grid must carry the row's ingredients");
+        if (!row.pattern().isEmpty()) {
+            for (int j = 0; j < Math.min(row.height(), 3) && j < row.pattern().size(); j++) {
+                final String line = row.pattern().get(j);
+                for (int i = 0; i < Math.min(row.width(), 3) && i < line.length(); i++) {
+                    final char symbol = line.charAt(i);
+                    final var ingredient = symbol == ' ' ? null : row.key().get(String.valueOf(symbol));
+                    final ItemStack cell = arcane.cells().get(j * 3 + i);
+                    helper.assertTrue((ingredient == null || ingredient.hasNoItems())
+                                    ? cell.isEmpty()
+                                    : ItemStack.isSameItemSameComponents(ingredient.getItems()[0], cell),
+                            chosenKey + " grid cell (" + i + "," + j + ") must be the key's ingredient");
+                }
+            }
+        } else {
+            for (int i = 0; i < Math.min(row.ingredients().size(), 9); i++) {
+                final ItemStack cell = arcane.cells().get(i);
+                helper.assertTrue(ItemStack.isSameItemSameComponents(
+                                row.ingredients().get(i).getItems()[0], cell),
+                        chosenKey + " shapeless cell " + i + " must be the row's ingredient");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theArcaneBlockFitsTheBookPanel(final GameTestHelper helper) {
+        final BookDetailPanelLayout panel = new BookDetailPanelLayout(148, 38, 100, 226, 9);
+        final int right = panel.left() + panel.width();
+        helper.assertTrue(ArcanePageLayout.fits(panel.width(), panel.bodyHeight()),
+                "the arcane block must fit the book's " + panel.width() + "x"
+                        + panel.bodyHeight() + " region");
+        final float scale = ArcanePageLayout.scaleFor(panel.width(), panel.bodyHeight());
+        helper.assertTrue(scale > ArcanePageLayout.MIN_SCALE && scale <= 1.0F,
+                "the block fits scaled down, never enlarged, got " + scale);
+        final ArcanePageLayout layout = ArcanePageLayout.fit(
+                panel.bodyCenteredLeft(Math.round(ArcanePageLayout.BLOCK_WIDTH * scale)),
+                panel.bodyTop(), panel.width(), panel.bodyHeight());
+        helper.assertTrue(layout.x(0) >= panel.left()
+                        && layout.x(0) + layout.size(ArcanePageLayout.BLOCK_WIDTH) <= right + 1,
+                "the block's frame is inside the panel column");
+        helper.assertTrue(layout.y(0) >= panel.bodyTop()
+                        && layout.y(0) + layout.size(ArcanePageLayout.BLOCK_HEIGHT) <= panel.bottom(),
+                "the block's frame is inside the body region");
+        for (int cell = 0; cell < 9; cell++) {
+            final int x = layout.cellX(cell);
+            final int y = layout.cellY(cell);
+            helper.assertTrue(x >= panel.left() && x + 16 <= right
+                            && y >= panel.bodyTop() && y + 16 <= panel.bottom(),
+                    "grid cell " + cell + " draws outside the panel at (" + x + "," + y + ")");
+        }
+        for (int n = 1; n <= 6; n++) {
+            for (int i = 0; i < n; i++) {
+                final int x = layout.aspectX(i, n);
+                final int y = layout.aspectY();
+                helper.assertTrue(x >= panel.left() && x + 16 <= right
+                                && y >= panel.bodyTop() && y + 16 <= panel.bottom(),
+                        "aspect " + i + " of " + n + " draws outside the panel at (" + x + "," + y + ")");
+            }
+        }
         helper.succeed();
     }
 
