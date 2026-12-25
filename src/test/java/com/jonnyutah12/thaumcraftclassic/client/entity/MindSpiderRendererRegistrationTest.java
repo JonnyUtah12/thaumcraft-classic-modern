@@ -340,14 +340,16 @@ class MindSpiderRendererRegistrationTest {
         // them. The count grew from this card's four to fifteen when the
         // TC-M7-03-s boss/elite slice (t_92d604b8) landed the cultist line, the
         // brainy/inhabited zombies, the pech, the guardian, the warden and the
-        // crab, and to seventeen when the wisp/firebat sibling slice
-        // (t_155b7018) registered its pair; the taint mobs and the furniture
-        // grate are still declared gaps.
+        // crab, to seventeen when the wisp/firebat sibling slice (t_155b7018)
+        // registered its pair, and to twenty-four when the taint-animal batch-1
+        // slice (t_ad1ec513) registered its seven; the blocky taint remainder
+        // (batch 2) and the furniture grate are still declared gaps.
         final String wiring = stripComments(readSource("client/entity/ModEntityRenderers.java"));
-        assertEquals(17, occurrences(wiring, "event.registerEntityRenderer("),
-                "the golem trio, the mind spider, the boss/elite slice and the "
-                        + "wisp/firebat pair, and no other renderer");
-        for (final String absent : new String[] {"CatalogTaintMobs.", "CatalogFurniture."}) {
+        assertEquals(24, occurrences(wiring, "event.registerEntityRenderer("),
+                "the golem trio, the mind spider, the boss/elite slice, the "
+                        + "wisp/firebat pair, the taint-animal seven, and no "
+                        + "other renderer");
+        for (final String absent : new String[] {"CatalogFurniture."}) {
             assertTrue(!wiring.contains(absent),
                     "the un-drawn mobs are declared gaps, not registrations: " + absent);
         }

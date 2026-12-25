@@ -101,46 +101,58 @@ public class EntityTaintCreeper extends EntityTaintedAnimalBase {
         return this.timeSinceIgnited;
     }
 
+    /**
+     * {@code getCreeperFlashIntensity(float)} (lines 191-193): the renderer's
+     * swell input — the previous-tick fuse lerped to the current one over
+     * {@code 28.0F}. Reached by {@code RenderTaintCreeper} through {@link
+     * TaintCreeperAiLogic#flashIntensity}.
+     */
+    public float getCreeperFlashIntensity(final float partialTick) {
+        return TaintCreeperAiLogic.flashIntensity(this.lastTimeSinceIgnited,
+                this.timeSinceIgnited, partialTick);
+    }
+
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
-            return;
-        }
         // func_70071_h_ (method line 120, body through 140): the original
-        // runs the AI body only while NOT dead — during the death animation
-        // the state machine is off and the fuse is driven by the
-        // onDeathUpdate hook (func_70069_a) below
+        // gates the state machine on isEntityAlive, NOT on the side — the
+        // fuse advances on BOTH sides (the client needs it for the renderer's
+        // flash/scale law, RenderTaintCreeper.java:26-42), and only the blast
+        // arm is server-gated (the !isRemote test inside the >= 30 branch).
+        // During the death animation the state machine is off and the fuse is
+        // driven by the onDeathUpdate hook (func_70069_a) below.
         if (this.isDeadOrDying()) {
             return;
         }
         this.lastTimeSinceIgnited = this.timeSinceIgnited;
         final int state = this.getCreeperState();
-        if (state > 0 && this.timeSinceIgnited == 0) {
+        if (!this.level().isClientSide && state > 0 && this.timeSinceIgnited == 0) {
             // line 125: "random.fuse" at volume 1.0, pitch 0.5
             this.playSound(SoundEvents.CREEPER_PRIMED, 1.0F, TaintCreeperAiLogic.FUSE_SOUND_PITCH);
         }
         this.timeSinceIgnited = TaintCreeperAiLogic.nextFuse(this.timeSinceIgnited, state,
                 this.fuseTime);
-        if (TaintCreeperAiLogic.explodedThisTick(this.timeSinceIgnited, this.fuseTime)) {
+        if (!this.level().isClientSide
+                && TaintCreeperAiLogic.explodedThisTick(this.timeSinceIgnited, this.fuseTime)) {
             explode();
         }
     }
 
     /**
      * {@code func_70069_a(float)} (lines 70-77): during the death animation
-     * (par1 = the 1.0-per-tick deathTime step) the fuse accelerates by
-     * {@code par1 * 1.5F} truncated to int, capped at {@code fuseTime - 5}.
-     * 1.21.1's hook for that animation is {@code tickDeath()}.
+     * (par1 = the 1.0-per-tick deathTime step) the fuse accelerates by {@code
+     * par1 * 1.5F} truncated to int, capped at {@code fuseTime - 5}. 1.21.1's
+     * hook for that animation is {@code tickDeath()}. The original carries no
+     * side gate here either — the death fuse rides the client too, so the
+     * flash keeps animating while the mob falls over.
      */
     @Override
     protected void tickDeath() {
         super.tickDeath();
-        if (!this.level().isClientSide) {
-            this.timeSinceIgnited = TaintCreeperAiLogic.deathFuseStep(this.timeSinceIgnited, 1.0F);
-            if (this.timeSinceIgnited > this.fuseTime - TaintCreeperAiLogic.DEATH_FUSE_HEADROOM) {
-                this.timeSinceIgnited = this.fuseTime - TaintCreeperAiLogic.DEATH_FUSE_HEADROOM;
-            }
+        this.timeSinceIgnited = TaintCreeperAiLogic.deathFuseStep(this.timeSinceIgnited, 1.0F);
+        if (this.timeSinceIgnited > this.fuseTime - TaintCreeperAiLogic.DEATH_FUSE_HEADROOM) {
+            this.timeSinceIgnited = this.fuseTime - TaintCreeperAiLogic.DEATH_FUSE_HEADROOM;
         }
     }
 

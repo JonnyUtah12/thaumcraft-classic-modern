@@ -44,7 +44,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * brainy and inhabited zombies, the pech, the eldritch guardian, warden and crab)
  * have renderers — 15 ids — and so do the wisp and the firebat (the TC-M7-03-s
  * sibling slice on t_155b7018: the wisp salvaged from the unmerged
- * wt/m7-renderers branch, the firebat ported fresh) — 17 ids in all; 20 ids do
+ * wt/m7-renderers branch, the firebat ported fresh) and the taint animals
+ * (the TC-M7-03-s batch-1 slice on t_ad1ec513:
+ * chicken, cow, pig, sheep, creeper, spider, villager) — 24 ids in
+ * all; 13 ids do
  * not, all of them listed below with the ledger cell that owns them, so the
  * enforceable contract is <i>rendered or declared</i>, and a new un-named id
  * fails.</p>
@@ -85,6 +88,15 @@ class EntityRendererCoverageTest {
         EXPECTED_RENDERERS.put("eldritchguardian", "RenderEldritchGuardian");
         EXPECTED_RENDERERS.put("eldritchwarden", "RenderEldritchWarden");
         EXPECTED_RENDERERS.put("eldritchcrab", "RenderEldritchCrab");
+        // The taint farm trio is the TC-M7-03-s batch-1 slice on t_ad1ec513
+        // (ClientProxy.java:443, :444, :446).
+        EXPECTED_RENDERERS.put("taintedchicken", "RenderTaintChicken");
+        EXPECTED_RENDERERS.put("taintedcow", "RenderTaintCow");
+        EXPECTED_RENDERERS.put("taintedpig", "RenderTaintPig");
+        EXPECTED_RENDERERS.put("taintedsheep", "RenderTaintSheep");
+        EXPECTED_RENDERERS.put("taintedcreeper", "RenderTaintCreeper");
+        EXPECTED_RENDERERS.put("taintspider", "RenderTaintSpider");
+        EXPECTED_RENDERERS.put("taintedvillager", "RenderTaintVillager");
 
         // Every other registered entity type, with the cell that owns it. The
         // renderer lane TC-M7-03-s (t_215d6fd4) is closed, and its own handoff
@@ -108,13 +120,6 @@ class EntityRendererCoverageTest {
         final String taint = "the taint rows of docs/FEATURE_MATRIX.md name the renderers on "
                 + "TC-M7-03-s, the lane that closed at t_215d6fd4 without them";
         EXPECTED_GAPS.put("fallingtaint", taint);
-        EXPECTED_GAPS.put("taintedchicken", taint);
-        EXPECTED_GAPS.put("taintedcow", taint);
-        EXPECTED_GAPS.put("taintedcreeper", taint);
-        EXPECTED_GAPS.put("taintedpig", taint);
-        EXPECTED_GAPS.put("taintedsheep", taint);
-        EXPECTED_GAPS.put("taintedvillager", taint);
-        EXPECTED_GAPS.put("taintspider", taint);
         EXPECTED_GAPS.put("taintacle", taint);
         EXPECTED_GAPS.put("taintacletiny", taint);
         EXPECTED_GAPS.put("taintaclegiant", taint);
@@ -216,7 +221,7 @@ class EntityRendererCoverageTest {
     // ------------------------------------------------- the wiring, parsed
 
     @Test
-    void theWiringBindsExactlyTheSeventeenRenderersItClaims() throws IOException {
+    void theWiringBindsExactlyTheTwentyFourRenderersItClaims() throws IOException {
         assertEquals(EXPECTED_RENDERERS, rendered(),
                 "the id -> renderer pairs the wiring source establishes");
         // Every declared name must resolve to a real class in the client package,
@@ -362,7 +367,8 @@ class EntityRendererCoverageTest {
             final String catalog = flatten(read(CATALOG_DIR.resolve(file)));
             final String simple = file.replace(".java", "");
             final Matcher holder = Pattern
-                    .compile("(\\w+)\\s*=\\s*(?:\\w+\\.)?register\\(\\s*\"([a-z0-9_]+)\"").matcher(catalog);
+                    .compile("(\\w+)\\s*=\\s*(?:\\w+\\.)?register\\w*\\(\\s*\"([a-z0-9_]+)\"")
+                    .matcher(catalog);
             while (holder.find()) {
                 holderIds.put(simple + "." + holder.group(1), holder.group(2));
             }

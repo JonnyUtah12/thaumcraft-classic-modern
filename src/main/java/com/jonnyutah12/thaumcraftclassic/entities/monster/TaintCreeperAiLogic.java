@@ -79,6 +79,63 @@ public final class TaintCreeperAiLogic {
     public static final float FLASH_INTENSITY_DIVISOR = 28.0F;
 
     /**
+     * {@code EntityTaintCreeper.getCreeperFlashIntensity(float)} (lines
+     * 191-193): the previous-tick fuse lerped to the current one, over the
+     * divisor above. The renderer lane (TC-M7-03-s batch 1) feeds this to the
+     * swell and the white-flash laws below.
+     */
+    public static float flashIntensity(final int lastFuse, final int fuse, final float partialTick) {
+        return (lastFuse + (fuse - lastFuse) * partialTick) / FLASH_INTENSITY_DIVISOR;
+    }
+
+    /**
+     * {@code RenderTaintCreeper.updateCreeperScale} (lines 26-42): the swell
+     * wobble for a flash value — {@code var5 = 1 + sin(flash*100)*flash*0.01}
+     * taken on the RAW flash (line 28 runs before the clamp), then the flash
+     * clamped to {@code [0,1]} and squared TWICE (lines 29-36), giving
+     * {@code x = (1 + f*0.4)*var5} and {@code y = (1 + f*0.1)/var5} (lines
+     * 37-39). Returns {@code {x, y}}; the reference applies {@code
+     * glScalef(x, y, x)}.
+     */
+    public static float[] swellScale(final float flash) {
+        final float var5 = 1.0F + net.minecraft.util.Mth.sin(flash * 100.0F) * flash * 0.01F;
+        float var4 = flash;
+        if (var4 < 0.0F) {
+            var4 = 0.0F;
+        }
+        if (var4 > 1.0F) {
+            var4 = 1.0F;
+        }
+        var4 *= var4;
+        var4 *= var4;
+        return new float[] {(1.0F + var4 * 0.4F) * var5, (1.0F + var4 * 0.1F) / var5};
+    }
+
+    /**
+     * {@code RenderTaintCreeper.updateCreeperColorMultiplier} (lines 44-63):
+     * the white flash. The blink gate of lines 46-48 ({@code (int)(flash*10)
+     * % 2 == 0} draws nothing) maps to overlay progress 0; the alpha of the
+     * ARGB modulate ({@code clamp((int)(flash*0.2*255), 0, 255)} over white
+     * RGB, lines 50-61) maps to the overlay progress {@code var6 / 255}. The
+     * 1.7.10 mechanism is a vertex-colour modulate on the model draw; 1.21.1
+     * draws the same white blend through the white-overlay pass — BD row in
+     * the batch-1 ledger entry.
+     */
+    public static float whiteOverlay(final float flash) {
+        if ((int) (flash * 10.0F) % 2 == 0) {
+            return 0.0F;
+        }
+        int var6 = (int) (flash * 0.2F * 255.0F);
+        if (var6 < 0) {
+            var6 = 0;
+        }
+        if (var6 > 255) {
+            var6 = 255;
+        }
+        return var6 / 255.0F;
+    }
+
+    /**
      * {@code explode()} (method lines 133-171; the blast call is line 136):
      * the explosion radius is {@code 1.5F} ({@code func_72876_a(this, x, y
      * + height/2, z, 1.5F, false)}) — the {@code explosionRadius} field is

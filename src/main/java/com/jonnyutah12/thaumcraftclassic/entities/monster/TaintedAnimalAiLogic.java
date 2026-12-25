@@ -54,6 +54,69 @@ public final class TaintedAnimalAiLogic {
         NONE, PLAYER, VILLAGER, ANIMAL, OCELOT, LIVING
     }
 
+    // ------------------------------------------------------- chicken flap
+
+    /**
+     * The chicken's flap state — the five vanilla-chicken fields the original
+     * copies into {@code EntityTaintChicken} and advances in {@code
+     * func_70636_d} (onUpdate, lines 66-88): {@code angle} is {@code
+     * field_752_b}, {@code angleO} its previous-tick copy {@code field_756_e},
+     * {@code spread} is {@code destPos}, {@code spreadO} is {@code
+     * field_757_d}, and {@code speed} is {@code field_755_h} (flapSpeed).
+     * The renderer lane (TC-M7-03-s batch 1) reads it for the wing rotation;
+     * nothing syncs it, exactly as in the original (the fields are local to
+     * each side, and the client's copy is driven by its own tick).
+     */
+    public record ChickenFlap(float angle, float angleO, float spread, float spreadO, float speed) {
+        /** The all-zero state a fresh chicken starts in (field initialisers). */
+        public static final ChickenFlap REST = new ChickenFlap(0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
+    }
+
+    /**
+     * {@code func_70636_d} lines 67-88 minus the motion damp (that one rides
+     * the entity): previous-tick copies first, then the spread step {@code
+     * destPos += (onGround ? -1 : 4) * 0.3} clamped to {@code [0, 1]} (lines
+     * 69-74), the flapSpeed floor {@code (!onGround && speed < 1) -> 1} (lines
+     * 75-77), the decay {@code speed *= 0.9} (line 78) and the advance {@code
+     * angle += speed * 2.0F} (line 83).
+     */
+    public static ChickenFlap flapStep(final ChickenFlap flap, final boolean onGround) {
+        final float spread = Math.max(0.0F, Math.min(1.0F,
+                flap.spread() + (onGround ? -1 : 4) * 0.3F)); // lines 69-74
+        float speed = flap.speed();
+        if (!onGround && speed < 1.0F) {
+            speed = 1.0F; // lines 75-77
+        }
+        speed *= 0.9F; // line 78
+        return new ChickenFlap(flap.angle() + speed * 2.0F, flap.angle(),
+                spread, flap.spread(), speed);
+    }
+
+    /**
+     * {@code func_70636_d} lines 79-81: while airborne and falling, {@code
+     * motionY *= 0.9} — the flap slows the fall. The original runs this on
+     * BOTH sides (the block has no {@code isRemote} gate), and the port
+     * matches: the server is authoritative and the client's copy is corrected
+     * by movement sync, exactly as in 1.7.10.
+     */
+    public static double flapFallDamp(final double motionY, final boolean onGround) {
+        return !onGround && motionY < 0.0D ? motionY * 0.9D : motionY;
+    }
+
+    /**
+     * {@code RenderTaintChicken.getWingRotation} (lines 27-31): lerp angle and
+     * spread to the frame, then {@code (sin(angle) + 1) * spread}. The
+     * reference hands the result to {@code ModelChicken}'s {@code ageInTicks}
+     * slot ({@code func_77044_a}, line 34-36), which 1.21.1's {@code
+     * ChickenModel.setupAnim} fills the same way ({@code rightWing.zRot =
+     * ageInTicks; leftWing.zRot = -ageInTicks}, {@code ChickenModel.java:91-92}).
+     */
+    public static float wingRotation(final ChickenFlap flap, final float partialTick) {
+        final float angle = flap.angleO() + (flap.angle() - flap.angleO()) * partialTick;
+        final float spread = flap.spreadO() + (flap.spread() - flap.spreadO()) * partialTick;
+        return (net.minecraft.util.Mth.sin(angle) + 1.0F) * spread;
+    }
+
     // ---------------------------------------------------------------- chicken
 
     /**
