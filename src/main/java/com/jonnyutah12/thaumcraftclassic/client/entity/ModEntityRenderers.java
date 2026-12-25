@@ -8,9 +8,11 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityCultistCleric;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityCultistKnight;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityEldritchCrab;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityEldritchGuardian;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityFireBat;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityGiantBrainyZombie;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityInhabitedZombie;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityPech;
+import com.jonnyutah12.thaumcraftclassic.entities.monster.EntityWisp;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistLeader;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistPortal;
 import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityEldritchGolem;
@@ -77,12 +79,15 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * reference file), and 1.21.1's default for an unregistered type is to render
  * nothing, which is the state the parent card shipped.</p>
  *
- * <p><b>Merge note for the integrator:</b> the unmerged {@code wt/m7-renderers}
- * branch carries a {@code ModEntityRenderers} of its own (the wisp renderer,
- * {@code register(event, CatalogEntities.WISP.get())}). This file is the same
- * class name by design — one mod has one renderer seam — so merging the two
- * branches means unioning the two {@code register} bodies into this class, not
- * keeping both files.</p>
+ * <p><b>Merge note for the integrator — RESOLVED by {@code t_155b7018}.</b>
+ * The unmerged {@code wt/m7-renderers} branch carried a {@code
+ * ModEntityRenderers} of its own (the wisp renderer, {@code register(event,
+ * CatalogEntities.WISP.get())}). This file is the same class name by design —
+ * one mod has one renderer seam — and the sibling slice landed the wisp port
+ * by salvage: {@code RenderWisp} (the branch's {@code EntityWispRenderer},
+ * renamed to the lane's convention) is now registered through {@link
+ * #registerWisp} below, so the branch's own file needs no merge — its content
+ * lives here.</p>
  *
  * <p><b>The mind spider (TC-M7-03-r, kanban {@code t_32366a27}).</b> The fourth
  * renderer registered here is {@link RenderMindSpider} for
@@ -128,6 +133,8 @@ public final class ModEntityRenderers {
                 CatalogEntities.ELDRITCH_WARDEN.get());
         registerCultistPortal(event, CatalogEntities.CULTIST_PORTAL.get());
         registerEldritchCrab(event, CatalogEldritchCrab.ELDRITCH_CRAB.get());
+        registerWisp(event, CatalogEntities.WISP.get());
+        registerFireBat(event, CatalogEntities.FIREBAT.get());
     }
 
     /** The layer seam — every model layer the renderers above bake. */
@@ -142,6 +149,7 @@ public final class ModEntityRenderers {
         event.registerLayerDefinition(ModelEldritchCrab.LAYER, ModelEldritchCrab::layer);
         event.registerLayerDefinition(ModelEldritchGuardian.LAYER, ModelEldritchGuardian::layer);
         event.registerLayerDefinition(ModelPech.LAYER, ModelPech::layer);
+        event.registerLayerDefinition(ModelFireBat.LAYER, ModelFireBat::layer);
     }
 
     /**
@@ -234,6 +242,34 @@ public final class ModEntityRenderers {
     static void registerEldritchCrab(final EntityRenderersEvent.RegisterRenderers event,
             final EntityType<EntityEldritchCrab> crab) {
         event.registerEntityRenderer(crab, RenderEldritchCrab::new);
+    }
+
+    /**
+     * The wisp seam (TC-M7-03-s sibling slice, kanban {@code t_155b7018}).
+     * {@code ClientProxy.java:417} pairs {@code EntityWisp.class} with
+     * {@code new RenderWisp()} — a model-less billboard (two camera-facing
+     * quads, {@link RenderWisp}), so no model layer is registered for it.
+     * The renderer is the salvage of the {@code wt/m7-renderers} branch's
+     * port ({@code 4accac42}), wired here instead of that branch's own
+     * {@code ModEntityRenderers} — one mod, one renderer seam.
+     */
+    static void registerWisp(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityWisp> wisp) {
+        // ClientProxy.java:417 — new RenderWisp()
+        event.registerEntityRenderer(wisp, RenderWisp::new);
+    }
+
+    /**
+     * The firebat seam (TC-M7-03-s sibling slice, kanban {@code t_155b7018}).
+     * {@code ClientProxy.java:430} pairs {@code EntityFireBat.class} with
+     * {@code new RenderFireBat()} — {@code RenderLiving(new ModelFireBat(),
+     * 0.25F)} at {@code RenderFireBat.java:20}, whose geometry self-bakes on
+     * {@link ModelFireBat#LAYER} (registered in {@link #registerLayers}).
+     */
+    static void registerFireBat(final EntityRenderersEvent.RegisterRenderers event,
+            final EntityType<EntityFireBat> firebat) {
+        // ClientProxy.java:430 — new RenderFireBat()
+        event.registerEntityRenderer(firebat, RenderFireBat::new);
     }
 
     private ModEntityRenderers() {

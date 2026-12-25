@@ -42,9 +42,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * is not true of this repo today: the golem trio, the mind spider and the whole
  * boss/elite family of TC-M7-03-s (kanban t_92d604b8: the cultist line, the
  * brainy and inhabited zombies, the pech, the eldritch guardian, warden and crab)
- * have renderers — 15 ids — and 22 ids do not, all of them listed below with the
- * ledger cell that owns them, so the enforceable contract is <i>rendered or
- * declared</i>, and a new un-named id fails.</p>
+ * have renderers — 15 ids — and so do the wisp and the firebat (the TC-M7-03-s
+ * sibling slice on t_155b7018: the wisp salvaged from the unmerged
+ * wt/m7-renderers branch, the firebat ported fresh) — 17 ids in all; 20 ids do
+ * not, all of them listed below with the ledger cell that owns them, so the
+ * enforceable contract is <i>rendered or declared</i>, and a new un-named id
+ * fails.</p>
  *
  * <p>Level of proof: source level on a plain JVM. The provider map is read from
  * the real event in {@link MindSpiderRendererRegistrationTest}, which is where
@@ -59,14 +62,18 @@ class EntityRendererCoverageTest {
     private static final Map<String, String> EXPECTED_GAPS = new LinkedHashMap<>();
 
     static {
-        // The fifteen renderers the wiring registers. The golem trio is
+        // The seventeen renderers the wiring registers. The golem trio is
         // TC-M6-08-s-c2 (ClientProxy.java:415, :457, :411); the mind spider is
-        // t_5de4f4f3 (ClientProxy.java:450); and the boss/elite block below is the
-        // TC-M7-03-s slice on t_92d604b8 (ClientProxy.java:426-429, :451-456, :459).
+        // t_5de4f4f3 (ClientProxy.java:450); the boss/elite block below is the
+        // TC-M7-03-s slice on t_92d604b8 (ClientProxy.java:426-429, :451-456,
+        // :459); and the wisp/firebat pair is the TC-M7-03-s sibling slice on
+        // t_155b7018 (ClientProxy.java:417, :430).
         EXPECTED_RENDERERS.put("golem", "RenderGolemBase");
         EXPECTED_RENDERERS.put("eldritchgolem", "RenderEldritchGolem");
         EXPECTED_RENDERERS.put("golembobber", "RenderGolemBobber");
         EXPECTED_RENDERERS.put("mindspider", "RenderMindSpider");
+        EXPECTED_RENDERERS.put("wisp", "RenderWisp");
+        EXPECTED_RENDERERS.put("firebat", "RenderFireBat");
         EXPECTED_RENDERERS.put("cultistknight", "RenderCultist");
         EXPECTED_RENDERERS.put("cultistleader", "RenderCultist");
         EXPECTED_RENDERERS.put("cultistcleric", "RenderCultist");
@@ -83,12 +90,11 @@ class EntityRendererCoverageTest {
         // renderer lane TC-M7-03-s (t_215d6fd4) is closed, and its own handoff
         // ships none of these, so the notes say so and quote the reference's
         // registration line (client/ClientProxy.java) where it has one.
-        EXPECTED_GAPS.put("wisp", "the reference binds RenderWisp at ClientProxy.java:417; the wisp "
-                + "renderer lives on the UNMERGED wt/m7-renderers branch (the merge note of "
-                + "ModEntityRenderers), and TC-M7-03-s (t_215d6fd4) closed with no wisp renderer");
-        EXPECTED_GAPS.put("firebat", "the reference registers no renderer for it (0 hits for Firebat "
-                + "in client/ClientProxy.java); the firebat row of docs/FEATURE_MATRIX.md keeps its "
-                + "renderer on the TC-M7-03 lane, which closed at t_215d6fd4");
+        // (The wisp and the firebat left this map on t_155b7018: the wisp
+        // renderer was salvaged from the wt/m7-renderers branch the old gap
+        // note pointed at, and the old firebat note's "0 hits for Firebat in
+        // client/ClientProxy.java" claim was stale — :430 registers
+        // RenderFireBat — so both rows now sit in EXPECTED_RENDERERS.)
         EXPECTED_GAPS.put("pechblast", "the reference binds RenderPechBlast at ClientProxy.java:425; "
                 + "the same c3-a row names TC-M7-03-s, closed at t_215d6fd4 without it");
         EXPECTED_GAPS.put("golemorb", "the reference binds RenderElectricOrb at ClientProxy.java:421; the "
@@ -210,7 +216,7 @@ class EntityRendererCoverageTest {
     // ------------------------------------------------- the wiring, parsed
 
     @Test
-    void theWiringBindsExactlyTheFifteenRenderersItClaims() throws IOException {
+    void theWiringBindsExactlyTheSeventeenRenderersItClaims() throws IOException {
         assertEquals(EXPECTED_RENDERERS, rendered(),
                 "the id -> renderer pairs the wiring source establishes");
         // Every declared name must resolve to a real class in the client package,
