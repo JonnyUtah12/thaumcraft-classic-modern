@@ -140,16 +140,19 @@ public class BlockEssentiaReservoir extends Block implements EntityBlock {
 
     /**
      * Original {@code breakBlock} (85-113): a reservoir broken with essentia in
-     * it scatters flux — see the class doc for the seam. The original's
-     * {@code blockExists} gate (97) is the port's {@link Level#isLoaded}; the
-     * medium rule (98-102) is {@link ReservoirLogic#spillIsGoo}.
+     * it scatters flux — see the class doc for the seam. 1.21.1 has no
+     * {@code breakBlock}; the hook with the original's semantics (fires on any
+     * removal of the block, tile still alive) is {@code onRemove} with the
+     * block-identity guard — the tile is read <em>before</em> {@code super}
+     * strips it. The original's {@code blockExists} gate (97) is the port's
+     * {@link Level#isLoaded}; the medium rule (98-102) is
+     * {@link ReservoirLogic#spillIsGoo}.
      */
     @Override
-    protected void breakBlock(final BlockState state, final ServerLevel level, final BlockPos pos,
-                              @Nullable final BlockEntity blockEntity, final ItemStack tool,
-                              final boolean dropContent) {
-        final BlockEntity te = blockEntity != null ? blockEntity : level.getBlockEntity(pos);
-        if (te instanceof TileEssentiaReservoir reservoir) {
+    protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
+                            final BlockState newState, final boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level instanceof ServerLevel serverLevel
+                && level.getBlockEntity(pos) instanceof TileEssentiaReservoir reservoir) {
             final int sz = reservoir.essentia.visSize() / ReservoirLogic.SPILL_VIS_PER_BLOCK;
             if (sz > 0) {
                 int q = 0;
@@ -162,7 +165,7 @@ public class BlockEssentiaReservoir extends Block implements EntityBlock {
                             - level.getRandom().nextInt(ReservoirLogic.SPILL_RADIUS);
                     final BlockPos at = new BlockPos(xx, yy, zz);
                     if (level.isLoaded(at)) {
-                        FluxEvents.addFlux(level, at,
+                        FluxEvents.addFlux(serverLevel, at,
                                 ReservoirLogic.spillIsGoo(yy, pos.getY())
                                         ? FluxModel.FluxSource.RESERVOIR_OVERFLOW_GROUND
                                         : FluxModel.FluxSource.RESERVOIR_OVERFLOW_AIR,
@@ -174,6 +177,6 @@ public class BlockEssentiaReservoir extends Block implements EntityBlock {
                 }
             }
         }
-        super.breakBlock(state, level, pos, blockEntity, tool, dropContent);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }
