@@ -1,5 +1,8 @@
 package com.jonnyutah12.thaumcraftclassic.aspect;
 
+import com.jonnyutah12.thaumcraftclassic.network.payload.fx.FXEssentiaSourcePayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.IAspectSource;
 import net.minecraft.core.BlockPos;
@@ -10,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Finds and drains essentia for consumers that cannot hold a container
@@ -30,8 +34,14 @@ import java.util.Map;
  * {@code sourcesDelay} (a 5 s wall-clock cooldown before a consumer re-scans
  * after its source list runs out) is not carried — the port simply re-scans
  * when the cached list is exhausted, so a source the player places late is
- * still found on the next drain; and {@code PacketFXEssentiaSource} is not
- * sent here, the client-side essentia streams being TC-M7-01's.</p>
+ * still found on the next drain.</p>
+ *
+ * <p>The original's {@code PacketFXEssentiaSource} (the source-to-consumer
+ * essentia stream sent on every successful take, EssentiaHandler.java:44-61)
+ * ships here: {@link #drainEssentia} sends {@link FXEssentiaSourcePayload}
+ * to the players tracking the consumer's chunk (TC-M7-01-r7 / t_b53c8766;
+ * the client hook {@code ClientPayloadHandlers.handleFxEssentiaSource} was
+ * already in place).</p>
  */
 public final class EssentiaHandler {
 
@@ -97,6 +107,15 @@ public final class EssentiaHandler {
                 break;
             }
             if (source.useAspect(aspect, 1) > 0) {
+                if (level instanceof ServerLevel serverLevel) {
+                    // The original's per-take FX packet (EssentiaHandler.java:
+                    // 44-61): consumer position, the source-to-consumer offset
+                    // and the aspect colour — the client draws the stream.
+                    PacketDistributor.sendToPlayersTrackingChunk(serverLevel,
+                            new ChunkPos(centre),
+                            new FXEssentiaSourcePayload(centre, centre.subtract(pos),
+                                    aspect.getColor()));
+                }
                 return true;
             }
         }

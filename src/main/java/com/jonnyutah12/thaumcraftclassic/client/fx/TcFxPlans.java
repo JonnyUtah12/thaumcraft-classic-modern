@@ -196,13 +196,24 @@ public final class TcFxPlans {
      */
     public static List<ParticleSpawn> blockSparkle(final BlockPos pos, final int color,
             final RandomSource rand, final int particleSetting) {
+        return blockSparkle(pos, color, SPARKLE_BASE_COUNT, rand, particleSetting);
+    }
+
+    /**
+     * The same loop with the original's explicit {@code count} argument —
+     * {@code ClientProxy.blockSparkle} takes the count (ClientProxy.java:577)
+     * and most callers pass 7, but the paving stone of travel passes 5
+     * (BlockCosmeticSolid.java:227).
+     */
+    public static List<ParticleSpawn> blockSparkle(final BlockPos pos, final int color,
+            final int count, final RandomSource rand, final int particleSetting) {
         final List<ParticleSpawn> plan = new ArrayList<>();
         // Color(c).getRed()/255F — the packet colour is a signed java.awt RGB int.
         float r = ((color >> 16) & 0xFF) / 255.0F;
         float g = ((color >> 8) & 0xFF) / 255.0F;
         float b = (color & 0xFF) / 255.0F;
 
-        for (int a = 0; a < FxParticleCounts.particleCount(SPARKLE_BASE_COUNT, particleSetting); a++) {
+        for (int a = 0; a < FxParticleCounts.particleCount(count, particleSetting); a++) {
             if (color == RAINBOW_COLOR) {
                 // The original reassigns the running r/g/b inside the loop, so a
                 // rainbow burst's later particles jitter off the previous roll.
