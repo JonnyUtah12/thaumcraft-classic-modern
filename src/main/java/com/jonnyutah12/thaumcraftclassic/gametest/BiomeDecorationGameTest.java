@@ -39,11 +39,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * replays on a seeded grass field, and the shipped biome JSONs' decoded
  * content (spawners, colours, feature wiring, tag membership).
  *
- * <p>Layout on the 32x32 {@code empty} template, four 16x16 sub-regions:
- * big-magic tree x0..15 z0..15, magical-forest replay x16..31 z0..15,
- * taint decoration x0..15 z16..31, mana pods x16..31 z16..31 (positive at
- * the sub-region centre, negative at its far corner). No probe reads or
- * counts outside its own sub-region, so concurrent probes cannot
+ * <p>Layout: each probe runs on its own {@code gametest_pad_32} template (a
+ * 32x32 all-air footprint). The {@code empty} template is 1x1x1, so the harness
+ * force-loads only the pad corner's CHUNK and every write outside it is
+ * dropped silently (docs/testing.md#pad-write-lands-only-in-a-loaded-chunk);
+ * the 32-wide pad force-loads every chunk the probes' 16x16 sub-regions touch
+ * and keeps neighbouring pads off the cell (CrucibleGameTest's precedent).
+ * Four 16x16 sub-regions: big-magic tree x0..15 z0..15, magical-forest replay
+ * x16..31 z0..15, taint decoration x0..15 z16..31, mana pods x16..31 z16..31
+ * (positive at the sub-region centre, negative at its far corner). No probe
+ * reads or counts outside its own sub-region, so concurrent probes cannot
  * interfere.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
@@ -53,7 +58,7 @@ public final class BiomeDecorationGameTest {
     private static final int SIDE = 16;
     private static final int FLOOR_Y = 4;
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void bigMagicTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(0, 0, 0);
@@ -80,7 +85,7 @@ public final class BiomeDecorationGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void manaPodGate(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(16, 0, 16);
@@ -109,7 +114,7 @@ public final class BiomeDecorationGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void magicalForestDecorationReplay(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(16, 0, 0);
@@ -141,7 +146,7 @@ public final class BiomeDecorationGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void taintDecorationFibresAndPaint(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(0, 0, 16);

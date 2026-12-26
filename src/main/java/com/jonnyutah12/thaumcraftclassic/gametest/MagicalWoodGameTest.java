@@ -32,14 +32,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@code VegetationChunkGen} and are not exercised here — the probes pin the
  * generators, the floor rules, and the growth seam.</p>
  *
- * <p>Region discipline: the harness runs probes in parallel batches and the
- * writable area is the loaded spawn area around the world origin (the
- * template boxes sit far away; writes outside loaded chunks drop silently —
- * docs/testing.md). Each probe therefore owns a DISJOINT 16x16 sub-region of
- * the spawn chunks (blocks 0..31 on x and z, chunks (0,0) and (1,1) are
- * spawn-loaded): silverwood x0..15 z0..15, greatwood x16..31 z0..15, flowers
- * x0..15 z16..31, saplings x16..31 z16..31. No probe reads or counts outside
- * its own sub-region, so concurrent probes cannot interfere.</p>
+ * <p>Region discipline: the harness runs probes in parallel batches and a
+ * world write on a cell whose CHUNK is not loaded is dropped SILENTLY — and
+ * the {@code empty} template is 1x1x1, so it force-loads only the pad corner's
+ * chunk and every cell beyond it rides whatever a neighbouring pad happened
+ * to force (docs/testing.md#pad-write-lands-only-in-a-loaded-chunk; the
+ * observed fingerprint was one sub-region passing and its neighbour failing,
+ * a draw of the batch). Each probe therefore runs on its own
+ * {@code gametest_pad_32} template (32x32 all-air footprint, places nothing,
+ * CrucibleGameTest's precedent) and owns a DISJOINT 16x16 sub-region of that
+ * vouched footprint: silverwood x0..15 z0..15, greatwood x16..31 z0..15,
+ * flowers x0..15 z16..31, saplings x16..31 z16..31. No probe reads or counts
+ * outside its own sub-region, so concurrent probes cannot interfere.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -49,7 +53,7 @@ public final class MagicalWoodGameTest {
     private static final int SIDE = 16;
     private static final int FLOOR_Y = 4;
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void silverwoodTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(0, 0, 0);
@@ -77,7 +81,7 @@ public final class MagicalWoodGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void greatwoodTreeCompositionAndSpiderVariant(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(16, 0, 0);
@@ -112,7 +116,7 @@ public final class MagicalWoodGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 3000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 3000)
     public static void customFlowersFloorRule(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(0, 0, 16);
@@ -149,7 +153,7 @@ public final class MagicalWoodGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void saplingGrowthAndRestoreOnFailure(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = new BlockPos(16, 0, 16);
