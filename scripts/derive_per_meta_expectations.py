@@ -176,6 +176,21 @@ def main() -> int:
     ct_distinct = len(set(ct_vals))
     assert ct_distinct == 47, f"connectedTextureRefByID distinct: {ct_distinct}"
 
+    # ---- BlockMagicalLog / BlockMagicalLeaves: wood metas, per-meta faces ----
+    ml_woodtype_line = maglog.line_of(
+        'public static final String[] woodType = new String[]{"greatwood", "silverwood", "silverwoodknot"};')
+    ml_icons = maglog.method_span("public void func_149651_a(IIconRegister ir)")
+    assert 'this.tree_side[i] = ir.func_94245_a("thaumcraft:" + woodType[i] + "side");' in maglog.body(ml_icons)
+    ml_top_line = maglog.line_of("return this.tree_top[par1 % this.tree_top.length];")
+    ml_side_line = maglog.line_of("return this.tree_side[i % this.tree_side.length];")
+    ml_knot_line = maglog.line_of(
+        "return limitToValidMetadata(metadata) == 2 ? true : super.hasTileEntity(metadata);")
+    mv_leaftype_line = magleaves.line_of(
+        'public static final String[] leafType = new String[]{"greatwood", "silverwood"};')
+    mv_icons = magleaves.method_span("public void func_149651_a(IIconRegister ir)")
+    assert 'this.icon[2] = ir.func_94245_a("thaumcraft:silverwoodleaves");' in magleaves.body(mv_icons)
+    mv_select_line = magleaves.line_of("return (par2 & 1) == 1 ? this.icon[idx + 2] : this.icon[idx];")
+
     # ---- ItemEssence: phial constant, overlay pass + per-aspect tint -----
     es_icons = essence.method_span("public void func_94581_a(IIconRegister ir)")
     assert 'this.icon = ir.func_94245_a("thaumcraft:phial")' in essence.body(es_icons)
@@ -299,6 +314,9 @@ def main() -> int:
         jarblock_lang=jarblock_lang,
         res_tab_metas=res_tab_metas, cs_tab_metas=cs_tab_metas,
         default_tab_metas=default_tab_metas, jb_name=jb_name,
+        ml_woodtype_line=ml_woodtype_line, ml_icons=ml_icons, ml_top_line=ml_top_line,
+        ml_side_line=ml_side_line, ml_knot_line=ml_knot_line,
+        mv_leaftype_line=mv_leaftype_line, mv_icons=mv_icons, mv_select_line=mv_select_line,
     )
 
     repo = Path(__file__).resolve().parent.parent
@@ -346,6 +364,8 @@ def emit(**R) -> str:
     IN = "ItemNugget.java"
     IE = "ItemEssence.java"
     BO = "BlockCosmeticOpaque.java"
+    ML = "BlockMagicalLog.java"
+    MV = "BlockMagicalLeaves.java"
     UF = "UtilsFX.java"
     CP = "ClientProxy.java"
     JF = "ItemJarFilled.java"
@@ -442,6 +462,44 @@ def emit(**R) -> str:
                 + "connected-texture selection driven by world state, deferred client-side. NOTE: the card's "
                 + "\\"16 warded-glass metas\\" does not derive from this class — 16 is BlockCosmeticSolid's "
                 + "variant count (BlockVariantNames range(0, 15)); BlockCosmeticOpaque has 3 metas."),
+
+        // blockmagicallog — 3 wood metas (0 greatwood, 1 silverwood, 2 the
+        // silverwood knot); the item is drawn by renderBlockAsItem, i.e. the
+        // block's face per meta: registerIcons allocates tree_side/tree_top AT
+        // the woodType index and the face getters answer per meta. The knot
+        // (meta 2) is the aura-node world state (TileNode), not item content.
+        // woodType: {ML}:{R['ml_woodtype_line']};
+        // arrays + registration: {ML}:{span(R['ml_icons'])};
+        // per-meta faces: {c(ML, R['ml_top_line'])} / {c(ML, R['ml_side_line'])};
+        // knot = TileNode: {c(ML, R['ml_knot_line'])}.
+        new Family("blockmagicallog", "thaumcraft.common.blocks.BlockMagicalLog",
+                Mechanism.BLOCK_VARIANT_SIDES, Expectation.DISTINCT_SPRITE_PER_META,
+                {metas(0, 1)},
+                "{c(ML, R['ml_woodtype_line'])} (woodType: greatwood/silverwood/silverwoodknot), "
+                + "{c(ML, R['ml_icons'][0])}-{R['ml_icons'][1]} (registerIcons: tree_side/tree_top per woodType), "
+                + "{c(ML, R['ml_top_line'])} (top face per meta), {c(ML, R['ml_side_line'])} (side face per meta), "
+                + "{c(ML, R['ml_knot_line'])} (meta 2 = knot, TileNode)",
+                "The original draws one distinct block face per wood meta. The item family is the two wood "
+                + "metas (the port: BlockMagicalLogItem.tabMetas 0/1, silverwood riding the "
+                + "custom_model_data mirror); meta 2 (silverwoodknot) is the aura-node world state owned by "
+                + "the node lane, not an item entry."),
+
+        // blockmagicalleaves — 2 leaf metas (0 greatwood, 1 silverwood); the
+        // item is drawn by renderBlockAsItem, i.e. the block's leaf face per
+        // meta: registerIcons registers the four leaf faces and the face
+        // selection keys on meta&1.
+        // leafType: {MV}:{R['mv_leaftype_line']};
+        // registration: {MV}:{span(R['mv_icons'])};
+        // selection: {c(MV, R['mv_select_line'])}.
+        new Family("blockmagicalleaves", "thaumcraft.common.blocks.BlockMagicalLeaves",
+                Mechanism.BLOCK_VARIANT_SIDES, Expectation.DISTINCT_SPRITE_PER_META,
+                {metas(0, 1)},
+                "{c(MV, R['mv_leaftype_line'])} (leafType: greatwood/silverwood), "
+                + "{c(MV, R['mv_icons'][0])}-{R['mv_icons'][1]} (registerIcons: 4 leaf faces), "
+                + "{c(MV, R['mv_select_line'])} (face selection on meta&1)",
+                "The original draws one distinct leaf face per wood meta. The port ships both metas as the "
+                + "item family (BlockMagicalLeavesItem.tabMetas 0/1, silverwood riding the "
+                + "custom_model_data mirror)."),
 
         // itemessence — the phial sprite never moves with the meta
         // (func_77617_a returns this.icon for every meta); the essence overlay

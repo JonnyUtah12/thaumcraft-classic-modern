@@ -175,6 +175,44 @@ public final class PerMetaAppearanceExpectations {
                 + "\"16 warded-glass metas\" does not derive from this class — 16 is BlockCosmeticSolid's "
                 + "variant count (BlockVariantNames range(0, 15)); BlockCosmeticOpaque has 3 metas."),
 
+        // blockmagicallog — 3 wood metas (0 greatwood, 1 silverwood, 2 the
+        // silverwood knot); the item is drawn by renderBlockAsItem, i.e. the
+        // block's face per meta: registerIcons allocates tree_side/tree_top AT
+        // the woodType index and the face getters answer per meta. The knot
+        // (meta 2) is the aura-node world state (TileNode), not item content.
+        // woodType: BlockMagicalLog.java:30;
+        // arrays + registration: BlockMagicalLog.java:54-62;
+        // per-meta faces: BlockMagicalLog.java:45 / BlockMagicalLog.java:50;
+        // knot = TileNode: BlockMagicalLog.java:140.
+        new Family("blockmagicallog", "thaumcraft.common.blocks.BlockMagicalLog",
+                Mechanism.BLOCK_VARIANT_SIDES, Expectation.DISTINCT_SPRITE_PER_META,
+                metas(0, 1),
+                "BlockMagicalLog.java:30 (woodType: greatwood/silverwood/silverwoodknot), "
+                + "BlockMagicalLog.java:54-62 (registerIcons: tree_side/tree_top per woodType), "
+                + "BlockMagicalLog.java:45 (top face per meta), BlockMagicalLog.java:50 (side face per meta), "
+                + "BlockMagicalLog.java:140 (meta 2 = knot, TileNode)",
+                "The original draws one distinct block face per wood meta. The item family is the two wood "
+                + "metas (the port: BlockMagicalLogItem.tabMetas 0/1, silverwood riding the "
+                + "custom_model_data mirror); meta 2 (silverwoodknot) is the aura-node world state owned by "
+                + "the node lane, not an item entry."),
+
+        // blockmagicalleaves — 2 leaf metas (0 greatwood, 1 silverwood); the
+        // item is drawn by renderBlockAsItem, i.e. the block's leaf face per
+        // meta: registerIcons registers the four leaf faces and the face
+        // selection keys on meta&1.
+        // leafType: BlockMagicalLeaves.java:27;
+        // registration: BlockMagicalLeaves.java:41-46;
+        // selection: BlockMagicalLeaves.java:50.
+        new Family("blockmagicalleaves", "thaumcraft.common.blocks.BlockMagicalLeaves",
+                Mechanism.BLOCK_VARIANT_SIDES, Expectation.DISTINCT_SPRITE_PER_META,
+                metas(0, 1),
+                "BlockMagicalLeaves.java:27 (leafType: greatwood/silverwood), "
+                + "BlockMagicalLeaves.java:41-46 (registerIcons: 4 leaf faces), "
+                + "BlockMagicalLeaves.java:50 (face selection on meta&1)",
+                "The original draws one distinct leaf face per wood meta. The port ships both metas as the "
+                + "item family (BlockMagicalLeavesItem.tabMetas 0/1, silverwood riding the "
+                + "custom_model_data mirror)."),
+
         // itemessence — the phial sprite never moves with the meta
         // (func_77617_a returns this.icon for every meta); the essence overlay
         // appears on the FILLED meta (a second render pass) and is tinted by
