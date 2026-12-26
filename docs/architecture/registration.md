@@ -90,7 +90,12 @@ flat list had no level gating), each offer passes the measured 1.7.10 2-arg
 `MerchantRecipe` defaults explicitly (maxUses 7, xp 0, priceMultiplier 0.0 —
 t_e4e13a1e §5), and a row whose item is unregistered stays runtime-gated (the
 `neoforge:item_exists` posture `PechTradeInventory` records) — today that
-holds back only the bath-salts row until row 261 registers.
+holds back only the bath-salts row until row 261 registers. The banker's 12
+trades ship through `VillageBankerTrades` (t_cea78bf6): the same level-1
+shape and measured defaults, every buy side meta-precise on the gold coin
+(itemresource meta 18) through the `ItemCost` component predicate, and —
+unlike the wizard table — no banker row is gated today (all twelve items
+resolve).
 
 ### Modded registry keys (pinned)
 
