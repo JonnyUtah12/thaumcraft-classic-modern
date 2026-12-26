@@ -84,7 +84,13 @@ registered PoiType against them. Labels follow vanilla's
 `Villager.getTypeName` composition `entity.minecraft.villager.<ns>.<path>`
 (`Villager.java:758-763`); `CatalogVillagerProfessions.displayNameKey` is the
 single home of that composition and the localization audit walks the family
-through it.
+through it. The wizard's 15 trades ship through `VillageWizardTrades` on
+`VillagerTradesEvent` (t_3ad13d50): every row rides level 1 (the original's
+flat list had no level gating), each offer passes the measured 1.7.10 2-arg
+`MerchantRecipe` defaults explicitly (maxUses 7, xp 0, priceMultiplier 0.0 —
+t_e4e13a1e §5), and a row whose item is unregistered stays runtime-gated (the
+`neoforge:item_exists` posture `PechTradeInventory` records) — today that
+holds back only the bath-salts row until row 261 registers.
 
 ### Modded registry keys (pinned)
 
