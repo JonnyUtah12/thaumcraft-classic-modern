@@ -110,13 +110,16 @@ public final class BlockStateCoverageGameTest {
 
     /**
      * SPINE-4 (t_4f36e7d7) shipped blockstates for the 29 registered blocks its
-     * census saw. {@code origin/main} has since registered nine more, and their
-     * block art is the deferral {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
+     * census saw. {@code origin/main} has since registered ten more; TC-M7-01-r1
+     * (t_3ddab480) has already shipped the tube and the essentia reservoir off the
+     * list — {@code blockstates/blocktube.json} with eight per-variant models over
+     * the published {@code pipe_*} sprites, and the reservoir's W2..W14 shell box
+     * over its published {@code essentiareservoir} sprite. The eight ids left here
+     * — the taint pair, the eldritch stone / air / portal trio, the death-essence
+     * and pure-essence fluid carriers, and the custom plant — are the deferral
+     * {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
      * already records ("blockstates for 51 of 52 blocks are still missing", carried
-     * forward by BD-62 and owned by the SPINE-4 follow-up cards): the taint pair, the
-     * eldritch stone / air / portal trio, the death-essence and pure-essence fluid
-     * carriers, the custom plant, the tube, and the essentia reservoir (TC-M4-07-r —
-     * its OBJ shell is the TC-M7-01 renderer card, the tube's posture). They render
+     * forward by BD-62 and owned by the SPINE-4 follow-up cards). They render
      * the missing-model cube in
      * world, which is what this list states rather than hides.
      *
@@ -130,8 +133,7 @@ public final class BlockStateCoverageGameTest {
      */
     private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
             "blockcustomplant", "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
-            "blockfluidpure", "blockportaleldritch", "blocktaint", "blocktaintfibres", "blocktube",
-            "blockessentiareservoir");
+            "blockfluidpure", "blockportaleldritch", "blocktaint", "blocktaintfibres");
 
     private BlockStateCoverageGameTest() {
     }

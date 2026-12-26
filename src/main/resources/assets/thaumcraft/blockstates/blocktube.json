@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blocktube_tube"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blocktube_valve"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blocktube_centrifuge"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blocktube_filter"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blocktube_buffer"
+    },
+    "variant=5": {
+      "model": "thaumcraft:block/blocktube_restrict"
+    },
+    "variant=6": {
+      "model": "thaumcraft:block/blocktube_oneway"
+    },
+    "variant=7": {
+      "model": "thaumcraft:block/blocktube_crystallizer"
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "textures": {
+    "pipe": "thaumcraft:block/pipe_1",
+    "joint": "thaumcraft:block/pipe_3"
+  },
+  "elements": [
+    {
+      "from": [0, 7, 7],
+      "to": [16, 9, 9],
+      "faces": {
+        "down": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#pipe"
+        },
+        "up": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#pipe"
+        },
+        "north": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#pipe"
+        },
+        "south": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#pipe"
+        },
+        "west": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#pipe"
+        },
+        "east": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#pipe"
+        }
+      }
+    },
+    {
+      "from": [7, 0, 7],
+      "to": [9, 16, 9],
+      "faces": {
+        "down": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#pipe"
+        },
+        "up": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#pipe"
+        },
+        "north": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#pipe"
+        },
+        "south": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#pipe"
+        },
+        "west": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#pipe"
+        },
+        "east": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#pipe"
+        }
+      }
+    },
+    {
+      "from": [7, 7, 0],
+      "to": [9, 9, 16],
+      "faces": {
+        "down": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#pipe"
+        },
+        "up": {
+          "uv": [7, 0, 9, 16],
+          "texture": "#pipe"
+        },
+        "north": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#pipe"
+        },
+        "south": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#pipe"
+        },
+        "west": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#pipe"
+        },
+        "east": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#pipe"
+        }
+      }
+    },
+    {
+      "from": [6.5, 6.5, 6.5],
+      "to": [9.5, 9.5, 9.5],
+      "faces": {
+        "down": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#joint"
+        },
+        "up": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#joint"
+        },
+        "north": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#joint"
+        },
+        "south": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#joint"
+        },
+        "west": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#joint"
+        },
+        "east": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#joint"
+        }
+      }
+    }
+  ]
+}
