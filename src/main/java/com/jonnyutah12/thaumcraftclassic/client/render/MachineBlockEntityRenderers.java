@@ -1,0 +1,37 @@
+package com.jonnyutah12.thaumcraftclassic.client.render;
+
+import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaTransport;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+/**
+ * The machine BER registrations (TC-M7-01-r7 / t_b53c8766 — the deferred
+ * tile-renderer surface: centrifuge, essentia crystallizer, arcane bellows).
+ *
+ * <p><b>Bus.</b> {@code EntityRenderersEvent.RegisterRenderers} fires on the
+ * <b>mod</b> bus — the attribute is explicit because FML's default is the game
+ * bus (D-023 rule 6). <b>Dist.</b> CLIENT — the renderers are client classes;
+ * loading them on a dedicated or the game-test server is the classloading
+ * hazard {@code ModClientScreens} records (D-024 bus rule 3). The precedent
+ * is {@code FocalManipulatorBlockEntityRenderers}.</p>
+ */
+@EventBusSubscriber(modid = ThaumcraftClassic.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class MachineBlockEntityRenderers {
+
+    @SubscribeEvent
+    public static void onRegisterRenderers(final EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_CENTRIFUGE.get(),
+                CentrifugeBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_CRYSTALIZER.get(),
+                CrystalizerBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogDevices.TILE_BELLOWS.get(),
+                BellowsBlockEntityRenderer::new);
+    }
+
+    private MachineBlockEntityRenderers() {
+    }
+}
