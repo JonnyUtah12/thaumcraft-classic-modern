@@ -160,8 +160,9 @@ The 1.7.10 config rows `thaumcraft_villager_id` / `thaumcraft_banker_id`
 modern equivalent — 1.21.1 professions are named registry entries; the
 config lane should retire or repurpose them, not port them.
 
-A professions-lane card is filed as a child of this card (id recorded in
-the card's completion metadata).
+The professions lane is filed as board card **t_3def0a49**
+(TC-M5-05c-fu3, a sibling of this card — it is independent of the ruling
+and authorable now).
 
 ## 6. Placement options and the ruling requested
 
