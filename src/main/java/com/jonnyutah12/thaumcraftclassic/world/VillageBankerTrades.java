@@ -41,8 +41,14 @@ import java.util.List;
  * is a single stack. Eleven rows sell vanilla goods (arrow, wool, paper,
  * book, experience bottle, glowstone, coal, diamond, iron ingot, saddle;
  * lines :25 and :29 convert the wool and glowstone <i>blocks</i> to items
- * via {@code Item.getItemFromBlock}); row :33 sells {@code itemResource}
- * meta 2 — the thaumium ingot (lang {@code item.thaumcraft.itemresource.2}).
+ * via {@code Item.getItemFromBlock}). The wool rename is the one id the
+ * target had to carry: 1.7.10's {@code Blocks.field_150325_L} damage 0 is
+ * white wool, and 1.20.3 split the wool colours into individual ids, so the
+ * same item is {@code minecraft:white_wool} here (measured live:
+ * {@code minecraft:wool} is absent from the 1.21.1 registry — probe-proven
+ * by {@code allTwelveRowsResolveWithNothingGated}). Row :33 sells
+ * {@code itemResource} meta 2 — the thaumium ingot (lang
+ * {@code item.thaumcraft.itemresource.2}).
  * Line :24 uses the 2-arg {@code (ItemStack, Item)} constructor overload —
  * arrow ×1, measured present in the 1.7.10 bytecode (t_e4e13a1e §5).
  * Metadata rides the port's shared convention ({@code thaumcraft:item_meta},
@@ -125,7 +131,7 @@ public final class VillageBankerTrades {
     public static final List<BankerTradeRow> TRADES = List.of(
             new BankerTradeRow(23, tc("itemresource"), 20, 3, 18, mc("emerald"), 1, 0, 0, 0),
             new BankerTradeRow(24, tc("itemresource"), 2, 2, 18, mc("arrow"), 1, 0, 0, 0),
-            new BankerTradeRow(25, tc("itemresource"), 6, 3, 18, mc("wool"), 1, 0, 0, 0),
+            new BankerTradeRow(25, tc("itemresource"), 6, 3, 18, mc("white_wool"), 1, 0, 0, 0),
             new BankerTradeRow(26, tc("itemresource"), 3, 2, 18, mc("paper"), 1, 0, 0, 0),
             new BankerTradeRow(27, tc("itemresource"), 7, 3, 18, mc("book"), 1, 0, 0, 0),
             new BankerTradeRow(28, tc("itemresource"), 16, 5, 18, mc("experience_bottle"), 1, 0, 0, 0),

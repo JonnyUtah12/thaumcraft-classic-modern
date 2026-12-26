@@ -106,7 +106,7 @@ class VillageBankerTradesTest {
         final List<BankerTradeRow> expected = List.of(
                 row(23, tc("itemresource"), 20, 3, 18, mc("emerald"), 1, 0, 0, 0),
                 row(24, tc("itemresource"), 2, 2, 18, mc("arrow"), 1, 0, 0, 0),
-                row(25, tc("itemresource"), 6, 3, 18, mc("wool"), 1, 0, 0, 0),
+                row(25, tc("itemresource"), 6, 3, 18, mc("white_wool"), 1, 0, 0, 0),
                 row(26, tc("itemresource"), 3, 2, 18, mc("paper"), 1, 0, 0, 0),
                 row(27, tc("itemresource"), 7, 3, 18, mc("book"), 1, 0, 0, 0),
                 row(28, tc("itemresource"), 16, 5, 18, mc("experience_bottle"), 1, 0, 0, 0),

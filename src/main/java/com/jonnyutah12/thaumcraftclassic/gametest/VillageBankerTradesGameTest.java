@@ -214,12 +214,17 @@ public final class VillageBankerTradesGameTest {
         helper.assertTrue(VillageBankerTrades.TRADES.size() == 12,
                 "the table must always carry all 12 transcribed rows, found "
                         + VillageBankerTrades.TRADES.size());
+        final StringBuilder unresolved = new StringBuilder();
         for (final BankerTradeRow row : VillageBankerTrades.TRADES) {
-            helper.assertTrue(BuiltInRegistries.ITEM.get(row.buy()) != Items.AIR,
-                    "row :" + row.line() + " buy item " + row.buy() + " must resolve");
-            helper.assertTrue(BuiltInRegistries.ITEM.get(row.sell()) != Items.AIR,
-                    "row :" + row.line() + " sell item " + row.sell() + " must resolve");
+            if (BuiltInRegistries.ITEM.get(row.buy()) == Items.AIR) {
+                unresolved.append("row :").append(row.line()).append(" buy ").append(row.buy()).append("; ");
+            }
+            if (BuiltInRegistries.ITEM.get(row.sell()) == Items.AIR) {
+                unresolved.append("row :").append(row.line()).append(" sell ").append(row.sell()).append("; ");
+            }
         }
+        helper.assertTrue(unresolved.isEmpty(),
+                "every banker row must resolve in the live registries — unresolved: " + unresolved);
         helper.assertTrue(VillageBankerTrades.liveRows().size() == 12,
                 "all 12 rows must be live — nothing on the banker table is gated today");
         final Int2ObjectMap<ItemListing[]> trades =

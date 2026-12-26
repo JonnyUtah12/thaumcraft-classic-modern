@@ -95,7 +95,9 @@ trades ship through `VillageBankerTrades` (t_cea78bf6): the same level-1
 shape and measured defaults, every buy side meta-precise on the gold coin
 (itemresource meta 18) through the `ItemCost` component predicate, and —
 unlike the wizard table — no banker row is gated today (all twelve items
-resolve).
+resolve). Row :25's wool rides `minecraft:white_wool` — the 1.20.3 colour
+split renamed the 1.7.10 `Blocks.wool` damage-0 item (measured:
+`minecraft:wool` is absent from the 1.21.1 registry).
 
 ### Modded registry keys (pinned)
 
