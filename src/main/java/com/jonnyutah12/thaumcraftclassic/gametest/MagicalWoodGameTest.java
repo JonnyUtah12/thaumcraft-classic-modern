@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false);
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Magical wood trees and the thaumic flower scatter (TC-M5-05c): pins the
