@@ -9,6 +9,9 @@ import java.util.List;
 import net.minecraft.core.Holder;
 import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -17,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.ChatFormatting;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Thaumaturge's robe piece (TC-M6-07-s): port of
@@ -53,8 +57,13 @@ import net.minecraft.ChatFormatting;
  *
  * <p>Deferred with its card: the cauldron scrub that strips the colour
  * ({@code onItemUseFirst}, lines 136-143) and {@code RecipesRobeArmorDyes}
- * (line 1 of that file) are the dye-mechanic rows of TC-M6-07b; the
- * robe model/overlay textures are TC-M7-01.</p>
+ * (line 1 of that file) are the dye-mechanic rows of TC-M6-07b. The robe
+ * base/overlay textures LANDED with TC-M7-01-r5 (t_6d77aaac):
+ * {@link #getArmorTexture} answers the original's {@code robes_1|2.png} +
+ * {@code robes_1|2_overlay.png} pair over the published overlay paths,
+ * presence-gated per D-004 ({@link ArmorLayerTextures}); the overlay pass
+ * rides the SPECIAL material's second (non-dyeable) layer, the vanilla
+ * leather twin.</p>
  */
 public class ItemRobeArmor extends ArmorItem implements IRunicArmor, IVisDiscountGear {
 
@@ -123,5 +132,24 @@ public class ItemRobeArmor extends ArmorItem implements IRunicArmor, IVisDiscoun
         tooltip.add(Component.translatable("tc.visdiscount")
                 .append(": " + getVisDiscount(stack, null, null) + "%")
                 .withStyle(ChatFormatting.DARK_PURPLE));
+    }
+
+    /**
+     * TC-M7-01-r5: the original's {@code getArmorTexture} (lines 109-117) —
+     * chest/boots {@code robes_1.png}, legs {@code robes_2.png}, and the
+     * {@code type != null} overlay call the matching {@code _overlay} sheet.
+     * The 1.21.1 overlay call is the material's second layer pass
+     * ({@link ArmorLayerTextures#isSecondLayer}); the answer is presence-gated
+     * per D-004, null keeping the material-layer stand-in in a code-only build.
+     */
+    @Override
+    @Nullable
+    public ResourceLocation getArmorTexture(final ItemStack stack, final Entity entity,
+                                            final EquipmentSlot slot,
+                                            final ArmorMaterial.Layer layer,
+                                            final boolean innerModel) {
+        return ArmorLayerTextures.wornLayerIfPublished(
+                ArmorLayerTextures.robeWornLayer(getType(),
+                        ArmorLayerTextures.isSecondLayer(getMaterial().value(), layer)));
     }
 }

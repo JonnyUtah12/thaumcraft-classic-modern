@@ -140,6 +140,14 @@ public final class ArmorEquipmentGameTest {
                 "special enchantability " + special.enchantmentValue() + " != original 25");
         helper.assertTrue(special.layers().get(0).dyeable(),
                 "the robe is the dyed family: its material layer must be dyeable");
+        // TC-M7-01-r5: the SPECIAL pair is the vanilla-leather twin — dyeable
+        // base + non-dyeable _overlay — so the robe's dye-mask sheet and the
+        // harness's second texture have a second render pass to ride.
+        helper.assertTrue(special.layers().size() == 2
+                        && !special.layers().get(1).dyeable(),
+                "the SPECIAL material must carry the leather twin pair "
+                        + "(dyeable base + non-dyeable overlay), got "
+                        + special.layers().size() + " layer(s)");
         helper.assertTrue(!mat.layers().get(0).dyeable(),
                 "thaumium armour is not dyeable in the original");
         // Robe durability rides the same 25 factor (ItemRobeArmor has no override).
