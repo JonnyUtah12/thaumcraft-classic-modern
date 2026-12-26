@@ -93,6 +93,61 @@ re-runs features anyway).
    regeneration re-runs features; the options remain registered for config
    parity only.
 
+## Vegetation, trees and the scattered-feature node (TC-M5-05c)
+
+The original's `generateVegetation` (ThaumcraftWorldGenerator.java:491-514)
+and the scattered-feature branch of its aura block (L431-440) ride the same
+deferred chunk pipeline as the aura/structure passes
+(`MagicChunkHooks`), in the original's order: vegetation → aura nodes →
+structures. `AuraNodeChunkGen`'s static initializer pins that order by
+touching `VegetationChunkGen` before registering its own hook.
+
+- **`worldgen/VegetationChunkGen`** — the `generateVegetation` port:
+  silverwood 1/60==3 then greatwood 1/25==7 (same roll order, one per-chunk
+  RNG), then the desert cinderpearl column roll (sand-topped biome +
+  temperature > 1.0 + 1/30 → `WorldGenCustomFlowers(3)`). Gates: overworld,
+  dimension blacklist, `generate_trees`; the biome-blacklist gate is a no-op
+  (the original's default was empty and the port ships no biome blacklist
+  config); the flat-world guard follows BD-175's posture. The silverwood
+  biome gate (not magical-forest, not taint, MAGICAL-type or wooded_hills /
+  birch_hills) reads the ported `c:is_magical` biome tag and
+  `BiomeAura.isTaintBiome`; the magical-forest exclusion is vacuous until the
+  biome lane lands `BiomeGenMagicalForest`. The greatwood gate is
+  `BiomeAura.supportsGreatwood(biome) > nextFloat` (the `BiomeHandler`
+  table's greatwood column).
+- **`worldgen/WorldGenGreatwoodTrees`** — the big-oak fork verbatim (field
+  values, leaf-node maths, two-pass build), placing `blockmagicallog`
+  greatwood / `blockmagicalleaves` greatwood; the spider variant (1-in-8)
+  arms a CaveSpider mob-spawner + cobwebs + a dungeon-chest below the base
+  (the `GenCommon.applySpawnerId` / `fillDungeonChest` twins).
+- **`worldgen/WorldGenSilverwoodTrees`** — cross-trunk silverwood, spherical
+  crown, at most one knot cell whose roll also rolls a node through
+  `NodeGeneration.createRandomNodeAt(silverwood=true)` (the flag signature
+  was kept for exactly this call), plus the shimmerleaf scatter at the base
+  during worldgen.
+- **`worldgen/WorldGenCustomFlowers`** — 18 copies of one `blockcustomplant`
+  meta (2 shimmerleaf / 3 cinderpearl) on grass-or-sand floors.
+- **Sapling growth** — `BlockCustomPlant.randomTick` grows meta 0
+  (greatwood, light ≥ 9, 1/25) and meta 1 (silverwood, light ≥ 9, 1/50),
+  restoring the sapling when the generator fails (the original's
+  `growGreatTree` / `growSilverTree`).
+- **Scattered-feature node** — `AuraNodeChunkGen.placeScatteredFeatureNode`:
+  the village/desert-temple/jungle-temple/swamp-hut set (the 1.7.10
+  `MapGenScatteredFeature` set; igloo is 1.9+ and excluded) read through the
+  chunk's structure references; each feature gets exactly one node at its
+  bounding-box centre + surface + 3, deduped JVM-wide (the original's
+  `structureNode` map), and the flag suppresses that chunk's wild-node roll.
+- **Blocks** — `blockmagicallog` (variants greatwood/silverwood/knot; knot
+  glows 7 and drops wisp essences from the node record at its cell) and
+  `blockmagicalleaves` (greatwood tinted via `MagicalWoodTints`, silverwood
+  pre-tinted and glowing 7). Deviations: BD-176 (leaf decay mechanism),
+  BD-177 (knot nodes suppress the chunk totem).
+- **Not ported here** (measured, follow-up cards): `WorldGenSilverwoodTreesOld`
+  is dead code in the reference (zero callers); the big-magic tree and mana
+  pods hang off `BiomeGenMagicalForest` decoration (biome lane); the village
+  wizard-tower / banker-house need the jigsaw-village mechanism (BD-70
+  records the removed 1.7.10 village API).
+
 ## Testing
 
 - `src/test/.../worldgen/TcWorldGenMathTest.java` — band math + seeded
@@ -110,3 +165,14 @@ re-runs features anyway).
   restores it. The region helper primes `OCEAN_FLOOR_WG` because the
   game-test server never runs the worldgen prime stage and vanilla
   `OreFeature.place` guards on that heightmap.
+- `gametest/MagicalWoodGameTest.java` — (TC-M5-05c) seeded composition probes:
+  silverwood trunk/crown/shimmerleaf-scatter + dirt-under-base, greatwood
+  trunk/canopy + the spider variant's CaveSpider spawner and dungeon chest,
+  the flower floor rule (grass yes / stone no), and the sapling growth seam
+  (greatwood grows on a clear field; a walled-in silverwood sapling is
+  restored).
+- `src/test/.../worldgen/ScatteredFeatureDedupTest.java` — the feature-centre
+  dedup step (first-unseen wins, seen features never re-seed a node).
+- `src/test/.../blocks/BlockMagicalWoodLogicTest.java` — the magical wood
+  pure rules: knot light 7, knot→silverwood `damageDropped`, fire values,
+  silverwood-leaf light.

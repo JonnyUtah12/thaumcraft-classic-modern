@@ -16,6 +16,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileEtherealBloom;
+import com.jonnyutah12.thaumcraftclassic.worldgen.WorldGenGreatwoodTrees;
+import com.jonnyutah12.thaumcraftclassic.worldgen.WorldGenSilverwoodTrees;
 
 /**
  * The thaumic plant family (content-mapping.csv row
@@ -63,17 +65,15 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileEtherealBloom;
  * so there is no world shape of it to port; drawing it is the TC-M5-07 asset
  * row.</p>
  *
- * <p>Deferred to the rows that own them: the sapling growth of metas 0/1
- * ({@code growGreatTree} / {@code growSilverTree}, gated on {@code light >= 9}
- * and a 1-in-25 / 1-in-50 roll — those need {@code WorldGenGreatwoodTrees} /
- * {@code WorldGenSilverwoodTrees}, rows {@code worldgen.greatwood_trees} and
- * {@code worldgen.silverwood_trees}), the shimmerleaf / cinderpearl /
+ * <p>Deferred to the rows that own them: the shimmerleaf / cinderpearl /
  * manashroom crop growth and the manashroom's {@code entityInside} potion
  * effect (the plants row; this card refuses to guess which 1.7.10 {@code
  * Potion} field {@code field_76431_k} is), and every icon, model and particle
  * (TC-M5-07). Nothing here is a stub with an invented threshold: a deferred
  * rule is not implemented at all, and its numbers stay in the reference
- * tree.</p>
+ * tree. The sapling growth of metas 0/1 ({@code growGreatTree} / {@code
+ * growSilverTree}) landed with TC-M5-05c (see {@link #randomTick}) once
+ * {@code WorldGenGreatwoodTrees} / {@code WorldGenSilverwoodTrees} existed.</p>
  */
 public class BlockCustomPlant extends Block implements net.minecraft.world.level.block.EntityBlock {
 
@@ -98,8 +98,12 @@ public class BlockCustomPlant extends Block implements net.minecraft.world.level
     public BlockCustomPlant(final Properties props) {
         // Material.plants: hardness 0, and that material's step sound is the
         // grass one. The light levels ride per state (the original's
-        // getLightValue is per-metadata).
+        // getLightValue is per-metadata). randomTicks(): the original extends
+        // BlockSapling, whose canBlockTick is true for every meta of this
+        // family — the growth roll below only acts on metas 0/1, matching the
+        // original's updateTick.
         super(props.noOcclusion().instabreak().sound(SoundType.GRASS)
+                .randomTicks()
                 .lightLevel(state -> lightFor(state.getValue(VARIANT))));
         this.registerDefaultState(this.stateDefinition.any().setValue(VARIANT, 0));
     }
@@ -214,6 +218,49 @@ public class BlockCustomPlant extends Block implements net.minecraft.world.level
     @Override
     protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
         return canSustainAt(level, pos.below(), state.getValue(VARIANT));
+    }
+
+    /**
+     * The original's {@code func_149674_a} (updateTick, BlockCustomPlant.java:
+     * 101-110): meta 0 grows greatwood on {@code light >= 9} + a 1-in-25 roll,
+     * meta 1 grows silverwood on {@code light >= 9} + a 1-in-50 roll; every
+     * other meta ticks inertly (the original's updateTick runs for all six).
+     * The light twin of {@code getLightBrightnessForSkyBlocks(i, j+1, k, 0)} is
+     * {@code getMaxLocalRawBrightness(pos.above())} (the BlockTaint
+     * {@code func_149674_a} precedent).
+     */
+    @Override
+    protected void randomTick(final BlockState state, final net.minecraft.server.level.ServerLevel level,
+                              final BlockPos pos, final net.minecraft.util.RandomSource random) {
+        final int meta = state.getValue(VARIANT);
+        final java.util.Random growth = new java.util.Random(random.nextLong());
+        if (meta == 0 && level.getMaxLocalRawBrightness(pos.above()) >= 9
+                && growth.nextInt(25) == 0) {
+            growGreatTree(level, pos, state, growth);
+        } else if (meta == 1 && level.getMaxLocalRawBrightness(pos.above()) >= 9
+                && growth.nextInt(50) == 0) {
+            growSilverTree(level, pos, state, growth);
+        }
+    }
+
+    /** The original's {@code growGreatTree}: clear the cell, grow, restore on failure. */
+    public void growGreatTree(final net.minecraft.server.level.ServerLevel level, final BlockPos pos,
+                       final BlockState sapling, final java.util.Random random) {
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        final WorldGenGreatwoodTrees obj = new WorldGenGreatwoodTrees(0);
+        if (!obj.generate(level, random, pos, false)) {
+            level.setBlockAndUpdate(pos, sapling);
+        }
+    }
+
+    /** The original's {@code growSilverTree}: clear the cell, grow (7 + rand 5), restore on failure. */
+    public void growSilverTree(final net.minecraft.server.level.ServerLevel level, final BlockPos pos,
+                        final BlockState sapling, final java.util.Random random) {
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        final WorldGenSilverwoodTrees obj = new WorldGenSilverwoodTrees(true, 7, 5);
+        if (!obj.generate(level, random, pos)) {
+            level.setBlockAndUpdate(pos, sapling);
+        }
     }
 
     /** The original's plant is not walkable pathfinding-wise (Material.plants). */
