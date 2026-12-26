@@ -30,6 +30,21 @@ public final class MachineBlockEntityRenderers {
                 CrystalizerBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CatalogDevices.TILE_BELLOWS.get(),
                 BellowsBlockEntityRenderer::new);
+        // TC-M7-01-r7a (t_91d6536d): the tube family's tile-driven art — one
+        // renderer serves all six tube tile types (valve wheel, buffer choke
+        // markers, oneway aimed rod, run-extension overhang, vent mote).
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE.get(),
+                TubeFamilyBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE_VALVE.get(),
+                TubeFamilyBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE_FILTER.get(),
+                TubeFamilyBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE_BUFFER.get(),
+                TubeFamilyBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE_RESTRICT.get(),
+                TubeFamilyBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE_ONEWAY.get(),
+                TubeFamilyBlockEntityRenderer::new);
     }
 
     private MachineBlockEntityRenderers() {

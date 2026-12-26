@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -98,5 +99,58 @@ class MachineBlockEntityRenderersTest {
         assertTrue(source.contains("bagYScale") && source.contains("plankSpan"),
                 "the bag squeeze and plank spread formulas must come from the plan");
         assertTrue(source.contains("BAG_RENDER_PIVOT"), "the renderer's bag pivot override must ship");
+    }
+
+    // ---- TC-M7-01-r7a (t_91d6536d): the tube family ----
+
+    @Test
+    void tubeFamilyRendererIsRegisteredForAllSixTubeTiles() throws IOException {
+        final String source = Files.readString(main("MachineBlockEntityRenderers.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("TubeFamilyBlockEntityRenderer"),
+                "the tube family BER must be registered beside the machine BERs");
+        for (final String tile : new String[] {"TILE_TUBE", "TILE_TUBE_VALVE", "TILE_TUBE_FILTER",
+                "TILE_TUBE_BUFFER", "TILE_TUBE_RESTRICT", "TILE_TUBE_ONEWAY"}) {
+            assertTrue(source.contains("CatalogEssentiaTransport." + tile + ".get()"),
+                    "the " + tile + " tile type must be registered");
+        }
+    }
+
+    @Test
+    void tubeRendererDrivesTheClientTickAndDrawsTheWheelFromThePlan() throws IOException {
+        assumeTrue(Files.isRegularFile(main("TubeFamilyBlockEntityRenderer.java")), "renderer missing");
+        final String source = Files.readString(main("TubeFamilyBlockEntityRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("tile.clientTick()"),
+                "the render hook must drive the wheel lerp / vent countdown (no client BE ticker in 1.21.1)");
+        assertTrue(source.contains("facingStack"), "the facing transform must ride the plan");
+        assertTrue(source.contains("wheelSpinDegrees") && source.contains("wheelSink"),
+                "the wheel spin/sink formulas must ride the plan");
+        assertTrue(source.contains("VALVE_ROD"), "the wheel rod must be the ModelTubeValve box");
+        assertTrue(source.contains("BLOCK_ATLAS"),
+                "the flat valve plate must draw the block atlas sprite (the original bound the block texture map)");
+    }
+
+    @Test
+    void valveWheelLerpAndTubeVentCountdownShip() throws IOException {
+        final Path tiles = repoRoot().resolve("src/main/java/com/jonnyutah12/thaumcraftclassic/tiles/");
+        final String valve = Files.readString(tiles.resolve("TileTubeValve.java"), StandardCharsets.UTF_8);
+        assertTrue(valve.contains("rotation += TubeFamilyWorldArt.WHEEL_STEP")
+                        && valve.contains("rotation -= TubeFamilyWorldArt.WHEEL_STEP"),
+                "the client wheel lerp (TileTubeValve.java:55-61) must ride clientTick");
+        assertTrue(valve.contains("public float rotation"),
+                "the wheel angle is the original's client field, not persisted");
+        final String tube = Files.readString(tiles.resolve("TileTube.java"), StandardCharsets.UTF_8);
+        assertTrue(tube.contains("public void clientTick()"),
+                "the client vent countdown (TileTube.java:89-92) must ride clientTick");
+    }
+
+    @Test
+    void valveModelDropsTheWheelStandIn() throws IOException {
+        // The BER owns the wheel now (aimed facing + rotation lerp); the r1
+        // static wheel element would double-draw it.
+        final Path model = repoRoot().resolve(
+                "src/main/resources/assets/thaumcraft/models/block/blocktube_valve.json");
+        final String json = Files.readString(model, StandardCharsets.UTF_8);
+        assertFalse(json.contains("pipe_valve"),
+                "blocktube_valve must not bake the wheel sprite — the BER draws the aimed, spinning wheel");
     }
 }

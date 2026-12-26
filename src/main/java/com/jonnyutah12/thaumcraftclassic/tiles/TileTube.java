@@ -140,6 +140,22 @@ public class TileTube extends BlockEntity implements IEssentiaTransport, IWandab
     }
 
     /**
+     * Original {@code TileTube.updateEntity}'s client half, top line: the vent
+     * countdown runs on both sides (the client's counter is armed by the vent
+     * block event, not by the transport pass). 1.21.1 has no client BE ticker,
+     * so {@link com.jonnyutah12.thaumcraftclassic.client.render.TubeFamilyBlockEntityRenderer}
+     * drives this at the original's 20 Hz cadence (the crystallizer precedent);
+     * the mote draw reads the post-decrement counter exactly like the
+     * original's {@code else if (venting > 0)} client branch
+     * (TileTube.java:89-92, :112).
+     */
+    public void clientTick() {
+        if (venting > 0) {
+            venting--;
+        }
+    }
+
+    /**
      * Original {@code calculateSuction(Aspect filter, boolean restrict, boolean directional)}:
      * reset, then let each face raise the figure through {@link #setSuction}.
      * The loop is stateful in the original (it re-reads {@code this.suction}),

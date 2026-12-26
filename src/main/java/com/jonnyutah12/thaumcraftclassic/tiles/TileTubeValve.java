@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.tiles;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.render.art.TubeFamilyWorldArt;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaTransport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,8 +32,10 @@ import javax.annotation.Nullable;
  * </ul>
  *
  * <p>The original's client-side {@code rotation} lerp (the valve wheel
- * animation) and the {@code thaumcraft:squeek} sounds are the client/effect
- * passes: TC-M7-01 (renderer) and TC-M7-05 (sounds). The flow state itself, the
+ * animation) is ported as {@link #clientTick()} — driven by
+ * {@link com.jonnyutah12.thaumcraftclassic.client.render.TubeFamilyBlockEntityRenderer}
+ * at the original's 20 Hz cadence (TC-M7-01-r7a / t_91d6536d); the
+ * {@code thaumcraft:squeek} sounds stay TC-M7-05. The flow state itself, the
  * per-variant item label, and the manual right-click toggle (<code>BlockTube
  * .onBlockActivated</code> metadata 1) are ported — see
  * {@link com.jonnyutah12.thaumcraftclassic.blocks.BlockTube}. The valve's wand
@@ -48,6 +51,13 @@ public class TileTubeValve extends TileTube {
 
     /** Original {@code wasPoweredLastTick}: the edge detector, persisted as {@code hadpower}. */
     public boolean wasPoweredLastTick;
+
+    /**
+     * Original {@code TileTubeValve.rotation} (TileTubeValve.java:16): the
+     * client-side wheel angle the renderer spins by. Not persisted — the
+     * original never wrote it; it re-lerps from the synced {@code allowFlow}.
+     */
+    public float rotation;
 
     public TileTubeValve(final BlockPos pos, final BlockState state) {
         super(CatalogEssentiaTransport.TILE_TUBE_VALVE.get(), pos, state);
@@ -73,6 +83,22 @@ public class TileTubeValve extends TileTube {
             wasPoweredLastTick = gettingPower;
         }
         super.serverTick();
+    }
+
+    /**
+     * Original {@code TileTubeValve.updateEntity}'s client branch
+     * (TileTubeValve.java:55-61): the wheel lerps toward closed ({@code 360})
+     * while the flow is refused and back to {@code 0} while it is allowed,
+     * {@code 20} degrees per client tick — then the parent's vent countdown.
+     */
+    @Override
+    public void clientTick() {
+        if (!allowFlow && rotation < TubeFamilyWorldArt.WHEEL_CLOSED) {
+            rotation += TubeFamilyWorldArt.WHEEL_STEP;
+        } else if (allowFlow && rotation > 0.0F) {
+            rotation -= TubeFamilyWorldArt.WHEEL_STEP;
+        }
+        super.clientTick();
     }
 
     /** Original {@code isConnectable}: never on the facing side. */
