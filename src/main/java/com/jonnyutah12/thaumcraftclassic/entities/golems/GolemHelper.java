@@ -1,6 +1,8 @@
 package com.jonnyutah12.thaumcraftclassic.entities.golems;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaTransport;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileEssentiaReservoir;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileJarFillable;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileJarFillableVoid;
 import net.minecraft.core.BlockPos;
@@ -45,11 +47,14 @@ import java.util.Map;
  *       {@link Marker#equalsFuzzy} against the golem's markers with the queried
  *       colour, so colour {@code -1} matches any colour.</li>
  *   <li>{@link #findJarWithRoom} — {@code GolemHelper.java:283-458}: the
+ *       original's three marker arms (jar / reservoir / generic transport, the
+ *       transport gates in {@link GolemTransportMarkerLogic}) feeding the
  *       original's six-pass jar preference order (filtered jar with room →
  *       empty filtered jar → filtered void jar that is full → unfiltered jar
  *       with room → empty unfiltered jar → unfiltered void jar), nearest first,
  *       void jars pushed to the back with a {@code + dmod} distance penalty.
- *       Order and penalties preserved.</li>
+ *       Arm order, merge order (transport markers first, {@code :331-335}) and
+ *       penalties preserved.</li>
  *   <li>{@link #getConnectedJars} — {@code GolemHelper.java:460-470}: the
  *       flood fill over the six neighbours that builds the candidate jar set
  *       from a marked jar. The static {@code jarlist} map is preserved (and
@@ -386,41 +391,78 @@ public final class GolemHelper {
      * Original {@code findJarWithRoom}: the jar (or reservoir/transport) with
      * room for the golem's carried aspect, nearest first, in the original's
      * six-pass preference order. Returns the block the golem should walk to, or
-     * {@code null}. Only {@link TileJarFillable} /
-     * {@link TileJarFillableVoid} participate here; the original's
-     * essence-transport arms live with the transport branch and are out of this
-     * card's scope (noted in the docs).
+     * {@code null}.
+     *
+     * <p>All three marker arms are live (original {@code GolemHelper.java:283-458}):
+     * a {@link TileJarFillable} marker within range feeds the jarlist and the
+     * six preference passes; a {@link TileEssentiaReservoir} marker qualifies
+     * when the reservoir's OWN {@code facing} face advertises suction the
+     * carried aspect may enter ({@code :297-303}); any other
+     * {@link IEssentiaTransport} marker qualifies when the MARKED face can
+     * input and advertises suction the payload matches ({@code :304-316}). The
+     * transport markers merge into the candidate set <b>before</b> the jar
+     * passes ({@code :331-335}) — a marker set with transport tiles but no jar
+     * does not early-return — and the nearest-wins pick is a distance race
+     * across the merged set, exactly as the original orders it. The two
+     * transport gates are {@link GolemTransportMarkerLogic} (unit-pinned).</p>
      */
     public static BlockPos findJarWithRoom(final EntityGolemBase golem) {
         final Level world = golem.level();
         double dmod = golem.getRange();
         dmod *= dmod;
         final List<TileJarFillable> jars = new ArrayList<>();
+        final List<BlockEntity> others = new ArrayList<>();
+        final Aspect carried = golem.getEssentia();
+        final int carriedAmount = golem.getEssentiaAmount();
 
         for (final Marker marker : golem.getMarkers()) {
             if (marker.dim != dimensionOf(world)) {
                 continue;
             }
             final BlockEntity tile = world.getBlockEntity(new BlockPos(marker.x, marker.y, marker.z));
-            if (tile instanceof TileJarFillable jar
-                    && golem.getRestrictCenter().distSqr(jar.getBlockPos()) <= dmod) {
-                jars.add(jar);
+            if (tile instanceof TileJarFillable jar) {
+                // Original :293-296 — a jar marker only needs range here; the
+                // pass filters come later. The instanceof chain keeps an
+                // out-of-range jar out of the transport arms too, exactly as
+                // the original's else-if chain did (a jar IS an
+                // IEssentiaTransport, but never reaches that arm).
+                if (golem.getRestrictCenter().distSqr(jar.getBlockPos()) <= dmod) {
+                    jars.add(jar);
+                }
+            } else if (tile instanceof TileEssentiaReservoir res) {
+                // Original :297-303 — the reservoir arm reads the reservoir's
+                // OWN facing face, not the marker's side.
+                if (GolemTransportMarkerLogic.reservoirMarkerQualifies(
+                        res.getSuctionAmount(res.facing), res.getSuctionType(res.facing), carried,
+                        golem.getRestrictCenter().distSqr(res.getBlockPos()), dmod)) {
+                    others.add(tile);
+                }
+            } else if (tile instanceof IEssentiaTransport trans) {
+                // Original :304-316 — the generic arm reads the MARKED face
+                // and requires a payload to move.
+                final Direction face = directionOf(marker.side);
+                if (GolemTransportMarkerLogic.transportMarkerQualifies(
+                        trans.canInputFrom(face), trans.getSuctionAmount(face),
+                        trans.getSuctionType(face), carried, carriedAmount,
+                        golem.getRestrictCenter().distSqr(tile.getBlockPos()), dmod)) {
+                    others.add(tile);
+                }
             }
         }
 
-        if (jars.isEmpty()) {
+        if (!jars.isEmpty()) {
+            JAR_LIST.clear();
+            for (final TileJarFillable jar : jars) {
+                JAR_LIST.put(key(jar.getBlockPos()), jar);
+                getConnectedJars(jar);
+            }
+        } else if (others.isEmpty()) {
+            // Original :327-329 — the early return needs BOTH lists empty;
+            // transport markers alone keep going.
             return null;
         }
 
-        JAR_LIST.clear();
-        for (final TileJarFillable jar : jars) {
-            JAR_LIST.put(key(jar.getBlockPos()), jar);
-            getConnectedJars(jar);
-        }
-
-        final Aspect carried = golem.getEssentia();
-        final int carriedAmount = golem.getEssentiaAmount();
-        List<TileJarFillable> candidates = new ArrayList<>();
+        final List<BlockEntity> candidates = new ArrayList<>(others); // original :331-335
 
         // Pass 1: a filtered jar already holding this aspect, with room.
         for (final TileJarFillable jar : JAR_LIST.values()) {
@@ -481,7 +523,7 @@ public final class GolemHelper {
 
         BlockPos dest = null;
         double dist = Double.MAX_VALUE;
-        for (final TileJarFillable jar : candidates) {
+        for (final BlockEntity jar : candidates) {
             double d = golem.getRestrictCenter().distSqr(jar.getBlockPos());
             if (jar instanceof TileJarFillableVoid) {
                 d += dmod;

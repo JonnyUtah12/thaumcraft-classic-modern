@@ -4,7 +4,9 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaTransport;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBase;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.GolemHelper;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileEssentiaReservoir;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileJarFillable;
+import com.jonnyutah12.thaumcraftclassic.tiles.TubeTransportLogic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -44,11 +46,14 @@ import java.util.EnumSet;
  * <h2>Deviations / seams (each is at its site)</h2>
  * <ul>
  *   <li>{@code ForgeDirection.UNKNOWN} has no 1.21.1 counterpart: the "the tile's
- *       own contents" face is passed as {@code null}, which every
- *       {@link IEssentiaTransport} in this tree accepts and reads as its internal
- *       aspect ({@code TileJarFillable.getEssentiaType} ignores the face).</li>
- *   <li>{@code TileAlembic} and {@code TileEssentiaReservoir} are not shipped in
- *       this tree → their arms stay as named seams.</li>
+ *       own contents" face is passed as {@link TubeTransportLogic#ANY}, the
+ *       shipped stand-in ({@code TubeTransportLogic.java:62}), which every
+ *       {@link IEssentiaTransport} in this tree reads as its internal aspect
+ *       ({@code TileJarFillable.getEssentiaType} ignores the face;
+ *       {@code ReservoirLogic.essentiaType} keys on it).</li>
+ *   <li>{@code TileAlembic} is not shipped in this tree → its arm stays a named
+ *       seam. The {@code TileEssentiaReservoir} clauses ({@code :45, :106-108,
+ *       :132-134}) are live since TC-M4-07-g.</li>
  *   <li>The original's {@code taken == 0} branch clears {@code essentia} and
  *       leaves {@code essentiaAmount} as it was ({@code :149-151}); the port keeps
  *       that quirk through {@link EntityGolemBase#setEssentia(Aspect, int)}.</li>
@@ -114,9 +119,7 @@ public class AIEssentiaGather extends GolemGoal {
             // AIEssentiaGather.java:43-59 — a transport (jar / reservoir / anything
             // that can output to the home face) holding essentia the golem may take.
             final boolean reachable = te instanceof TileJarFillable
-                    // SEAM: the original's second clause is
-                    // `te instanceof TileEssentiaReservoir` (:45) — that tile is not
-                    // shipped in this tree (transport branch), so it is absent here.
+                    || te instanceof TileEssentiaReservoir // original :45
                     || etrans.canOutputTo(facing);
             if (reachable && etrans.getEssentiaAmount(facing) > 0
                     && essentiaMatches(etrans, facing)) {
@@ -172,8 +175,11 @@ public class AIEssentiaGather extends GolemGoal {
             // from the top face.
             facing = Direction.UP;
         }
-        // SEAM: the reservoir clause (`facing = ((TileEssentiaReservoir) te).facing`,
-        // :106-108) needs the unshipped reservoir tile.
+        if (te instanceof TileEssentiaReservoir reservoir) {
+            // AIEssentiaGather.java:106-108 — the reservoir is read through its
+            // OWN facing face, wherever the wand aimed it.
+            facing = reservoir.facing;
+        }
 
         // AIEssentiaGather.java:111-113 — nothing to take.
         if (ta.getEssentiaAmount(facing) == 0) {
@@ -184,14 +190,18 @@ public class AIEssentiaGather extends GolemGoal {
         }
         Aspect aspect = ta.getEssentiaType(facing);
         if (aspect == null) {
-            // DEVIATION: ForgeDirection.UNKNOWN has no 1.21.1 Direction; null is the
-            // "the tile's own contents" face and every transport in this tree answers
-            // it with its internal aspect (:128).
-            aspect = ta.getEssentiaType(null);
+            // DEVIATION: ForgeDirection.UNKNOWN has no 1.21.1 Direction; the
+            // shipped stand-in is TubeTransportLogic.ANY (the "face does not
+            // matter" argument, TubeTransportLogic.java:62) and every transport
+            // in this tree reads it as its internal aspect (:128).
+            aspect = ta.getEssentiaType(TubeTransportLogic.ANY);
         }
         int amountInSource = ta.getEssentiaAmount(facing);
-        // SEAM: the reservoir clause `qq = ((TileEssentiaReservoir) te).containerContains(a)`
-        // (:132-134) needs the unshipped reservoir tile.
+        if (te instanceof TileEssentiaReservoir reservoir) {
+            // AIEssentiaGather.java:132-134 — the reservoir's figure is what its
+            // container actually holds of the chosen aspect, not the whole mix.
+            amountInSource = reservoir.containerContains(aspect);
+        }
 
         // AIEssentiaGather.java:136 — the carry clamp. min(available, carryLimit - carried).
         final int want = Math.min(amountInSource, this.golem.getCarryLimit() - this.golem.getEssentiaAmount());
@@ -224,7 +234,7 @@ public class AIEssentiaGather extends GolemGoal {
         }
         final boolean compatible = carried == null
                 || carried.equals(transport.getEssentiaType(facing))
-                || carried.equals(transport.getEssentiaType(null));
+                || carried.equals(transport.getEssentiaType(TubeTransportLogic.ANY));
         return compatible && carriedAmount < this.golem.getCarryLimit();
     }
 
