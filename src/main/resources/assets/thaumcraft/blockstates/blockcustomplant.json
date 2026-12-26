@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blockcustomplant_greatwood_sapling"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blockcustomplant_silverwood_sapling"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blockcustomplant_shimmerleaf"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blockcustomplant_cinderpearl"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blockcustomplant_purifier_seed"
+    },
+    "variant=5": {
+      "model": "thaumcraft:block/blockcustomplant_manashroom"
+    }
+  }
+}

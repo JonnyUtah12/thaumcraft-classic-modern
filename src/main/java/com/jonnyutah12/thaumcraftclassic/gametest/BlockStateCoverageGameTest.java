@@ -141,7 +141,7 @@ public final class BlockStateCoverageGameTest {
      * the card that ships the art.
      */
     private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
-            "blockcustomplant", "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
+            "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
             "blockfluidpure", "blockportaleldritch");
 
     private BlockStateCoverageGameTest() {
