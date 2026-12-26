@@ -102,6 +102,22 @@ public class TileEldritchLock extends BlockEntity
     }
 
     /**
+     * The original's client branch of {@code updateTick}
+     * ({@code TileEldritchLock.java:40-48}): the fuse counter ran on both
+     * sides, so the client kept its own {@code count} copy — the renderer's
+     * column depth shrinks with it ({@code a < 5 - (count + u*5)/20}).
+     * 1.21.1 has no client BE ticker, so the BER's render hook drives this at
+     * the original's 20 Hz cadence (the crystallizer/tube-family precedent).
+     * The pump sound stays the server ticker's: the original's client-side
+     * {@code playSound} was the same audio the server broadcast.
+     */
+    public void clientTick() {
+        if (count != -1) {
+            count++;
+        }
+    }
+
+    /**
      * The original's {@code doBossSpawn()} minus the room build (see
      * {@link EldritchBossRoomHost}): chime, boss counter, announcement, room
      * hand-off, and the node sparkle refresh.

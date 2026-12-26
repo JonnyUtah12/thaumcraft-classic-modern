@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.tiles;
 
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogOuterLands;
+import com.jonnyutah12.thaumcraftclassic.world.outerlands.EldritchRealmValues;
 import com.jonnyutah12.thaumcraftclassic.world.outerlands.OuterLands;
 import com.jonnyutah12.thaumcraftclassic.world.outerlands.TeleporterThaumcraft;
 import net.minecraft.core.BlockPos;
@@ -120,6 +121,23 @@ public class TileEldritchPortal extends BlockEntity {
             return;
         }
         checkPlayers((ServerLevel) level);
+    }
+
+    /**
+     * The original's client branch of {@code updateTick}
+     * ({@code TileEldritchPortal.java:46-48}): the client walks
+     * {@code opencount} up to 30, which drives the renderer's open animation
+     * ({@code scale = min(5, opencount + f)/5}, {@code scaley = min(30,
+     * opencount + f)/30}). 1.21.1 has no client BE ticker, so the BER's
+     * render hook drives this at the original's 20 Hz cadence (the
+     * crystallizer/tube-family precedent). The same branch's
+     * {@code thaumcraft:evilportal} sparkle every 250 ticks is an unported
+     * particle and rides the FX lane.
+     */
+    public void clientTick() {
+        if (opencount < EldritchRealmValues.PORTAL_OPEN_CAP) {
+            opencount++;
+        }
     }
 
     /**
