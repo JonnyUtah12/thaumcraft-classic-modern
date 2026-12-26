@@ -383,6 +383,8 @@
   "tc.resonator2": "Suction %1$s %2$s",
   "tc.resonator3": "Untyped",
   "tc.visdiscount": "Vis discount",
+  "entity.minecraft.villager.thaumcraft.wizard": "Wizard",
+  "entity.minecraft.villager.thaumcraft.banker": "Banker",
   "entity.thaumcraft.wisp": "Wisp",
   "entity.thaumcraft.firebat": "Firebat",
   "entity.thaumcraft.brainyzombie": "Angry Zombie",
