@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -298,8 +299,8 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
         for (final Direction face : Direction.values()) {
             final float[] uv16 = TubeFamilyWorldArt.autoUv16(from, to, face);
             final float[] uv = {
-                sprite.getU(Math.floorMod(uv16[0], 16.0F)), sprite.getV(Math.floorMod(uv16[1], 16.0F)),
-                sprite.getU(Math.floorMod(uv16[2], 16.0F)), sprite.getV(Math.floorMod(uv16[3], 16.0F))};
+                sprite.getU(Mth.positiveModulo(uv16[0], 16.0F)), sprite.getV(Mth.positiveModulo(uv16[1], 16.0F)),
+                sprite.getU(Mth.positiveModulo(uv16[2], 16.0F)), sprite.getV(Mth.positiveModulo(uv16[3], 16.0F))};
             MachineBoxTessellation.quadFace(pose, consumer, uv,
                     ext[0], ext[1], ext[2], ext[3], ext[4], ext[5], face, light, overlay, r, g, b);
         }
