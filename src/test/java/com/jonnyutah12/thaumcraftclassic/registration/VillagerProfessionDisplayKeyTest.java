@@ -48,6 +48,27 @@ class VillagerProfessionDisplayKeyTest {
     }
 
     @Test
+    void professionSkinPathKeepsTheNamespaceAndNamesTheRegistryPath() {
+        // VillagerProfessionLayer.getResourceLocation applies location.withPath(
+        // "textures/entity/villager/profession/" + path + ".png") to the
+        // registry key — withPath keeps the namespace, so a modded profession's
+        // clothing rides the mod's own namespace and the file name is the
+        // registry path (the banker's original moneychanger.png therefore
+        // rides as banker.png; asset-mapping.csv records the move,
+        // t_9325fdb4).
+        assertEquals("thaumcraft:textures/entity/villager/profession/wizard.png",
+                CatalogVillagerProfessions.professionSkinPath(
+                        ResourceLocation.fromNamespaceAndPath("thaumcraft", "wizard")).toString());
+        assertEquals("thaumcraft:textures/entity/villager/profession/banker.png",
+                CatalogVillagerProfessions.professionSkinPath(
+                        ResourceLocation.fromNamespaceAndPath("thaumcraft", "banker")).toString());
+        // The vanilla branch keeps the minecraft namespace.
+        assertEquals("minecraft:textures/entity/villager/profession/farmer.png",
+                CatalogVillagerProfessions.professionSkinPath(
+                        ResourceLocation.withDefaultNamespace("farmer")).toString());
+    }
+
+    @Test
     void bothLabelsShipInEnUs() {
         final JsonObject lang;
         try (InputStream in = VillagerProfessionDisplayKeyTest.class

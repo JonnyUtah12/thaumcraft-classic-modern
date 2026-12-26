@@ -208,6 +208,24 @@ def textureDirectoryRenames = [
         'items' : 'item',
 ]
 
+// The wizard/banker villager skins rename per file, not per directory
+// (TC-M5-05c-fu3 asset lane, kanban t_9325fdb4). 1.21.1 derives a profession's
+// clothing path from the profession's registry key: VillagerProfessionLayer
+// .getResourceLocation applies location.withPath(...) to
+// BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession), keeping the
+// namespace — thaumcraft:wizard resolves
+// thaumcraft:textures/entity/villager/profession/wizard.png and
+// thaumcraft:banker resolves .../banker.png. The original shipped the wizard
+// skin under the matching name (ClientProxy.java:460) but the banker skin as
+// moneychanger.png (ClientProxy.java:461), so only the banker's file name
+// changes — the registry key decides it. docs/asset-mapping.csv records the
+// same targets and OriginalTextureOverlayTest guards both sides, like the
+// sound map above.
+def villagerSkinRenames = [
+        'thaumcraft/textures/models/wizard.png'      : 'thaumcraft/textures/entity/villager/profession/wizard.png',
+        'thaumcraft/textures/models/moneychanger.png': 'thaumcraft/textures/entity/villager/profession/banker.png',
+]
+
 // Captured as a provider so the copy-cleanup below can resolve it at execution
 // time — the configuration cache forbids touching `layout` inside a task action.
 def overlayTexturesOutDir =
@@ -230,11 +248,18 @@ def overlayOriginalAssets = tasks.register("overlayOriginalAssets", Sync) {
         } else if (path.startsWith('thaumcraft/textures/')) {
             // textures/<dir>/<file> -> textures/<modern dir>/<file>, including the
             // paired .mcmeta. Copy-time only: the ARR source tree is never touched.
-            def parts = path.split('/')
-            def renamedDir = parts.length >= 4 ? textureDirectoryRenames[parts[2]] : null
-            if (renamedDir != null) {
-                def target = ['thaumcraft', 'textures', renamedDir] + parts.toList().drop(3)
-                details.relativePath = new RelativePath(true, target as String[])
+            def skinTarget = villagerSkinRenames[path]
+            if (skinTarget != null) {
+                // The two villager profession skins: per-file rename to the path
+                // VillagerProfessionLayer derives from the registry key.
+                details.relativePath = new RelativePath(true, skinTarget.split('/') as String[])
+            } else {
+                def parts = path.split('/')
+                def renamedDir = parts.length >= 4 ? textureDirectoryRenames[parts[2]] : null
+                if (renamedDir != null) {
+                    def target = ['thaumcraft', 'textures', renamedDir] + parts.toList().drop(3)
+                    details.relativePath = new RelativePath(true, target as String[])
+                }
             }
         }
     }

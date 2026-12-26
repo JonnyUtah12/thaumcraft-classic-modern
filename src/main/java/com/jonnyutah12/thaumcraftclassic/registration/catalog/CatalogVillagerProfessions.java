@@ -94,4 +94,24 @@ public final class CatalogVillagerProfessions {
                         ? "" : professionId.getNamespace() + ".")
                 + professionId.getPath();
     }
+
+    /**
+     * The clothing path vanilla's {@code VillagerProfessionLayer} composes for
+     * a profession (TC-M5-05c-fu3 asset lane, t_9325fdb4). Measured: the
+     * layer's {@code getResourceLocation} applies
+     * {@code location.withPath(p -> "textures/entity/villager/profession/"
+     * + p + ".png")} to {@code BuiltInRegistries.VILLAGER_PROFESSION.getKey(
+     * profession)}, and {@code withPath} keeps the namespace — so a modded
+     * profession's skin rides the mod's own namespace and the file name is
+     * the registry path, not the 1.7.10 file name (the banker's original
+     * {@code moneychanger.png}, {@code ClientProxy.java:461}, therefore
+     * rides as {@code banker.png}; the overlay renames it at copy time,
+     * {@code build.gradle} {@code villagerSkinRenames}). This is the single
+     * home of that composition: the asset-mapping contract
+     * ({@code OriginalTextureOverlayTest}) and the game probe both read it,
+     * so a rename cannot drift one side.
+     */
+    public static ResourceLocation professionSkinPath(final ResourceLocation professionId) {
+        return professionId.withPath(p -> "textures/entity/villager/profession/" + p + ".png");
+    }
 }

@@ -148,4 +148,37 @@ public final class VillagerProfessionGameTest {
         }
         helper.succeed();
     }
+
+    /**
+     * The clothing path the game derives for each profession resolves at the
+     * path the asset lane publishes (TC-M5-05c-fu3 asset lane, t_9325fdb4).
+     * Vanilla's {@code VillagerProfessionLayer} composes
+     * {@code BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession)}
+     * {@code .withPath("textures/entity/villager/profession/" + path + ".png")}
+     * — withPath keeps the namespace, so the skins ride the thaumcraft
+     * namespace and the file name is the registry path (the banker's original
+     * moneychanger.png therefore rides as banker.png; docs/asset-mapping.csv
+     * + build.gradle villagerSkinRenames carry the move). Pinning the live
+     * registry key against the published literals means a profession rename
+     * cannot silently orphan its skin.
+     */
+    @GameTest(template = "empty")
+    public static void professionSkinsResolveAtThePublishedProfessionLayerPaths(
+            final GameTestHelper helper) {
+        final Map<String, String> published = Map.of(
+                "wizard", "thaumcraft:textures/entity/villager/profession/wizard.png",
+                "banker", "thaumcraft:textures/entity/villager/profession/banker.png");
+        for (final Map.Entry<String, VillagerProfession> entry : SHIPPED) {
+            final ResourceLocation key =
+                    BuiltInRegistries.VILLAGER_PROFESSION.getKey(entry.getValue());
+            helper.assertTrue(key != null,
+                    "profession " + entry.getKey() + " is not in BuiltInRegistries.VILLAGER_PROFESSION");
+            final ResourceLocation skin = CatalogVillagerProfessions.professionSkinPath(key);
+            helper.assertTrue(published.get(entry.getKey()).equals(skin.toString()),
+                    entry.getKey() + " resolves its skin at " + skin
+                            + " but the asset lane publishes " + published.get(entry.getKey())
+                            + " (docs/asset-mapping.csv)");
+        }
+        helper.succeed();
+    }
 }
