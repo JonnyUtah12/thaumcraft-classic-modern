@@ -6,6 +6,12 @@
         "custom_model_data": 1
       },
       "model": "thaumcraft:itemmeta/blockmagicallog_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "thaumcraft:itemmeta/blockmagicallog_2"
     }
   ]
 }

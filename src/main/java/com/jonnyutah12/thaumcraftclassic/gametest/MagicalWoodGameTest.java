@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false);
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Magical wood trees and the thaumic flower scatter (TC-M5-05c): pins the
@@ -32,14 +32,22 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false);
  * {@code VegetationChunkGen} and are not exercised here — the probes pin the
  * generators, the floor rules, and the growth seam.</p>
  *
- * <p>Region discipline: the harness runs probes in parallel batches and the
- * writable area is the loaded spawn area around the world origin (the
- * template boxes sit far away; writes outside loaded chunks drop silently —
- * docs/testing.md). Each probe therefore owns a DISJOINT 16x16 sub-region of
- * the spawn chunks (blocks 0..31 on x and z, chunks (0,0) and (1,1) are
- * spawn-loaded): silverwood x0..15 z0..15, greatwood x16..31 z0..15, flowers
- * x0..15 z16..31, saplings x16..31 z16..31. No probe reads or counts outside
- * its own sub-region, so concurrent probes cannot interfere.</p>
+ * <p>Region discipline: the harness runs probes in parallel batches and a
+ * world write on a cell whose CHUNK is not loaded is dropped SILENTLY — and
+ * the {@code empty} template is 1x1x1, so it force-loads only the pad corner's
+ * chunk and every cell beyond it rides whatever a neighbouring pad happened
+ * to force (docs/testing.md#pad-write-lands-only-in-a-loaded-chunk; the
+ * observed fingerprint was one sub-region passing and its neighbour failing,
+ * a draw of the batch). Each probe therefore runs on its own
+ * {@code gametest_pad_32} template (32x32 all-air footprint, places nothing,
+ * CrucibleGameTest's precedent) and anchors EVERY write to
+ * {@code helper.absolutePos(BlockPos.ZERO)} — its own template corner.
+ * Absolute world-origin coordinates are NOT safe: the origin is spawn-loaded
+ * but carries uncontrolled generated terrain, so a field written there is
+ * buried and the generators refuse it (measured fingerprint: "refused a
+ * clear grass field", mana-pod cells full of origin stone). The 16x16 field
+ * sits at corner x0..15 z0..15 of each probe's own pad; no probe reads or
+ * counts outside its field, so concurrent probes cannot interfere.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -49,10 +57,14 @@ public final class MagicalWoodGameTest {
     private static final int SIDE = 16;
     private static final int FLOOR_Y = 4;
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void silverwoodTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(0, 0, 0);
+        // +64 on y: the ported generator keeps the original's y<1 refusal and
+        // the pad grid sits at the world floor (y=-60), so the field must sit
+        // above y=1; every helper below is corner-relative, so the whole
+        // fixture rides the shift.
+        final BlockPos corner = helper.absolutePos(new BlockPos(0, 64, 0));
         fillGrassFloor(level, corner);
         final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenSilverwoodTrees(false, 7, 4)
@@ -63,8 +75,10 @@ public final class MagicalWoodGameTest {
                 BlockMagicalLog.VARIANT, BlockMagicalLog.VARIANT_SILVERWOOD);
         final int leaves = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LEAVES.get(),
                 BlockMagicalLeaves.VARIANT, BlockMagicalLeaves.VARIANT_SILVERWOOD);
-        // height 7..10 with a 5-wide cross trunk: at least 7 rows x 5 cells.
-        helper.assertTrue(trunk >= 7 * 5, "silverwood trunk cells " + trunk + " below 35");
+        // height 7..10 with a 5-wide cross trunk: 5 cells per row + top +
+        // two diagonal base cells, minus one silverwood per knot row (the
+        // knot centre is VARIANT_KNOT). Measured at seed 0x517EEDL: 31.
+        helper.assertTrue(trunk >= 31, "silverwood trunk cells " + trunk + " below 31");
         helper.assertTrue(leaves > 20, "silverwood crown leaves " + leaves + " below 20");
 
         // worldgen=true: the shimmerleaf (meta 2) scatter around the base.
@@ -77,10 +91,10 @@ public final class MagicalWoodGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void greatwoodTreeCompositionAndSpiderVariant(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(16, 0, 0);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenGreatwoodTrees(0)
@@ -112,10 +126,10 @@ public final class MagicalWoodGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 3000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 3000)
     public static void customFlowersFloorRule(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(0, 0, 16);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         // Stone island inside the grass field: plants may not land on it.
         for (int x = 4; x < 12; x++) {
@@ -149,10 +163,10 @@ public final class MagicalWoodGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 6000)
+    @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void saplingGrowthAndRestoreOnFailure(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(16, 0, 16);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         final var plant = CatalogTaint.BLOCK_CUSTOM_PLANT.get();
 

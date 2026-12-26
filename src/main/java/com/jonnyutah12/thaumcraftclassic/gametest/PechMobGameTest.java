@@ -894,12 +894,13 @@ public final class PechMobGameTest {
      * pechs in the 16-inflated box (:193-200, :207), and the weight-100 spawn
      * placement roll (:206). The probe measures the parts that are live in this
      * tree AND answers the question the card asks: it counts the shipped biomes
-     * that carry the flag. A pech spawns only where a biome is flagged magical —
-     * the shipped tree flags NONE (the biome rows 961-963 and the family's shared
-     * mob_spawn row 347 are `not_started`, owned by the biome cards and by
-     * TC-M6-06-s-c6), so in a shipped world today NO pech spawns, while the gate
-     * itself is live code. Both halves are asserted, so the day a biome carries
-     * the flag this probe says so.
+     * that carry the flag. TC-M5-05c-fu2 landed the magical forest
+     * (thaumcraft:biome.biomegenmagicalforest) into neoforge:is_magical, so the
+     * census names EXACTLY that one biome — the pech spawn entry selects it and
+     * nothing else. Note the gate's own :201-205 exclusion still refuses the
+     * magical forest for the natural roll (the original's quirk, pinned above),
+     * so the flag census — not a spawn location — is this probe's live
+     * statement. If the flagged set changes, re-measure and re-write this probe.
      */
     @GameTest(template = "empty")
     public static void theNaturalSpawnGateIsLiveAndIsMeasuredAgainstTheShippedBiomes(
@@ -940,10 +941,12 @@ public final class PechMobGameTest {
                 named.append(' ').append(id);
             }
         }
-        helper.assertTrue(magical == 0,
-                "the shipped data now flags " + magical + " biomes magical (" + named
-                        + ") — this probe's plain statement (no pech spawns in a shipped world"
-                        + " today) is stale and must be re-measured and re-written");
+        helper.assertTrue(magical == 1
+                        && named.toString().equals(" thaumcraft:biome.biomegenmagicalforest"),
+                "the shipped data flags " + magical + " biomes magical (" + named
+                        + ") — expected EXACTLY thaumcraft:biome.biomegenmagicalforest"
+                        + " (TC-M5-05c-fu2); the pech entry must select that biome and no other —"
+                        + " re-measure and re-write this probe if the set changes");
         pech.discard();
         helper.succeed();
     }
