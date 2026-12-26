@@ -45,11 +45,13 @@ import java.awt.Color;
  * byte {@code face}) and touches the world. The read wipes the whole list when
  * its {@code visSize()} exceeds {@code maxAmount} (41-43) — reproduced.</p>
  *
- * <p>Out of scope, with cards: the renderer (the OBJ shell, the fill height and
- * the stress particles, TC-M7-01) and the client ticker that drives the wand
- * display fields and the creak (TC-M7-01/TC-M7-05) — the client half
- * ({@link #clientTick()}) is ported so that card drives real state, exactly as
- * the crystallizer's did. The break spill rides the shipped flux seam
+ * <p>Landed since (TC-M7-01-r7c / t_2868091e): the renderer — the OBJ shell,
+ * the fill liquid, the facing rotation — and the render hook that drives
+ * {@link #clientTick()} at the original's once-per-tick cadence. Measured
+ * against the client branch below (196-232), the earlier deferral had called
+ * the stress cue particles: it is not — the stress cue is the fill-gated
+ * creak and the tint lerp toward the rotating display aspect, both carried
+ * by {@link #clientTick()}. The break spill rides the shipped flux seam
  * ({@code FluxModel.FluxSource.RESERVOIR_OVERFLOW_*}, design record
  * docs/architecture/flux.md: the original's scattered goo/gas block placements
  * are the port's per-chunk flux quanta).</p>
@@ -134,9 +136,10 @@ public class TileEssentiaReservoir extends BlockEntity
      * every twentieth tick through the stored aspects, and integrates the
      * current colour toward the display aspect's own at the stored ramp.
      *
-     * <p>The ticker that drives this lands with the renderer card (TC-M7-01) —
-     * the crystallizer's client half is deferred the same way — but the
-     * computation is the original's and is pinned headlessly by the probe.</p>
+     * <p>The driver landed with the renderer card (TC-M7-01-r7c): the
+     * {@code ReservoirBlockEntityRenderer} calls this on the lane's 50ms gate
+     * — the original's once-per-game-tick cadence. The computation is the
+     * original's and is pinned headlessly by the probe.</p>
      */
     public void clientTick() {
         if (level == null) {

@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -105,5 +106,29 @@ class ReservoirRenderersTest {
                 "the sheet is the block atlas, where animatedglow's ticker runs");
         assertTrue(source.contains("LIGHTMAP"),
                 "the brightness-200 override rides the lightmap");
+    }
+
+    @Test
+    void blockModelShipsTheOriginalsAlphaPass() throws IOException {
+        // The original block returned getRenderBlockPass 1 (:55-57) — the box
+        // texture carries fully transparent pixels. The NeoForge model hint is
+        // the port-side pass, the answer blockcosmeticopaque_v2 ships.
+        final Path model = repoRoot().resolve(
+                "src/main/resources/assets/thaumcraft/models/block/blockessentiareservoir.json");
+        assertTrue(Files.isRegularFile(model), "the r1 block model must ship");
+        assertTrue(Files.readString(model, StandardCharsets.UTF_8).contains("\"render_type\": \"translucent\""),
+                "the alpha-pass rides the render_type hint (the warded-glass precedent)");
+    }
+
+    @Test
+    void tileAndBlockDeferralPhrasesAreClosed() throws IOException {
+        final String tile = Files.readString(main("tiles", "TileEssentiaReservoir.java"), StandardCharsets.UTF_8);
+        assertFalse(tile.contains("stress particles"),
+                "measured: the client branch draws no particles — the stress cue is the creak + tint lerp");
+        assertFalse(tile.contains("lands with the renderer card (TC-M7-01)"),
+                "the clientTick driver landed — the deferral phrase must be gone");
+        final String block = Files.readString(main("blocks", "BlockEssentiaReservoir.java"), StandardCharsets.UTF_8);
+        assertFalse(block.contains("Out of scope with cards"),
+                "the tile art and the alpha pass landed — the block's deferral phrase must be gone");
     }
 }
