@@ -32,6 +32,22 @@ public final class ModWorldgen {
     public static final DeferredHolder<Feature<?>, TcOreFeature> TC_ORE =
             FEATURES.register("tc_ore", () -> new TcOreFeature(TcOreConfiguration.CODEC));
 
+    /**
+     * The {@code BiomeGenMagicalForest.decorate()} replay (TC-M5-05c-fu2),
+     * referenced from the magical-forest biome JSON's {@code features[]}.
+     */
+    public static final DeferredHolder<Feature<?>, MagicalForestDecorationFeature>
+            MAGICAL_FOREST_DECORATION =
+            FEATURES.register("magical_forest_decoration", MagicalForestDecorationFeature::new);
+
+    /**
+     * The {@code BiomeGenTaint.decorate()} + {@code decorateSpecial()} replay
+     * (TC-M5-05c-fu2), referenced from the taint biome JSON's {@code
+     * features[]} — the wiring that biome JSON's {@code _comment} anticipated.
+     */
+    public static final DeferredHolder<Feature<?>, TaintDecorationFeature> TAINT_DECORATION =
+            FEATURES.register("taint_decoration", TaintDecorationFeature::new);
+
     /** Passes positions only while the named TC config option is enabled. */
     public static final DeferredHolder<PlacementModifierType<?>, PlacementModifierType<ConfigGatePlacement>>
             CONFIG_GATE = PLACEMENT_TYPES.register("config_gate", () -> () -> ConfigGatePlacement.CODEC);

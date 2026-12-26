@@ -149,17 +149,19 @@ public final class VegetationChunkGen {
     /**
      * The original's {@code generateSilverwood}: one column in the chunk; the
      * tree grows iff the biome is not the magical forest, not taint, and is
-     * MAGICAL-type or one of the two hill biomes. The magical-forest biome is
-     * unported (row {@code biome.BiomeGenMagicalForest}), so its exclusion is
-     * vacuous until the biome lane lands it; the taint exclusion is live via
-     * {@link BiomeAura#isTaintBiome}.
+     * MAGICAL-type or one of the two hill biomes. The magical-forest
+     * exclusion is live via {@link TcBiomes#MAGICAL_FOREST} (the biome landed
+     * with TC-M5-05c-fu2 and joins the MAGICAL tag, so the original's
+     * {@code biome != magicalForest} clause must be explicit now); the taint
+     * exclusion is live via {@link BiomeAura#isTaintBiome}.
      */
     static boolean generateSilverwood(final ServerLevel level, final Random random, final ChunkPos pos) {
         final int x = pos.x * 16 + random.nextInt(16);
         final int z = pos.z * 16 + random.nextInt(16);
         final int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
         final Holder<Biome> biome = level.getBiome(new BlockPos(x, y, z));
-        final boolean generate = !BiomeAura.isTaintBiome(biome)
+        final boolean generate = !biome.is(TcBiomes.MAGICAL_FOREST)
+                && !BiomeAura.isTaintBiome(biome)
                 && (biome.is(MAGICAL_TYPE)
                     || biome.is(FOREST_HILLS)
                     || biome.is(BIRCH_FOREST_HILLS));
