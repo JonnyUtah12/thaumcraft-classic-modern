@@ -227,7 +227,7 @@ def B(b): return (TAG_BYTE, b)
 def I(i): return (TAG_INT, i)
 def F(x): return (TAG_FLOAT, x)
 def D(x): return (TAG_DOUBLE, x)
-def IA(xs): return (TAG_INTARR, list(xs))
+def IA(xs): return (TAG_LIST, (TAG_INT, list(xs)))  # vanilla stores size/pos as LIST of IntTag (StructureTemplate.load reads getList(key, 3))
 def DA(xs): return (TAG_LIST, (TAG_DOUBLE, list(xs)))
 
 
