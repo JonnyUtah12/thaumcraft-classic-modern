@@ -1,0 +1,37 @@
+{
+  "textures": {
+    "shell": "thaumcraft:models/centrifuge"
+  },
+  "elements": [
+    {
+      "from": [4, 0, 4],
+      "to": [12, 16, 12],
+      "faces": {
+        "down": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#shell"
+        },
+        "up": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#shell"
+        },
+        "north": {
+          "uv": [4, 0, 12, 16],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [4, 0, 12, 16],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [4, 0, 12, 16],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [4, 0, 12, 16],
+          "texture": "#shell"
+        }
+      }
+    }
+  ]
+}

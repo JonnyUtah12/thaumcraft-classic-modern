@@ -51,7 +51,10 @@ import java.util.List;
  * <p>Out of scope, with their cards: the client-side vent particles and the
  * {@code thaumcraft:creak}/fizz sounds (TC-M7-01/TC-M7-05 — the venting
  * <em>counter</em>, which does gate the transport pass, is ported), and the
- * tube's extended-run renderer (TC-M7-01).</p>
+ * tube's extended-run renderer: TC-M7-01-r1 (t_3ddab480) shipped the
+ * per-variant blockstates as the static stand-in, and the connection-driven
+ * run extension rides the tile-renderer card (TC-M7-01-r7 / t_b53c8766,
+ * BD-62).</p>
  */
 public class TileTube extends BlockEntity implements IEssentiaTransport, IWandable, WandRayTracer.Traceable {
 
