@@ -67,6 +67,21 @@ class VillageWizardTradesTest {
         public double nextGaussian() {
             throw new UnsupportedOperationException("the trade rows draw bounded ints");
         }
+
+        @Override
+        public void setSeed(final long seed) {
+            // the scripted stream answers from its list; seeds are inert
+        }
+
+        @Override
+        public RandomSource fork() {
+            return this;
+        }
+
+        @Override
+        public net.minecraft.world.level.levelgen.PositionalRandomFactory forkPositional() {
+            return null;
+        }
     }
 
     private static ResourceLocation tc(final String path) {

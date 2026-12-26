@@ -83,6 +83,21 @@ public final class VillageWizardTradesGameTest {
         public double nextGaussian() {
             return 0D;
         }
+
+        @Override
+        public void setSeed(final long seed) {
+            // the zero stream ignores seeds
+        }
+
+        @Override
+        public RandomSource fork() {
+            return this;
+        }
+
+        @Override
+        public net.minecraft.world.level.levelgen.PositionalRandomFactory forkPositional() {
+            return null;
+        }
     }
 
     private static ItemStack metaStack(final ResourceLocation id, final int count, final int meta) {
@@ -160,12 +175,14 @@ public final class VillageWizardTradesGameTest {
             final ItemStack expectedResult =
                     metaStack(row.sell(), row.sellCount(), row.sellMeta());
             helper.assertTrue(ItemStack.isSameItemSameComponents(offer.getBaseCostA(), expectedCost),
-                    "row :" + row.line() + " cost is " + offer.getBaseCostA().describeId()
+                    "row :" + row.line() + " cost is "
+                            + BuiltInRegistries.ITEM.getKey(offer.getBaseCostA().getItem())
                             + " x" + offer.getBaseCostA().getCount() + " meta "
                             + offer.getBaseCostA().get(ModDataComponents.ITEM_META.get())
                             + ", expected " + row.buy() + " x" + row.buyCount() + " meta " + row.buyMeta());
             helper.assertTrue(ItemStack.isSameItemSameComponents(offer.getResult(), expectedResult),
-                    "row :" + row.line() + " result is " + offer.getResult().describeId()
+                    "row :" + row.line() + " result is "
+                            + BuiltInRegistries.ITEM.getKey(offer.getResult().getItem())
                             + " x" + offer.getResult().getCount() + " meta "
                             + offer.getResult().get(ModDataComponents.ITEM_META.get())
                             + ", expected " + row.sell() + " x" + row.sellCount() + " meta " + row.sellMeta());
