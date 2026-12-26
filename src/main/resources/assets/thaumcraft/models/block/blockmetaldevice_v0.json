@@ -1,11 +1,194 @@
 {
-  "parent": "minecraft:block/cube",
   "textures": {
     "down": "thaumcraft:block/crucible2",
     "up": "thaumcraft:block/crucible1",
     "north": "thaumcraft:block/crucible3",
     "south": "thaumcraft:block/crucible3",
     "west": "thaumcraft:block/crucible3",
-    "east": "thaumcraft:block/crucible3"
-  }
+    "east": "thaumcraft:block/crucible3",
+    "inner": "thaumcraft:block/crucible5",
+    "floor": "thaumcraft:block/crucible6"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#down"
+        },
+        "up": {
+          "texture": "#up"
+        },
+        "north": {
+          "texture": "#north"
+        },
+        "south": {
+          "texture": "#south"
+        },
+        "west": {
+          "texture": "#west"
+        },
+        "east": {
+          "texture": "#east"
+        }
+      }
+    },
+    {
+      "from": [
+        1.968,
+        0.0,
+        0.0
+      ],
+      "to": [
+        1.978,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#inner"
+        },
+        "south": {
+          "texture": "#inner"
+        },
+        "west": {
+          "texture": "#inner"
+        },
+        "east": {
+          "texture": "#inner"
+        }
+      }
+    },
+    {
+      "from": [
+        14.022,
+        0.0,
+        0.0
+      ],
+      "to": [
+        14.032,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#inner"
+        },
+        "south": {
+          "texture": "#inner"
+        },
+        "west": {
+          "texture": "#inner"
+        },
+        "east": {
+          "texture": "#inner"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        0.0,
+        1.968
+      ],
+      "to": [
+        16.0,
+        16.0,
+        1.978
+      ],
+      "faces": {
+        "down": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#inner"
+        },
+        "south": {
+          "texture": "#inner"
+        },
+        "west": {
+          "texture": "#inner"
+        },
+        "east": {
+          "texture": "#inner"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        0.0,
+        14.022
+      ],
+      "to": [
+        16.0,
+        16.0,
+        14.032
+      ],
+      "faces": {
+        "down": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#inner"
+        },
+        "south": {
+          "texture": "#inner"
+        },
+        "west": {
+          "texture": "#inner"
+        },
+        "east": {
+          "texture": "#inner"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        4.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        4.0,
+        16.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#floor"
+        },
+        "up": {
+          "texture": "#floor"
+        }
+      }
+    }
+  ]
 }

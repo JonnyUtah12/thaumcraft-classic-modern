@@ -1,30 +1,165 @@
 {
   "variants": {
-    "variant=0": {
+    "variant=0,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v0"
     },
-    "variant=1": {
+    "variant=0,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v0"
+    },
+    "variant=0,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v0"
+    },
+    "variant=0,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v0"
+    },
+    "variant=0,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v0"
+    },
+    "variant=0,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v0"
+    },
+    "variant=1,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v1"
     },
-    "variant=2": {
+    "variant=1,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v1"
+    },
+    "variant=1,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v1"
+    },
+    "variant=1,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v1_on"
+    },
+    "variant=1,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v1_on"
+    },
+    "variant=1,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v1_on"
+    },
+    "variant=2,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v2"
     },
-    "variant=3": {
+    "variant=2,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v2_s1"
+    },
+    "variant=2,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v2_s2"
+    },
+    "variant=2,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v2"
+    },
+    "variant=2,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v2_s1"
+    },
+    "variant=2,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v2_s2"
+    },
+    "variant=3,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v3"
     },
-    "variant=4": {
+    "variant=3,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v3_s1"
+    },
+    "variant=3,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v3_s2"
+    },
+    "variant=3,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v3"
+    },
+    "variant=3,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v3_s1"
+    },
+    "variant=3,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v3_s2"
+    },
+    "variant=4,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v4"
     },
-    "variant=5": {
+    "variant=4,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v4"
+    },
+    "variant=4,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v4"
+    },
+    "variant=4,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v4"
+    },
+    "variant=4,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v4"
+    },
+    "variant=4,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v4"
+    },
+    "variant=5,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v5"
     },
-    "variant=6": {
+    "variant=5,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v5"
+    },
+    "variant=5,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v5"
+    },
+    "variant=5,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v5"
+    },
+    "variant=5,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v5"
+    },
+    "variant=5,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v5"
+    },
+    "variant=6,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v6"
     },
-    "variant=7": {
+    "variant=6,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v6"
+    },
+    "variant=6,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v6"
+    },
+    "variant=6,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v6"
+    },
+    "variant=6,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v6"
+    },
+    "variant=6,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v6"
+    },
+    "variant=7,active=false,setting=0": {
       "model": "thaumcraft:block/blockwoodendevice_v7"
     },
-    "variant=8": {
+    "variant=7,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v7"
+    },
+    "variant=7,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v7"
+    },
+    "variant=7,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v7"
+    },
+    "variant=7,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v7"
+    },
+    "variant=7,active=true,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v7"
+    },
+    "variant=8,active=false,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v8"
+    },
+    "variant=8,active=false,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v8"
+    },
+    "variant=8,active=false,setting=2": {
+      "model": "thaumcraft:block/blockwoodendevice_v8"
+    },
+    "variant=8,active=true,setting=0": {
+      "model": "thaumcraft:block/blockwoodendevice_v8"
+    },
+    "variant=8,active=true,setting=1": {
+      "model": "thaumcraft:block/blockwoodendevice_v8"
+    },
+    "variant=8,active=true,setting=2": {
       "model": "thaumcraft:block/blockwoodendevice_v8"
     }
   }
