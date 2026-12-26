@@ -183,4 +183,49 @@ public final class TubeFamilyWorldArt {
         }
         return ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/pipe_1");
     }
+
+    // ---- the filter's tinted core (BlockTubeRenderer.java:199-217) --------
+
+    /**
+     * The filter core sprite — the original's {@code icon[4]}
+     * ({@code pipe_filter_core}), drawn over the static shell with the
+     * {@code TileTubeFilter.aspectFilter} colour (white when no filter is
+     * set). The r1 static model drops this element so the BER can tint it.
+     */
+    public static final ResourceLocation FILTER_CORE_SPRITE =
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/pipe_filter_core");
+
+    /**
+     * The filter core box extents: {@code W6-0.03125 .. W10+0.03125} on every
+     * axis (BlockTubeRenderer.java:215) — 5.5/16 .. 10.5/16, as
+     * {@code {fx, fy, fz, tx, ty, tz}} in block units.
+     */
+    public static final float[] FILTER_CORE = {
+        5.5F / 16.0F, 5.5F / 16.0F, 5.5F / 16.0F, 10.5F / 16.0F, 10.5F / 16.0F, 10.5F / 16.0F};
+
+    /**
+     * The vanilla auto-UV rect (16-space, {@code {u0, v0, u1, v1}} with v=0 at
+     * the top) implied by a box's extents — the same rect the r1 block models
+     * bake for their run boxes (compare {@code blocktube_tube.json}: the X-run
+     * [0,7,7]-[16,9,9] gets [0,7,16,9] on every side face). The overhang stubs
+     * and the filter core reuse it so their texture lines up with the static
+     * run across the block edge.
+     */
+    public static float[] autoUv16(final float[] from, final float[] to,
+            final net.minecraft.core.Direction face) {
+        final float a0 = from[0] * 16.0F;
+        final float b0 = to[0] * 16.0F;
+        final float a1 = from[1] * 16.0F;
+        final float b1 = to[1] * 16.0F;
+        final float a2 = from[2] * 16.0F;
+        final float b2 = to[2] * 16.0F;
+        return switch (face) {
+            case DOWN -> new float[] {a0, 16.0F - b2, b0, 16.0F - a2};
+            case UP -> new float[] {a0, a2, b0, b2};
+            case NORTH -> new float[] {16.0F - b0, 16.0F - b1, 16.0F - a0, 16.0F - a1};
+            case SOUTH -> new float[] {a0, 16.0F - b1, b0, 16.0F - a1};
+            case WEST -> new float[] {a2, 16.0F - b1, b2, 16.0F - a1};
+            case EAST -> new float[] {16.0F - b2, 16.0F - b1, 16.0F - a2, 16.0F - a1};
+        };
+    }
 }

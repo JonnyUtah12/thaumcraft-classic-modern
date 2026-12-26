@@ -174,4 +174,34 @@ class TubeFamilyWorldArtTest {
         // no other plate geometry (the wheel is the rod box + this quad only).
         assertFalse(TubeFamilyWorldArt.VALVE_ROD.from()[1] != 2 / 16.0F);
     }
+
+    // ---- the auto-UV of the overhang stubs and the filter core -----------
+
+    @Test
+    void autoUvMatchesTheBakedRunRects() {
+        // The r1 models bake these exact rects for their run boxes
+        // (blocktube_tube.json), so the stubs line up across the block edge.
+        final float[] xRunFrom = {0.0F, 7 / 16.0F, 7 / 16.0F};
+        final float[] xRunTo = {1.0F, 9 / 16.0F, 9 / 16.0F};
+        assertArrayEquals(new float[] {0, 7, 16, 9},
+                TubeFamilyWorldArt.autoUv16(xRunFrom, xRunTo, Direction.SOUTH), EPS);
+        assertArrayEquals(new float[] {0, 7, 16, 9},
+                TubeFamilyWorldArt.autoUv16(xRunFrom, xRunTo, Direction.UP), EPS);
+        assertArrayEquals(new float[] {7, 7, 9, 9},
+                TubeFamilyWorldArt.autoUv16(xRunFrom, xRunTo, Direction.WEST), EPS);
+        final float[] yRunFrom = {7 / 16.0F, 0.0F, 7 / 16.0F};
+        final float[] yRunTo = {9 / 16.0F, 1.0F, 9 / 16.0F};
+        assertArrayEquals(new float[] {7, 0, 9, 16},
+                TubeFamilyWorldArt.autoUv16(yRunFrom, yRunTo, Direction.NORTH), EPS);
+        assertArrayEquals(new float[] {7, 7, 9, 9},
+                TubeFamilyWorldArt.autoUv16(yRunFrom, yRunTo, Direction.DOWN), EPS);
+    }
+
+    @Test
+    void filterCoreIsTheOriginalBoxOnTheCoreSprite() {
+        // BlockTubeRenderer.java:215: W6-0.03125 .. W10+0.03125 = 5.5/16 .. 10.5/16.
+        assertArrayEquals(new float[] {5.5F / 16.0F, 5.5F / 16.0F, 5.5F / 16.0F,
+                10.5F / 16.0F, 10.5F / 16.0F, 10.5F / 16.0F}, TubeFamilyWorldArt.FILTER_CORE, EPS);
+        assertEquals("thaumcraft:block/pipe_filter_core", TubeFamilyWorldArt.FILTER_CORE_SPRITE.toString());
+    }
 }

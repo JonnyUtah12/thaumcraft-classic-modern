@@ -195,4 +195,23 @@ class MachineBlockEntityRenderersTest {
         assertTrue(tube.contains("sendBlockUpdated"),
                 "checkVenting must push the sync the way the original fired the block event");
     }
+
+    @Test
+    void tubeRendererDrawsRunOverhangsAndFilterTintFromThePlan() throws IOException {
+        assumeTrue(Files.isRegularFile(main("TubeFamilyBlockEntityRenderer.java")), "renderer missing");
+        final String renderer = Files.readString(main("TubeFamilyBlockEntityRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(renderer.contains("overhangBox") && renderer.contains("renderExtendedTube"),
+                "the run-extension overhang gate (connectable + renderExtendedTube) must ride the plan");
+        assertTrue(renderer.contains("runSprite") && renderer.contains("autoUv16"),
+                "the overhang stubs draw the variant run sprite with the baked auto-UV");
+        assertTrue(renderer.contains("FILTER_CORE") && renderer.contains("aspectFilter"),
+                "the filter core box rides the plan and tints with the aspectFilter");
+        // The static filter model must not bake the tintable core — the BER
+        // draws it (same rule as the valve wheel above).
+        final String filterModel = Files.readString(repoRoot().resolve(
+                        "src/main/resources/assets/thaumcraft/models/block/blocktube_filter.json"),
+                StandardCharsets.UTF_8);
+        assertFalse(filterModel.contains("pipe_filter_core"),
+                "blocktube_filter must not bake the core sprite — the BER draws the tinted core");
+    }
 }

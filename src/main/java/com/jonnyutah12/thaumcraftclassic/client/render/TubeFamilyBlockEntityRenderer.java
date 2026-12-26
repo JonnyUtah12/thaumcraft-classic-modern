@@ -1,12 +1,15 @@
 package com.jonnyutah12.thaumcraftclassic.client.render;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.EssentiaTransportHelper;
+import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaTransport;
 import com.jonnyutah12.thaumcraftclassic.client.fx.TcEffects;
 import com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans;
 import com.jonnyutah12.thaumcraftclassic.render.art.TubeFamilyWorldArt;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTube;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeBuffer;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeFilter;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeOneway;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeRestrict;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeValve;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -91,6 +94,12 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
         }
         if (tile instanceof TileTubeOneway oneway) {
             renderAimedArrow(oneway, pose, buffers, packedLight, packedOverlay);
+        }
+        if (tile instanceof IEssentiaTransport transport) {
+            renderRunOverhangs(tile, transport, runVariant(tile), pose, buffers, packedLight, packedOverlay);
+        }
+        if (tile instanceof TileTubeFilter filter) {
+            renderFilterCore(filter, pose, buffers, packedLight, packedOverlay);
         }
     }
 
@@ -210,6 +219,90 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
         final var pos = tube.getBlockPos();
         TcEffects.spawn(level, TcFxPlans.vent(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 v[0], v[1], v[2], VENT_SPREAD, tube.ventColor, level.getRandom()));
+    }
+
+    /**
+     * The connection-driven run extension overhang
+     * ({@code BlockTubeRenderer.renderWorldBlock}:120-174): when a connectable
+     * neighbour answers {@code renderExtendedTube()}, the run box reaches past
+     * the block edge by {@code W6}. The r1 static model already draws the
+     * in-block run to the face; these are the pieces outside the block, in the
+     * variant's run sprite. The original's bellows branch is a no-op here —
+     * the port's bellows is not an {@code IEssentiaTransport}, so
+     * {@code getConnectableTile} never returns one.
+     */
+    private void renderRunOverhangs(final BlockEntity tile, final IEssentiaTransport transport,
+            final int variant, final PoseStack pose, final MultiBufferSource buffers,
+            final int packedLight, final int packedOverlay) {
+        final Level level = tile.getLevel();
+        if (level == null) {
+            return;
+        }
+        for (final Direction side : Direction.values()) {
+            if (!transport.isConnectable(side)) {
+                continue;
+            }
+            final BlockEntity te = EssentiaTransportHelper.getConnectableTile(level, tile.getBlockPos(), side);
+            if (te instanceof IEssentiaTransport neighbour && neighbour.renderExtendedTube()) {
+                final TextureAtlasSprite sprite = Minecraft.getInstance()
+                        .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                        .apply(TubeFamilyWorldArt.runSprite(variant));
+                final VertexConsumer consumer =
+                        buffers.getBuffer(RenderType.entityCutoutNoCull(sprite.atlasLocation()));
+                atlasBox(pose, consumer, sprite, TubeFamilyWorldArt.overhangBox(side),
+                        packedLight, packedOverlay, 1.0F, 1.0F, 1.0F);
+            }
+        }
+    }
+
+    /**
+     * The filter's tinted core ({@code BlockTubeRenderer.java:199-217}): the
+     * {@code pipe_filter_core} box over the static shell, tinted with the
+     * {@code aspectFilter} colour — white while no filter aspect is set,
+     * exactly like the original's {@code r = g = b = 1.0F} default.
+     */
+    private void renderFilterCore(final TileTubeFilter filter, final PoseStack pose,
+            final MultiBufferSource buffers, final int packedLight, final int packedOverlay) {
+        final int color = filter.aspectFilter == null ? 0xFFFFFF : filter.aspectFilter.getColor();
+        final TextureAtlasSprite sprite = Minecraft.getInstance()
+                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(TubeFamilyWorldArt.FILTER_CORE_SPRITE);
+        final VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(sprite.atlasLocation()));
+        atlasBox(pose, consumer, sprite, TubeFamilyWorldArt.FILTER_CORE, packedLight, packedOverlay,
+                TcFxPlans.red(color), TcFxPlans.green(color), TcFxPlans.blue(color));
+    }
+
+    /** The blockTube metadata of the tile's run sprite (buffer 4, restrict 5, else 0). */
+    private static int runVariant(final BlockEntity tile) {
+        if (tile instanceof TileTubeBuffer) {
+            return 4;
+        }
+        if (tile instanceof TileTubeRestrict) {
+            return 5;
+        }
+        return 0;
+    }
+
+    /**
+     * Draw a block-unit-extent box with the vanilla auto-UV of its extents
+     * (the same rect the r1 models bake for the static run, so the texture
+     * lines up across the block edge). UVs outside 0..16 — the overhang stubs
+     * reach past the block — wrap mod 16, giving a continuous pipe pattern
+     * where the original's atlas bleed would have.
+     */
+    private static void atlasBox(final PoseStack pose, final VertexConsumer consumer,
+            final TextureAtlasSprite sprite, final float[] ext, final int light, final int overlay,
+            final float r, final float g, final float b) {
+        final float[] from = {ext[0], ext[1], ext[2]};
+        final float[] to = {ext[3], ext[4], ext[5]};
+        for (final Direction face : Direction.values()) {
+            final float[] uv16 = TubeFamilyWorldArt.autoUv16(from, to, face);
+            final float[] uv = {
+                sprite.getU(Math.floorMod(uv16[0], 16.0F)), sprite.getV(Math.floorMod(uv16[1], 16.0F)),
+                sprite.getU(Math.floorMod(uv16[2], 16.0F)), sprite.getV(Math.floorMod(uv16[3], 16.0F))};
+            MachineBoxTessellation.quadFace(pose, consumer, uv,
+                    ext[0], ext[1], ext[2], ext[3], ext[4], ext[5], face, light, overlay, r, g, b);
+        }
     }
 
     /** Apply a {@code facingStack} of {@code {ax, ay, az, degrees}} rows in order. */
