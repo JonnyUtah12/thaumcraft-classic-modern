@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blocktaintfibres_fibres"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blocktaintfibres_grass1"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blocktaintfibres_grass2"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blocktaintfibres_stalk"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blocktaintfibres_stalk_mature"
+    }
+  }
+}

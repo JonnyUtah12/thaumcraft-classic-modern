@@ -63,8 +63,9 @@ public final class CatalogTaint {
             DeferredRegister.create(Registries.ITEM, ThaumcraftClassic.MOD_ID);
 
     /**
-     * Taint crust (0) / soil (1) / flesh (2) / dead taint flowers (3) — the
-     * original's metadata verbatim, with the spread, gravity, decay and step
+     * Taint crust (0) / soil (1) / flesh (2) — the metas the original's code
+     * writes (its name table's 4th entry, dead taint flowers, is dead: nothing
+     * writes meta 3, BD-18), with the spread, gravity, decay and step
      * poison of {@link TaintManager}.
      */
     public static final DeferredHolder<Block, BlockTaint> BLOCK_TAINT =

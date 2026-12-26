@@ -94,19 +94,22 @@ public final class BlockStateCoverageGameTest {
      * texture, which is exactly the defect class the 9 dead SPINE-3 models
      * showed.
      */
-    private static final Map<String, List<String>> VANILLA_PARENT_KEYS = Map.of(
-            "minecraft:block/cube", List.of("down", "up", "north", "south", "east", "west"),
-            "minecraft:block/cube_all", List.of("all"),
-            "minecraft:block/slab", List.of("bottom", "top", "side"),
-            "minecraft:block/slab_top", List.of("bottom", "top", "side"),
-            "minecraft:block/stairs", List.of("texture"),
-            "minecraft:block/door_bottom_right", List.of("bottom"),
-            "minecraft:block/door_top_right", List.of("top"),
-            "minecraft:block/door_bottom_right_open", List.of("bottom"),
-            "minecraft:block/door_top_right_open", List.of("top"),
+    private static final Map<String, List<String>> VANILLA_PARENT_KEYS = Map.ofEntries(
+            Map.entry("minecraft:block/cube", List.of("down", "up", "north", "south", "east", "west")),
+            Map.entry("minecraft:block/cube_all", List.of("all")),
+            // vanilla cross (the shipped-plants parent the taint grass/stalk models
+            // use, TC-M7-01-r2): one "cross" key, aliased to "particle" by the parent
+            Map.entry("minecraft:block/cross", List.of("cross")),
+            Map.entry("minecraft:block/slab", List.of("bottom", "top", "side")),
+            Map.entry("minecraft:block/slab_top", List.of("bottom", "top", "side")),
+            Map.entry("minecraft:block/stairs", List.of("texture")),
+            Map.entry("minecraft:block/door_bottom_right", List.of("bottom")),
+            Map.entry("minecraft:block/door_top_right", List.of("top")),
+            Map.entry("minecraft:block/door_bottom_right_open", List.of("bottom")),
+            Map.entry("minecraft:block/door_top_right_open", List.of("top")),
             // vanilla air declares no geometry and reads no texture key — the model for the
             // metas 4.2.3.5 declines to draw (stone device 3 "air", BlockStoneDeviceRenderer:263)
-            "minecraft:block/air", List.of());
+            Map.entry("minecraft:block/air", List.of()));
 
     /**
      * SPINE-4 (t_4f36e7d7) shipped blockstates for the 29 registered blocks its
@@ -114,10 +117,16 @@ public final class BlockStateCoverageGameTest {
      * (t_3ddab480) has already shipped the tube and the essentia reservoir off the
      * list — {@code blockstates/blocktube.json} with eight per-variant models over
      * the published {@code pipe_*} sprites, and the reservoir's W2..W14 shell box
-     * over its published {@code essentiareservoir} sprite. The eight ids left here
-     * — the taint pair, the eldritch stone / air / portal trio, the death-essence
-     * and pure-essence fluid carriers, and the custom plant — are the deferral
-     * {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
+     * over its published {@code essentiareservoir} sprite — and TC-M7-01-r2
+     * (t_a84dd6c5) the taint pair: {@code blockstates/blocktaint.json} maps the
+     * three {@code variant} metas to per-meta {@code cube_all} models over the
+     * published {@code taint_crust}/{@code taint_soil}/{@code fleshblock} sprites
+     * (the original's per-meta icon resolution), and {@code blockstates/
+     * blocktaintfibres.json} draws the fibres' bottom plate plus four crosses over
+     * the published {@code taintgrass1/2} and {@code taint_spore_stalk_1/2}
+     * sprites. The six ids left here — the eldritch stone / air / portal trio, the
+     * death-essence and pure-essence fluid carriers, and the custom plant — are
+     * the deferral {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
      * already records ("blockstates for 51 of 52 blocks are still missing", carried
      * forward by BD-62 and owned by the SPINE-4 follow-up cards). They render
      * the missing-model cube in
@@ -132,8 +141,8 @@ public final class BlockStateCoverageGameTest {
      * the card that ships the art.
      */
     private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
-            "blockcustomplant", "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
-            "blockfluidpure", "blockportaleldritch", "blocktaint", "blocktaintfibres");
+            "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
+            "blockfluidpure", "blockportaleldritch");
 
     private BlockStateCoverageGameTest() {
     }

@@ -68,12 +68,32 @@ import com.jonnyutah12.thaumcraftclassic.worldgen.WorldGenSilverwoodTrees;
  * <p>Deferred to the rows that own them: the shimmerleaf / cinderpearl /
  * manashroom crop growth and the manashroom's {@code entityInside} potion
  * effect (the plants row; this card refuses to guess which 1.7.10 {@code
- * Potion} field {@code field_76431_k} is), and every icon, model and particle
- * (TC-M5-07). Nothing here is a stub with an invented threshold: a deferred
+ * Potion} field {@code field_76431_k} is), and the ambient particles
+ * (TC-M5-07; the icons and models landed with TC-M7-01-r3, below). Nothing here
+ * is a stub with an invented threshold: a deferred
  * rule is not implemented at all, and its numbers stay in the reference
  * tree. The sapling growth of metas 0/1 ({@code growGreatTree} / {@code
  * growSilverTree}) landed with TC-M5-05c (see {@link #randomTick}) once
  * {@code WorldGenGreatwoodTrees} / {@code WorldGenSilverwoodTrees} existed.</p>
+ *
+ * <p>The block art landed on TC-M7-01-r3 (t_0fc87b01):
+ * {@code blockstates/blockcustomplant.json} maps the six metas to
+ * {@code minecraft:block/cross} models over the published per-meta icon array
+ * ({@code BlockCustomPlant.java:46-51}): variant 0 {@code greatwoodsapling},
+ * 1 {@code silverwoodsapling}, 2 {@code shimmerleaf}, 3 {@code cinderpearl},
+ * 4 {@code purifier_seed}, 5 {@code manashroom}. The item model parents
+ * variant 0's model (the original's item-side icon array
+ * {@code BlockCustomPlantItem.java:26-31} starts at the same sprite). The bloom
+ * (variant 4) is the recorded deviation: the original's block-side
+ * {@code getIcon} answers {@code blank} for meta 4 side 0
+ * ({@code BlockCustomPlant.java:59-60}) because the bloom's in-world art is the
+ * growth-driven {@code TileEtherealBloomRenderer} — the wisp strip, the
+ * crystal-capacitor shell and the four stalk + eight leaf quads, all scaled by
+ * the tile's {@code growthCounter}. That art is tile-driven (BD-62) and rides
+ * t_b53c8766; the static model ships the seed sprite (the original's
+ * {@code icon[4]}, the item-side icon for that meta) as the block's stand-in,
+ * and the {@code purifier_stalk}/{@code purifier_leaves} sprites stay
+ * renderer-owned until that card lands.</p>
  */
 public class BlockCustomPlant extends Block implements net.minecraft.world.level.block.EntityBlock {
 
