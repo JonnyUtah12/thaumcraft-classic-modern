@@ -153,4 +153,25 @@ class MachineBlockEntityRenderersTest {
         assertFalse(json.contains("pipe_valve"),
                 "blocktube_valve must not bake the wheel sprite — the BER draws the aimed, spinning wheel");
     }
+
+    @Test
+    void tubeRendererDrawsBufferMarkersAndOnewayArrowFromThePlan() throws IOException {
+        assumeTrue(Files.isRegularFile(main("TubeFamilyBlockEntityRenderer.java")), "renderer missing");
+        final String source = Files.readString(main("TubeFamilyBlockEntityRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("chokedSides") && source.contains("openSides"),
+                "the buffer marker gate (choked + open + connectable) must ride the tile state");
+        assertTrue(source.contains("MARKER_COLOR_CLOSED") && source.contains("MARKER_COLOR_CHOKED"),
+                "the marker tints (red closed / blue choked) must ride the plan");
+        assertTrue(source.contains("MARKER_SCALE") && source.contains("MARKER_DROP_Y"),
+                "the marker scale/drop transform must ride the plan");
+        assertTrue(source.contains("facingStack(dir.getOpposite())"),
+                "the buffer facing transform uses the opposite direction (TileTubeBufferRenderer.java:25-32)");
+        assertTrue(source.contains("ONEWAY_COLOR") && source.contains("ONEWAY_SCALE")
+                        && source.contains("ONEWAY_ROD_COUNT"),
+                "the oneway aimed arrow (three tinted rods) must ride the plan");
+        assertTrue(source.contains("facing.getOpposite()"),
+                "the oneway arrow draws only when the source side connects (TileTubeOnewayRenderer.java:22-26)");
+        assertTrue(source.contains("WeakHashMap"),
+                "the client-tick gate is per tile — tubes are dense, the BER instance is shared per type");
+    }
 }

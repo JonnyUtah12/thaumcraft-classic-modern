@@ -1,18 +1,24 @@
 package com.jonnyutah12.thaumcraftclassic.client.render;
 
+import com.jonnyutah12.thaumcraftclassic.aspect.EssentiaTransportHelper;
 import com.jonnyutah12.thaumcraftclassic.render.art.TubeFamilyWorldArt;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTube;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeBuffer;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeOneway;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeValve;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Direction;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -36,7 +42,10 @@ import org.joml.Vector3f;
  * <p>The client tick (the valve's wheel lerp, the vent countdown) has no
  * ticker in 1.21.1 — {@code BlockTube.getTicker} returns null on the client —
  * so the render hook drives it at the original's 20 Hz cadence, the
- * crystallizer/focal-manipulator precedent.</p>
+ * crystallizer/focal-manipulator precedent. Unlike those one-per-base machines
+ * the tubes are dense, so the gate is per tile (the BER instance is shared by
+ * every tile of a type; one wall-clock stamp per tile keeps each tube on its
+ * own 20 Hz schedule).</p>
  */
 @OnlyIn(Dist.CLIENT)
 public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
@@ -44,7 +53,8 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
     /** The original's tick period: the client branches ran once per game tick. */
     private static final long TICK_INTERVAL_MS = 50L;
 
-    private long lastTickMs = 0L;
+    /** Per-tile wall-clock stamp of the last driven client tick. */
+    private final WeakHashMap<BlockEntity, Long> lastTickMs = new WeakHashMap<>();
 
     public TubeFamilyBlockEntityRenderer(final BlockEntityRendererProvider.Context context) {
         // The plan reads the tile every frame; the context is unused.
@@ -54,14 +64,22 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
     public void render(final T tile, final float partialTick, final PoseStack pose,
             final MultiBufferSource buffers, final int packedLight, final int packedOverlay) {
         final long now = System.currentTimeMillis();
-        if (now - lastTickMs >= TICK_INTERVAL_MS) {
-            lastTickMs = now;
+        final Long stamp = lastTickMs.get(tile);
+        final boolean ticked = stamp == null || now - stamp >= TICK_INTERVAL_MS;
+        if (ticked) {
+            lastTickMs.put(tile, now);
             if (tile instanceof TileTube tube) {
                 tube.clientTick();
             }
         }
         if (tile instanceof TileTubeValve valve) {
             renderWheel(valve, pose, buffers, packedLight, packedOverlay);
+        }
+        if (tile instanceof TileTubeBuffer buffer) {
+            renderChokeMarkers(buffer, pose, buffers, packedLight, packedOverlay);
+        }
+        if (tile instanceof TileTubeOneway oneway) {
+            renderAimedArrow(oneway, pose, buffers, packedLight, packedOverlay);
         }
     }
 
@@ -98,6 +116,70 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
                 new float[] {plate.getU0(), plate.getV0(), plate.getU1(), plate.getV1()},
                 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F,
                 net.minecraft.core.Direction.SOUTH, packedLight, packedOverlay);
+        pose.popPose();
+        pose.popPose();
+    }
+
+    /**
+     * The buffer's choke markers (TileTubeBufferRenderer.renderEntityAt): per
+     * choked + open + connectable side, the ValveRod box on the
+     * {@code dir.getOpposite()} facing stack, scaled 1.2/1.0/1.2 and dropped
+     * 0.5, red when the side is closed ({@code choked == 2}) else blue.
+     */
+    private void renderChokeMarkers(final TileTubeBuffer buffer, final PoseStack pose,
+            final MultiBufferSource buffers, final int packedLight, final int packedOverlay) {
+        final Level level = buffer.getLevel();
+        if (level == null) {
+            return;
+        }
+        final VertexConsumer rod = buffers.getBuffer(RenderType.entityCutout(TubeFamilyWorldArt.VALVE_TEXTURE));
+        for (final Direction dir : Direction.values()) {
+            if (buffer.chokedSides[dir.ordinal()] != 0 && buffer.openSides[dir.ordinal()]
+                    && EssentiaTransportHelper.getConnectableTile(level, buffer.getBlockPos(), dir) != null) {
+                pose.pushPose();
+                pose.translate(0.5F, 0.5F, 0.5F);
+                applyStack(pose, TubeFamilyWorldArt.facingStack(dir.getOpposite()));
+                pose.pushPose();
+                final float[] tint = buffer.chokedSides[dir.ordinal()] == 2
+                        ? TubeFamilyWorldArt.MARKER_COLOR_CLOSED
+                        : TubeFamilyWorldArt.MARKER_COLOR_CHOKED;
+                pose.scale(TubeFamilyWorldArt.MARKER_SCALE[0], TubeFamilyWorldArt.MARKER_SCALE[1],
+                        TubeFamilyWorldArt.MARKER_SCALE[2]);
+                pose.translate(0.0F, TubeFamilyWorldArt.MARKER_DROP_Y, 0.0F);
+                MachineBoxTessellation.box(pose, rod, TubeFamilyWorldArt.VALVE_ROD,
+                        packedLight, packedOverlay, tint[0], tint[1], tint[2]);
+                pose.popPose();
+                pose.popPose();
+            }
+        }
+    }
+
+    /**
+     * The directional tube's aimed arrow (TileTubeOnewayRenderer): three
+     * ValveRod rods stacked downward, tinted (0.45, 0.5, 1.0), drawn whenever
+     * the source side (opposite the aim) has a connectable tile.
+     */
+    private void renderAimedArrow(final TileTubeOneway oneway, final PoseStack pose,
+            final MultiBufferSource buffers, final int packedLight, final int packedOverlay) {
+        final Level level = oneway.getLevel();
+        if (level != null && EssentiaTransportHelper.getConnectableTile(
+                level, oneway.getBlockPos(), oneway.facing.getOpposite()) == null) {
+            return;
+        }
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        applyStack(pose, TubeFamilyWorldArt.facingStack(oneway.facing));
+        pose.pushPose();
+        pose.scale(TubeFamilyWorldArt.ONEWAY_SCALE[0], TubeFamilyWorldArt.ONEWAY_SCALE[1],
+                TubeFamilyWorldArt.ONEWAY_SCALE[2]);
+        pose.translate(0.0F, TubeFamilyWorldArt.ONEWAY_FIRST_DROP_Y, 0.0F);
+        final VertexConsumer rod = buffers.getBuffer(RenderType.entityCutout(TubeFamilyWorldArt.VALVE_TEXTURE));
+        for (int i = 0; i < TubeFamilyWorldArt.ONEWAY_ROD_COUNT; i++) {
+            MachineBoxTessellation.box(pose, rod, TubeFamilyWorldArt.VALVE_ROD, packedLight, packedOverlay,
+                    TubeFamilyWorldArt.ONEWAY_COLOR[0], TubeFamilyWorldArt.ONEWAY_COLOR[1],
+                    TubeFamilyWorldArt.ONEWAY_COLOR[2]);
+            pose.translate(0.0F, TubeFamilyWorldArt.ONEWAY_ROD_STEP_Y, 0.0F);
+        }
         pose.popPose();
         pose.popPose();
     }

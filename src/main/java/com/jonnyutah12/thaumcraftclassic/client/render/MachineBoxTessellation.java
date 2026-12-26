@@ -22,20 +22,34 @@ public final class MachineBoxTessellation {
     /** Draw one legacy box (block-unit extents, per-face UV rects) white at the given light. */
     public static void box(final PoseStack pose, final VertexConsumer consumer,
             final LegacyBoxArt.PartBox part, final int light, final int overlay) {
+        box(pose, consumer, part, light, overlay, 1.0F, 1.0F, 1.0F);
+    }
+
+    /**
+     * Draw one legacy box tinted — the tube family's choke markers and aimed
+     * rod ride the same {@code ModelTubeValve} box the valve wheel draws, but
+     * the original coloured them with {@code glColor3f} before
+     * {@code model.render()} ({@code TileTubeBufferRenderer.java:35-42},
+     * {@code TileTubeOnewayRenderer.java:39-46}); the entity vertex format's
+     * colour attribute is the 1.21.1 equivalent.
+     */
+    public static void box(final PoseStack pose, final VertexConsumer consumer,
+            final LegacyBoxArt.PartBox part, final int light, final int overlay,
+            final float r, final float g, final float b) {
         final float[] f = part.from();
         final float[] t = part.to();
         quadFace(pose, consumer, part.uvSouth(), f[0], f[1], f[2], t[0], t[1], f[2],
-                Direction.SOUTH, light, overlay);
+                Direction.SOUTH, light, overlay, r, g, b);
         quadFace(pose, consumer, part.uvNorth(), f[0], f[1], t[2], t[0], t[1], t[2],
-                Direction.NORTH, light, overlay);
+                Direction.NORTH, light, overlay, r, g, b);
         quadFace(pose, consumer, part.uvEast(), t[0], f[1], f[2], t[0], t[1], t[2],
-                Direction.EAST, light, overlay);
+                Direction.EAST, light, overlay, r, g, b);
         quadFace(pose, consumer, part.uvWest(), f[0], f[1], f[2], f[0], t[1], t[2],
-                Direction.WEST, light, overlay);
+                Direction.WEST, light, overlay, r, g, b);
         quadFace(pose, consumer, part.uvUp(), f[0], t[1], f[2], t[0], t[1], t[2],
-                Direction.UP, light, overlay);
+                Direction.UP, light, overlay, r, g, b);
         quadFace(pose, consumer, part.uvDown(), f[0], f[1], t[2], t[0], f[1], f[2],
-                Direction.DOWN, light, overlay);
+                Direction.DOWN, light, overlay, r, g, b);
     }
 
     /** Draw one legacy box translated by its pixel-unit rotation-point pivot. */
@@ -58,6 +72,16 @@ public final class MachineBoxTessellation {
             final float[] uv, final float x0, final float y0, final float z0,
             final float x1, final float y1, final float z1,
             final Direction normal, final int light, final int overlay) {
+        quadFace(pose, consumer, uv, x0, y0, z0, x1, y1, z1, normal, light, overlay,
+                1.0F, 1.0F, 1.0F);
+    }
+
+    /** The same quad with a vertex tint (the {@code glColor3f} equivalent). */
+    public static void quadFace(final PoseStack pose, final VertexConsumer consumer,
+            final float[] uv, final float x0, final float y0, final float z0,
+            final float x1, final float y1, final float z1,
+            final Direction normal, final int light, final int overlay,
+            final float r, final float g, final float b) {
         final float u0 = uv[0];
         final float v0 = uv[1];
         final float u1 = uv[2];
@@ -76,7 +100,7 @@ public final class MachineBoxTessellation {
             final float[] c = corners[corner];
             consumer.addVertex(pose.last(), c[0], c[1], c[2])
                     .setUv(us[corner], vs[corner])
-                    .setColor(255, 255, 255, 255)
+                    .setColor((int) (r * 255.0F), (int) (g * 255.0F), (int) (b * 255.0F), 255)
                     .setLight(light)
                     .setOverlay(overlay)
                     .setNormal(pose.last(), normal.getStepX(), normal.getStepY(), normal.getStepZ());
