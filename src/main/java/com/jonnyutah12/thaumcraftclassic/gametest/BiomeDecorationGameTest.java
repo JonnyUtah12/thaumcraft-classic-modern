@@ -97,7 +97,21 @@ public final class BiomeDecorationGameTest {
         // and a log directly above, so the FIRST walk step is the attempt.
         final BlockPos cell = corner.offset(8, FLOOR_Y + 1, 8);
         fillPodFixture(level, corner, cell);
-        paintBiome(level, cell, TcBiomes.MAGICAL_FOREST);
+        // Paint the whole 16x16 quadrant, not just the cell's column:
+        // level.getBiome is BiomeManager's zoom/fiddle lookup — per axis it
+        // reads (pos-2)>>2 or that +1, i.e. a quart cell NEIGHBOURING the
+        // queried block, and which one it picks is a function of the world
+        // seed (BiomeManager#getBiome + getFiddledDistance). A single-column
+        // paint leaves that pick free to read an unpainted neighbour — a
+        // seed-rate flake (measured at 702b1f1b: CI red on both arms, local
+        // green on the same sha). Biomes are regions, not columns; paint the
+        // region. Blocks 0..15 cover quart cells 0..3, a superset of every
+        // zoom candidate of the cell at 8.
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                paintBiome(level, corner.offset(dx, FLOOR_Y + 1, dz), TcBiomes.MAGICAL_FOREST);
+            }
+        }
         helper.assertTrue(level.getBiome(cell).is(TcBiomes.MAGICAL_FOREST),
                 "the biome paint did not take at the cell: " + level.getBiome(cell).unwrapKey()
                         + " | cell=" + cell);
@@ -115,8 +129,11 @@ public final class BiomeDecorationGameTest {
                 "mana pod block entity missing");
 
         // Negative half: identical fixture, unpainted biome (plains) — the
-        // thaumcraft:is_magical gate must refuse.
-        final BlockPos neg = corner.offset(14, FLOOR_Y + 1, 14);
+        // thaumcraft:is_magical gate must refuse. Sits at 26 so its own zoom
+        // candidates (quart cells 5..7, blocks 20..31) never touch the
+        // painted quadrant: at the old cell 14 the zoom pick could read the
+        // positive side's paint and flake this half red.
+        final BlockPos neg = corner.offset(26, FLOOR_Y + 1, 26);
         fillPodFixture(level, corner, neg);
         new WorldGenManaPods().generate(level, new Random(0x9AD5L), neg);
         helper.assertTrue(!level.getBlockState(neg).is(CatalogResources.BLOCK_MANA_POD.get()),
