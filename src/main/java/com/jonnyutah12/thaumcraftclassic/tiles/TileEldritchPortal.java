@@ -30,9 +30,11 @@ import java.util.UUID;
  * {@code thaumcraft.common.tiles.TileEldritchPortal}).
  *
  * <p>Original cadence, ported verbatim: the tile updates every tick
- * ({@code canUpdate = true}); on the client it spawns the
- * {@code thaumcraft:evilportal} sparkle every 250 ticks and counts
- * {@code opencount} up to 30 for the portal renderer (TC-M7-02); on the
+ * ({@code canUpdate = true}); on the client it counts
+ * {@code opencount} up to 30 for the portal renderer (TC-M7-01-r7b, driven
+ * by {@link #clientTick()}); the same client branch's
+ * {@code thaumcraft:evilportal} sparkle every 250 ticks is an unported
+ * particle and rides the FX lane; on the
  * server, every 5 ticks it collects every {@code EntityPlayerMP} inside the
  * block box grown by (0.5, 1.0, 0.5) whose mount/passenger slots are free,
  * and for each:</p>
@@ -74,7 +76,7 @@ public class TileEldritchPortal extends BlockEntity {
     public static final BlockEntityTicker<TileEldritchPortal> SERVER_TICKER =
             (level, pos, state, tile) -> tile.serverTick();
 
-    /** The original's open-animation counter for the portal renderer (TC-M7-02). */
+    /** The original's open-animation counter for the portal renderer (TC-M7-01-r7b). */
     public int opencount = -1;
     /** The original's update counter; the player scan runs on {@code count % 5 == 0}. */
     public int count = 0;

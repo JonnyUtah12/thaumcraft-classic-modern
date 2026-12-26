@@ -56,6 +56,8 @@ import java.util.WeakHashMap;
  * original's plane position (block centre on the facing axis, -2..+3 across)
  * — the mirror portal's reduction, BD-58 class; the parallax scroll, the
  * per-layer random tints and the texgen projection are the recorded deltas.
+ * Beyond the original's 512 {@code inrange} gate the window collapses to the
+ * original's else-branch: one grey {@code particlefield32} quad.
  * The tablet rides {@code ItemRenderer.renderStatic} FIXED (the focal
  * manipulator's world-item route) instead of the original's
  * {@code EntityItem + RenderItem.customEntityItem3d} cube draw.</p>
@@ -94,7 +96,14 @@ public final class EldritchLockBlockEntityRenderer implements BlockEntityRendere
         }
         renderFacingIcon(facing, pose, buffers, packedLight, packedOverlay);
         if (EldritchWorldArt.lockHasTunnelPlane(tile.getFacing())) {
-            renderTunnelWindow(facing, pose, buffers);
+            // The original's inrange gate (TileEldritchLockRenderer.java:45):
+            // beyond it every drawPlane* collapses to one grey particlefield32
+            // quad instead of the 16-layer parallax pass.
+            final var player = Minecraft.getInstance().player;
+            final boolean inrange = player != null && player.distanceToSqr(
+                    tile.getBlockPos().getX() + 0.5, tile.getBlockPos().getY() + 0.5,
+                    tile.getBlockPos().getZ() + 0.5) < EldritchWorldArt.INRANGE_DISTANCE_SQ;
+            renderTunnelWindow(facing, inrange, pose, buffers);
         }
     }
 
@@ -188,25 +197,39 @@ public final class EldritchLockBlockEntityRenderer implements BlockEntityRendere
      * original drew them with lighting off), visible from both sides — the
      * mirror's answer to the original's per-function winding.
      */
-    private void renderTunnelWindow(final Direction facing, final PoseStack pose,
-            final MultiBufferSource buffers) {
+    private void renderTunnelWindow(final Direction facing, final boolean inrange,
+            final PoseStack pose, final MultiBufferSource buffers) {
         pose.pushPose();
         final float c = EldritchWorldArt.LOCK_PLANE_AXIS_CENTER;
         final float lo = EldritchWorldArt.LOCK_PLANE_MIN;
         final float hi = EldritchWorldArt.LOCK_PLANE_MAX;
+        final boolean axisZ = facing.getAxis() == Direction.Axis.Z;
+        final Direction normal = axisZ ? Direction.SOUTH : Direction.EAST;
+        final float x0 = axisZ ? lo : c;
+        final float y0 = lo;
+        final float z0 = axisZ ? c : lo;
+        final float x1 = axisZ ? hi : c;
+        final float y1 = hi;
+        final float z1 = axisZ ? c : hi;
+        if (!inrange) {
+            // The original's else-branch: one particlefield32 quad, grey 0.5,
+            // alpha 180, full-bright (the drawPlane* far-view stand-in).
+            final VertexConsumer far =
+                    buffers.getBuffer(RenderType.entityTranslucent(EldritchWorldArt.PARTICLE_FIELD32_TEXTURE));
+            quadNewEntity(pose, far, 0.0F, 0.0F, 1.0F, 1.0F,
+                    x0, y0, z0, x1, y1, z1, normal, LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, false,
+                    EldritchWorldArt.FIELD32_TINT, EldritchWorldArt.FIELD32_TINT,
+                    EldritchWorldArt.FIELD32_TINT, EldritchWorldArt.FIELD32_ALPHA);
+            pose.popPose();
+            return;
+        }
         final VertexConsumer tunnel = buffers.getBuffer(RenderType.entityTranslucent(EldritchWorldArt.TUNNEL_TEXTURE));
         final VertexConsumer field = buffers.getBuffer(EldritchRenderTypes.particleFieldAdditive());
-        if (facing.getAxis() == Direction.Axis.Z) {
-            quadNewEntity(pose, tunnel, 0.0F, 0.0F, 1.0F, 1.0F,
-                    lo, lo, c, hi, hi, c, Direction.SOUTH, LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, false);
-            quadAdditive(pose, field, lo, lo, c, hi, hi, c, Direction.SOUTH);
-        } else {
-            quadNewEntity(pose, tunnel, 0.0F, 0.0F, 1.0F, 1.0F,
-                    c, lo, lo, c, hi, hi, Direction.EAST, LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, false);
-            quadAdditive(pose, field, c, lo, lo, c, hi, hi, Direction.EAST);
-        }
+        quadNewEntity(pose, tunnel, 0.0F, 0.0F, 1.0F, 1.0F,
+                x0, y0, z0, x1, y1, z1, normal, LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, false, 255, 255, 255, 255);
+        quadAdditive(pose, field, x0, y0, z0, x1, y1, z1, normal);
         pose.popPose();
     }
 
@@ -221,7 +244,7 @@ public final class EldritchLockBlockEntityRenderer implements BlockEntityRendere
             final float x0, final float y0, final float z0, final float x1, final float y1, final float z1,
             final Direction normal, final int light, final int overlay) {
         quadNewEntity(pose, consumer, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(),
-                x0, y0, z0, x1, y1, z1, normal, light, overlay, false);
+                x0, y0, z0, x1, y1, z1, normal, light, overlay, false, 255, 255, 255, 255);
     }
 
     /**
@@ -233,7 +256,8 @@ public final class EldritchLockBlockEntityRenderer implements BlockEntityRendere
     private static void quadNewEntity(final PoseStack pose, final VertexConsumer consumer,
             final float u0, final float v0, final float u1, final float v1,
             final float x0, final float y0, final float z0, final float x1, final float y1, final float z1,
-            final Direction normal, final int light, final int overlay, final boolean doubleSided) {
+            final Direction normal, final int light, final int overlay, final boolean doubleSided,
+            final int r, final int g, final int b, final int a) {
         final float[][] corners = corners(normal, x0, y0, z0, x1, y1, z1);
         final float[] us = {u0, u1, u1, u0};
         final float[] vs = {v1, v1, v0, v0};
@@ -244,7 +268,7 @@ public final class EldritchLockBlockEntityRenderer implements BlockEntityRendere
                 final float[] c = corners[at];
                 consumer.addVertex(matrix, c[0], c[1], c[2])
                         .setUv(us[corner], vs[corner])
-                        .setColor(255, 255, 255, 255)
+                        .setColor(r, g, b, a)
                         .setLight(light)
                         .setOverlay(overlay)
                         .setNormal(pose.last(),

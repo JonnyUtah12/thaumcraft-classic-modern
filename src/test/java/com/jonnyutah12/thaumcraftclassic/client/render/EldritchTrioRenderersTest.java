@@ -92,6 +92,8 @@ class EldritchTrioRenderersTest {
                 "the render box is the original's -2.25..+3.25 (the 5x5 window + column)");
         assertTrue(source.contains("TUNNEL_TEXTURE") && source.contains("particleFieldAdditive"),
                 "the tunnel window draws both published sheets");
+        assertTrue(source.contains("PARTICLE_FIELD32_TEXTURE") && source.contains("INRANGE_DISTANCE_SQ"),
+                "beyond the 512 inrange gate the window collapses to the grey particlefield32 stand-in");
     }
 
     @Test

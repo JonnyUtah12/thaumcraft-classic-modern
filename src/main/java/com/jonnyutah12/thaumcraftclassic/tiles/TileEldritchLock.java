@@ -37,8 +37,11 @@ import net.minecraft.world.phys.AABB;
  * icon.</p>
  *
  * <p>The room build itself is handed to {@link EldritchBossRoomHost} — see the
- * provenance note there. The 3.25-cell render box, the client-side sparkles and
- * the per-face icon selection are TC-M7-01/02.</p>
+ * provenance note there. The 3.25-cell render box and the per-face icon
+ * selection landed with TC-M7-01-r7b (t_990609a0): the tunnel-cube column,
+ * the armed tablet, the facing-side {@code deco_2} icon and the tunnel
+ * window draw on the lock's BER, and the client-side fuse copy rides
+ * {@link #clientTick()} driven off that render hook.</p>
  */
 public class TileEldritchLock extends BlockEntity
         implements BlockDeviceBase.TickingDeviceTile, BlockDeviceBase.DeviceItemUseTile {
