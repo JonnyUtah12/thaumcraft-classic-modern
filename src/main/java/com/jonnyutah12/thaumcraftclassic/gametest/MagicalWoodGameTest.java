@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate(false);
 
 /**
  * Magical wood trees and the thaumic flower scatter (TC-M5-05c): pins the
@@ -31,34 +31,44 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * canopy composition is deterministic. Biome gates belong to
  * {@code VegetationChunkGen} and are not exercised here — the probes pin the
  * generators, the floor rules, and the growth seam.</p>
+ *
+ * <p>Region discipline: the harness runs probes in parallel batches and the
+ * writable area is the loaded spawn area around the world origin (the
+ * template boxes sit far away; writes outside loaded chunks drop silently —
+ * docs/testing.md). Each probe therefore owns a DISJOINT 16x16 sub-region of
+ * the spawn chunks (blocks 0..31 on x and z, chunks (0,0) and (1,1) are
+ * spawn-loaded): silverwood x0..15 z0..15, greatwood x16..31 z0..15, flowers
+ * x0..15 z16..31, saplings x16..31 z16..31. No probe reads or counts outside
+ * its own sub-region, so concurrent probes cannot interfere.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MagicalWoodGameTest {
 
-    /** Region side (2x2 chunks) and the grass floor top row. */
-    private static final int SIDE = 32;
+    /** Sub-region side and the grass floor top row. */
+    private static final int SIDE = 16;
     private static final int FLOOR_Y = 4;
 
     @GameTest(template = "empty", timeoutTicks = 6000)
     public static void silverwoodTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        fillGrassFloor(level);
-        final BlockPos base = new BlockPos(16, FLOOR_Y + 1, 16);
+        final BlockPos corner = new BlockPos(0, 0, 0);
+        fillGrassFloor(level, corner);
+        final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenSilverwoodTrees(false, 7, 4)
                 .generate(level, new Random(0x517EEDL), base);
         helper.assertTrue(grown, "silverwood generator refused a clear grass field");
 
-        final int trunk = countVariant(level, CatalogMagicalWood.BLOCK_MAGICAL_LOG.get(),
+        final int trunk = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LOG.get(),
                 BlockMagicalLog.VARIANT, BlockMagicalLog.VARIANT_SILVERWOOD);
-        final int leaves = countVariant(level, CatalogMagicalWood.BLOCK_MAGICAL_LEAVES.get(),
+        final int leaves = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LEAVES.get(),
                 BlockMagicalLeaves.VARIANT, BlockMagicalLeaves.VARIANT_SILVERWOOD);
         // height 7..10 with a 5-wide cross trunk: at least 7 rows x 5 cells.
         helper.assertTrue(trunk >= 7 * 5, "silverwood trunk cells " + trunk + " below 35");
         helper.assertTrue(leaves > 20, "silverwood crown leaves " + leaves + " below 20");
 
         // worldgen=true: the shimmerleaf (meta 2) scatter around the base.
-        final int shimmer = countPlantVariantNear(level, 2, base);
+        final int shimmer = countPlantVariant(level, corner, 2);
         helper.assertTrue(shimmer >= 1, "no shimmerleaf scatter at the silverwood base");
 
         // The original's onPlantGrow twin: grass under the tree became dirt.
@@ -70,15 +80,16 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "empty", timeoutTicks = 6000)
     public static void greatwoodTreeCompositionAndSpiderVariant(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        fillGrassFloor(level);
-        final BlockPos base = new BlockPos(16, FLOOR_Y + 1, 16);
+        final BlockPos corner = new BlockPos(16, 0, 0);
+        fillGrassFloor(level, corner);
+        final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenGreatwoodTrees(0)
                 .generate(level, new Random(0x6BEA77L), base, true);
         helper.assertTrue(grown, "greatwood generator refused a clear grass field");
 
-        final int trunk = countVariant(level, CatalogMagicalWood.BLOCK_MAGICAL_LOG.get(),
+        final int trunk = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LOG.get(),
                 BlockMagicalLog.VARIANT, 0);
-        final int leaves = countVariant(level, CatalogMagicalWood.BLOCK_MAGICAL_LEAVES.get(),
+        final int leaves = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LEAVES.get(),
                 BlockMagicalLeaves.VARIANT, 0);
         helper.assertTrue(trunk >= 20, "greatwood trunk cells " + trunk + " below 20");
         helper.assertTrue(leaves > 20, "greatwood canopy leaves " + leaves + " below 20");
@@ -104,22 +115,23 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "empty", timeoutTicks = 3000)
     public static void customFlowersFloorRule(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        fillGrassFloor(level);
+        final BlockPos corner = new BlockPos(0, 0, 16);
+        fillGrassFloor(level, corner);
         // Stone island inside the grass field: plants may not land on it.
         for (int x = 4; x < 12; x++) {
             for (int z = 4; z < 12; z++) {
-                level.setBlock(new BlockPos(x, FLOOR_Y, z), Blocks.STONE.defaultBlockState(), 0);
+                level.setBlock(corner.offset(x, FLOOR_Y, z), Blocks.STONE.defaultBlockState(), 0);
             }
         }
         new WorldGenCustomFlowers(2).generate(level, new Random(0xF10E5L),
-                new BlockPos(8, FLOOR_Y + 1, 8));
+                corner.offset(8, FLOOR_Y + 1, 8));
 
         int onGrass = 0;
         int onStone = 0;
         for (int x = 0; x < SIDE; x++) {
             for (int z = 0; z < SIDE; z++) {
                 for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 5; y++) {
-                    final BlockPos pos = new BlockPos(x, y, z);
+                    final BlockPos pos = corner.offset(x, y, z);
                     if (level.getBlockState(pos).getBlock() == CatalogTaint.BLOCK_CUSTOM_PLANT.get()) {
                         if (level.getBlockState(pos.below()).is(Blocks.STONE)) {
                             onStone++;
@@ -131,7 +143,7 @@ public final class MagicalWoodGameTest {
             }
         }
         helper.assertTrue(onStone == 0, "flowers landed on stone (" + onStone + ")");
-        // 18 attempts around (8, y, 8) with the stone island eating some —
+        // 18 attempts around the centre with the stone island eating some —
         // at least a few must have found grass.
         helper.assertTrue(onGrass >= 1, "no flowers landed on grass of 18 attempts");
         helper.succeed();
@@ -140,22 +152,23 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "empty", timeoutTicks = 6000)
     public static void saplingGrowthAndRestoreOnFailure(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        fillGrassFloor(level);
+        final BlockPos corner = new BlockPos(16, 0, 16);
+        fillGrassFloor(level, corner);
         final var plant = CatalogTaint.BLOCK_CUSTOM_PLANT.get();
 
         // Greatwood sapling (meta 0) on a clear field grows a greatwood tree.
-        final BlockPos saplingPos = new BlockPos(16, FLOOR_Y + 1, 16);
+        final BlockPos saplingPos = corner.offset(12, FLOOR_Y + 1, 12);
         final BlockState greatSapling = plant.defaultBlockState().setValue(BlockCustomPlant.VARIANT, 0);
         level.setBlock(saplingPos, greatSapling, 0);
         ((com.jonnyutah12.thaumcraftclassic.blocks.BlockCustomPlant) plant)
                 .growGreatTree(level, saplingPos, greatSapling, new Random(0x9A2E5L));
-        final int trunk = countVariant(level, CatalogMagicalWood.BLOCK_MAGICAL_LOG.get(),
+        final int trunk = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LOG.get(),
                 BlockMagicalLog.VARIANT, 0);
         helper.assertTrue(trunk >= 20, "greatwood sapling grew no trunk (logs=" + trunk + ")");
 
         // Silverwood sapling (meta 1) walled in by stone fails and is restored
         // (the original's growSilverTree restore-on-failure).
-        final BlockPos walledPos = new BlockPos(2, FLOOR_Y + 1, 2);
+        final BlockPos walledPos = corner.offset(2, FLOOR_Y + 1, 2);
         final BlockState silverSapling = plant.defaultBlockState().setValue(BlockCustomPlant.VARIANT, 1);
         level.setBlock(walledPos, silverSapling, 0);
         for (int dy = 0; dy <= 12; dy++) {
@@ -178,18 +191,18 @@ public final class MagicalWoodGameTest {
 
     // ---- helpers -----------------------------------------------------------
 
-    private static void fillGrassFloor(final ServerLevel level) {
+    private static void fillGrassFloor(final ServerLevel level, final BlockPos corner) {
         for (int x = 0; x < SIDE; x++) {
             for (int z = 0; z < SIDE; z++) {
                 for (int y = 0; y < FLOOR_Y; y++) {
-                    level.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), 0);
+                    level.setBlock(corner.offset(x, y, z), Blocks.DIRT.defaultBlockState(), 0);
                 }
-                level.setBlock(new BlockPos(x, FLOOR_Y, z), Blocks.GRASS_BLOCK.defaultBlockState(), 0);
+                level.setBlock(corner.offset(x, FLOOR_Y, z), Blocks.GRASS_BLOCK.defaultBlockState(), 0);
             }
         }
     }
 
-    private static int countVariant(final ServerLevel level,
+    private static int countVariant(final ServerLevel level, final BlockPos corner,
                                     final net.minecraft.world.level.block.Block block,
                                     final net.minecraft.world.level.block.state.properties.IntegerProperty variant,
                                     final int value) {
@@ -197,7 +210,7 @@ public final class MagicalWoodGameTest {
         for (int x = 0; x < SIDE; x++) {
             for (int z = 0; z < SIDE; z++) {
                 for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 40; y++) {
-                    final BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                    final BlockState state = level.getBlockState(corner.offset(x, y, z));
                     if (state.getBlock() == block && state.getValue(variant) == value) {
                         total++;
                     }
@@ -207,12 +220,12 @@ public final class MagicalWoodGameTest {
         return total;
     }
 
-    private static int countPlantVariantNear(final ServerLevel level, final int meta, final BlockPos centre) {
+    private static int countPlantVariant(final ServerLevel level, final BlockPos corner, final int meta) {
         int total = 0;
-        for (int x = centre.getX() - 9; x <= centre.getX() + 9; x++) {
-            for (int z = centre.getZ() - 9; z <= centre.getZ() + 9; z++) {
+        for (int x = 0; x < SIDE; x++) {
+            for (int z = 0; z < SIDE; z++) {
                 for (int y = FLOOR_Y - 4; y <= FLOOR_Y + 5; y++) {
-                    final BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                    final BlockState state = level.getBlockState(corner.offset(x, y, z));
                     if (state.getBlock() == CatalogTaint.BLOCK_CUSTOM_PLANT.get()
                             && state.getValue(BlockCustomPlant.VARIANT) == meta) {
                         total++;

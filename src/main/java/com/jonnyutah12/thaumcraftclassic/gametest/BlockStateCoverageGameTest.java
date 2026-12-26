@@ -97,6 +97,12 @@ public final class BlockStateCoverageGameTest {
     private static final Map<String, List<String>> VANILLA_PARENT_KEYS = Map.ofEntries(
             Map.entry("minecraft:block/cube", List.of("down", "up", "north", "south", "east", "west")),
             Map.entry("minecraft:block/cube_all", List.of("all")),
+            // vanilla log columns + the leaves parent (TC-M5-05c magical wood models):
+            // cube_column/cube_column_horizontal read end+side; the leaves parent
+            // reads one "all" key (and carries the tintindex the greatwood leaves use).
+            Map.entry("minecraft:block/cube_column", List.of("end", "side")),
+            Map.entry("minecraft:block/cube_column_horizontal", List.of("end", "side")),
+            Map.entry("minecraft:block/leaves", List.of("all")),
             // vanilla cross (the shipped-plants parent the taint grass/stalk models
             // use, TC-M7-01-r2): one "cross" key, aliased to "particle" by the parent
             Map.entry("minecraft:block/cross", List.of("cross")),

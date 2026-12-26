@@ -109,6 +109,8 @@ def main() -> int:
     compass = Src(ref, "thaumcraft/common/items/ItemCompassStone.java")
     arcanedoor = Src(ref, "thaumcraft/common/blocks/ItemArcaneDoor.java")
     oreitem = Src(ref, "thaumcraft/common/blocks/BlockCustomOreItem.java")
+    maglog = Src(ref, "thaumcraft/common/blocks/BlockMagicalLog.java")
+    magleaves = Src(ref, "thaumcraft/common/blocks/BlockMagicalLeaves.java")
     lang = Src(ref, "assets/thaumcraft/lang/en_US.lang")
 
     # ---- ItemResource: 19 metas, distinct icon per meta ------------------
