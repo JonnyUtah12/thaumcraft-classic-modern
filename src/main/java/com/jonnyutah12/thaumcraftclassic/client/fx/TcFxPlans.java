@@ -1098,6 +1098,17 @@ public final class TcFxPlans {
     public static List<ParticleSpawn> vent(final double x, final double y, final double z,
             final double nx, final double ny, final double nz, final double spread,
             final RandomSource rand) {
+        return vent(x, y, z, nx, ny, nz, spread, 0xFFFFFF, rand);
+    }
+
+    /**
+     * The same puff with the sender's colour — the tube's vent mote rides the
+     * aspect colour the fizz event carried ({@code TileTube.java:359-364},
+     * {@code ventColor}), the crystallizer's stays white.
+     */
+    public static List<ParticleSpawn> vent(final double x, final double y, final double z,
+            final double nx, final double ny, final double nz, final double spread,
+            final int color, final RandomSource rand) {
         // FXVent.java:35: the ctor's scale roll.
         final double scale = rand.nextDouble() * 0.1 + 0.05;
         // FXVent.java:55-57: the throw direction is normalised.
@@ -1125,7 +1136,7 @@ public final class TcFxPlans {
         vx += (rand.nextDouble() - rand.nextDouble()) * 0.1;
         vy += (rand.nextDouble() - rand.nextDouble()) * 0.1;
         return List.of(new ParticleSpawn(ModParticles.VENT.get(),
-                new TcVentOptions(0xFFFFFF, (float) scale,
+                new TcVentOptions(color, (float) scale,
                         (float) (rand.nextDouble() * 0.2 + 0.8), 1.0F),
                 x, y, z, vx, vy, vz));
     }

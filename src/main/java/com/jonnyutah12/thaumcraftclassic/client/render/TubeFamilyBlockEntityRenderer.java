@@ -1,6 +1,8 @@
 package com.jonnyutah12.thaumcraftclassic.client.render;
 
 import com.jonnyutah12.thaumcraftclassic.aspect.EssentiaTransportHelper;
+import com.jonnyutah12.thaumcraftclassic.client.fx.TcEffects;
+import com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans;
 import com.jonnyutah12.thaumcraftclassic.render.art.TubeFamilyWorldArt;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTube;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileTubeBuffer;
@@ -53,6 +55,9 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
     /** The original's tick period: the client branches ran once per game tick. */
     private static final long TICK_INTERVAL_MS = 50L;
 
+    /** {@code FXVent.setHeading(dir, 0.125F, 5.0F)}'s spread (the crystallizer's value). */
+    private static final double VENT_SPREAD = 5.0;
+
     /** Per-tile wall-clock stamp of the last driven client tick. */
     private final WeakHashMap<BlockEntity, Long> lastTickMs = new WeakHashMap<>();
 
@@ -70,6 +75,12 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
             lastTickMs.put(tile, now);
             if (tile instanceof TileTube tube) {
                 tube.clientTick();
+                // The original decremented and drew in the same client tick:
+                // the mote rides while the counter is still live after the
+                // decrement (TileTube.java:89-92, :112-130).
+                if (tube.venting > 0) {
+                    spawnVent(tube);
+                }
             }
         }
         if (tile instanceof TileTubeValve valve) {
@@ -182,6 +193,23 @@ public final class TubeFamilyBlockEntityRenderer<T extends BlockEntity> implemen
         }
         pose.popPose();
         pose.popPose();
+    }
+
+    /**
+     * The original's per-client-tick vent mote (TileTube.java:112-130): the
+     * cell centre with the seeded throw direction — a fresh {@code Random}
+     * from {@code hashCode() * 4} every tick, so the burst direction is stable
+     * per tile — through the {@code FXVent} port in the fizz event's colour.
+     */
+    private void spawnVent(final TileTube tube) {
+        final Level level = tube.getLevel();
+        if (level == null) {
+            return;
+        }
+        final double[] v = TubeFamilyWorldArt.ventVelocity(tube.hashCode() * 4);
+        final var pos = tube.getBlockPos();
+        TcEffects.spawn(level, TcFxPlans.vent(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                v[0], v[1], v[2], VENT_SPREAD, tube.ventColor, level.getRandom()));
     }
 
     /** Apply a {@code facingStack} of {@code {ax, ay, az, degrees}} rows in order. */

@@ -174,4 +174,25 @@ class MachineBlockEntityRenderersTest {
         assertTrue(source.contains("WeakHashMap"),
                 "the client-tick gate is per tile — tubes are dense, the BER instance is shared per type");
     }
+
+    @Test
+    void tubeVentMoteAndColourSyncShip() throws IOException {
+        assumeTrue(Files.isRegularFile(main("TubeFamilyBlockEntityRenderer.java")), "renderer missing");
+        final String renderer = Files.readString(main("TubeFamilyBlockEntityRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(renderer.contains("TcFxPlans.vent"),
+                "the vent mote must ride the FXVent port (the crystallizer precedent)");
+        assertTrue(renderer.contains("ventVelocity"),
+                "the seeded throw direction (Random(hashCode()*4)) must ride the plan");
+        assertTrue(renderer.contains("ventColor"),
+                "the mote draws in the fizz event's aspect colour");
+        final String tube = Files.readString(
+                repoRoot().resolve("src/main/java/com/jonnyutah12/thaumcraftclassic/tiles/TileTube.java"),
+                StandardCharsets.UTF_8);
+        assertTrue(tube.contains("public int ventColor"),
+                "the original's ventColor field (TileTube.java:36) must ship");
+        assertTrue(tube.contains("getUpdateTag") && tube.contains("CLIENT_VENT_TICKS"),
+                "the block-event replacement: the update tag arms the client countdown with the event's 50 ticks");
+        assertTrue(tube.contains("sendBlockUpdated"),
+                "checkVenting must push the sync the way the original fired the block event");
+    }
 }
