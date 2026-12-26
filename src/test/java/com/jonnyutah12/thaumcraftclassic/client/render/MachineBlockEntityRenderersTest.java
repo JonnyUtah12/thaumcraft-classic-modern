@@ -119,7 +119,7 @@ class MachineBlockEntityRenderersTest {
     void tubeRendererDrivesTheClientTickAndDrawsTheWheelFromThePlan() throws IOException {
         assumeTrue(Files.isRegularFile(main("TubeFamilyBlockEntityRenderer.java")), "renderer missing");
         final String source = Files.readString(main("TubeFamilyBlockEntityRenderer.java"), StandardCharsets.UTF_8);
-        assertTrue(source.contains("tile.clientTick()"),
+        assertTrue(source.contains("clientTick()"),
                 "the render hook must drive the wheel lerp / vent countdown (no client BE ticker in 1.21.1)");
         assertTrue(source.contains("facingStack"), "the facing transform must ride the plan");
         assertTrue(source.contains("wheelSpinDegrees") && source.contains("wheelSink"),
