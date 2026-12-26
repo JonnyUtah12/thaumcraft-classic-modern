@@ -58,12 +58,14 @@ import javax.annotation.Nullable;
  * so a wand right-click aims the reservoir's {@code facing} face through
  * {@link TileEssentiaReservoir#onWandRightClick}; the click is consumed.</p>
  *
- * <p>Out of scope, with cards: the special renderer the original bound
- * ({@code getRenderType} → {@code ConfigBlocks.blockEssentiaReservoirRI}, the
- * OBJ shell + fill height + stress particles) and the block's icon /
- * {@code getRenderBlockPass} 1 alpha-pass ({@code :31-41}, {@code :55-57}) on
- * TC-M7-01 — like the tube, the block ships no blockstate until that card; the
- * item model carries the original's {@code essentiareservoir} sprite path.
+ * <p>The block art landed on TC-M7-01-r1 (t_3ddab480): the blockstate draws
+ * the original's block-driven box — W2..W14 with the block's registered
+ * {@code essentiareservoir} sprite
+ * ({@code BlockEssentiaReservoirRenderer.renderWorldBlock:23-31}). Out of
+ * scope with cards: the special renderer's OBJ shell + fill height + stress
+ * particles and the block's {@code getRenderBlockPass} 1 alpha-pass
+ * ({@code :31-41}, {@code :55-57}) ride the tile-renderer card
+ * (TC-M7-01-r7 / t_b53c8766, BD-62).
  * The original's {@code breakBlock} record cue ({@code playRecord(null, …)},
  * {@code :91}) is a no-op and is not ported.</p>
  */

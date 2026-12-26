@@ -95,12 +95,22 @@ import java.util.List;
  * <p>Out of scope, with cards: the original's wand-aware selection outline (its
  * {@code noDoodads} flag, which suppressed the connected outline while a wand
  * was held — 1.21.1 draws the selection shape with an empty
- * {@code CollisionContext}, so there is no held item to test), the pipe and
- * machine renderers and textures on TC-M7-01, the per-variant item labels on
- * TC-M7-01b (the block's own label is the original's metadata-0 name,
- * "Essentia Tube"), and the vent particles, the creak/fizz/pump sounds and the
- * client block-entity ticker that drives the machines' animation state on
- * TC-M7-01/TC-M7-05.</p>
+ * {@code CollisionContext}, so there is no held item to test), the per-variant
+ * item labels on TC-M7-01b (the block's own label is the original's
+ * metadata-0 name, "Essentia Tube"), and the vent particles, the creak/fizz/pump
+ * sounds and the client block-entity ticker that drives the machines' animation
+ * state on TC-M7-01/TC-M7-05.</p>
+ *
+ * <p>The block art landed on TC-M7-01-r1 (t_3ddab480):
+ * {@code blockstates/blocktube.json} maps the eight {@code variant} values to
+ * per-variant models over the published {@code pipe_*} sprites, drawing the
+ * original's block-driven geometry (run boxes 7..9, joint 6.5..9.5, valve body
+ * 6..10, filter shell/core 5.5..10.5, buffer box 4..12 —
+ * {@code BlockTubeRenderer.renderWorldBlock}). What a static model cannot
+ * express stays with the tile-renderer card (TC-M7-01-r7 / t_b53c8766, BD-62):
+ * the per-neighbour run connection and the {@code renderExtendedTube} overhang,
+ * the valve wheel's aimed facing and rotation, the directional tube's aimed
+ * arrow, the filter core's aspect tint, and the metas 2/7 machine OBJ shells.</p>
  */
 public class BlockTube extends Block implements EntityBlock, VariantDevice {
 
