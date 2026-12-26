@@ -5,10 +5,14 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileEssentiaReservoir;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -77,6 +81,76 @@ public final class ReservoirBlockEntityRenderer implements BlockEntityRenderer<T
             triangle(shell, pose, ReservoirWorldArt.SHELL_TRIANGLES, tri, packedLight);
         }
         pose.popPose();
+
+        // The liquid: the original's second matrix (:39-43) — unrotated, cell
+        // space. The gate is verbatim (:47): displayAspect set and vis present
+        // (its third clause is a render-engine sanity check the port's buffer
+        // source always satisfies).
+        if (tile.displayAspect != null && tile.essentia.visSize() != 0) {
+            renderLiquid(tile, pose, buffers);
+        }
+    }
+
+    /**
+     * The fill box: W3..W13 footprint, top at {@code W3 + W10·level}, the
+     * jar's {@code animatedglow} sprite from the block atlas drawn whole on
+     * all six faces (the original's six {@code renderStandardBlockWithIcon}
+     * calls, :65-70), tinted by the tile's lerped aspect colour at alpha 0.9
+     * and brightness 200, additively blended with the depth test off
+     * ({@code TileEssentiaReservoirRenderer.java:54-71}).
+     */
+    private void renderLiquid(final TileEssentiaReservoir tile, final PoseStack pose,
+            final MultiBufferSource buffers) {
+        final TextureAtlasSprite sprite = Minecraft.getInstance()
+                .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ReservoirWorldArt.LIQUID_SPRITE);
+        final VertexConsumer consumer = buffers.getBuffer(ReservoirRenderTypes.liquid());
+        final float top = ReservoirWorldArt.liquidTop(
+                ReservoirWorldArt.fillLevel(tile.essentia.visSize(), tile.maxAmount));
+        final int light = ReservoirWorldArt.liquidLight();
+        final int r = (int) (tile.cr * 255.0F);
+        final int g = (int) (tile.cg * 255.0F);
+        final int b = (int) (tile.cb * 255.0F);
+        final float lo = ReservoirWorldArt.LIQUID_MIN;
+        final float hi = ReservoirWorldArt.LIQUID_MAX;
+        pose.pushPose();
+        final org.joml.Matrix4f matrix = pose.last().pose();
+        liquidFace(consumer, matrix, sprite, lo, lo, lo, hi, top, lo, Direction.SOUTH, r, g, b, light);
+        liquidFace(consumer, matrix, sprite, lo, lo, hi, hi, top, hi, Direction.NORTH, r, g, b, light);
+        liquidFace(consumer, matrix, sprite, hi, lo, lo, hi, top, hi, Direction.EAST, r, g, b, light);
+        liquidFace(consumer, matrix, sprite, lo, lo, lo, lo, top, hi, Direction.WEST, r, g, b, light);
+        liquidFace(consumer, matrix, sprite, lo, top, lo, hi, top, hi, Direction.UP, r, g, b, light);
+        liquidFace(consumer, matrix, sprite, lo, lo, hi, hi, lo, lo, Direction.DOWN, r, g, b, light);
+        pose.popPose();
+    }
+
+    /**
+     * One liquid face: the box-plane quad of the {@code MachineBoxTessellation}
+     * winding table (CCW seen from {@code normal}), full sprite UV per face,
+     * in the additive type's POSITION_COLOR_TEX_LIGHTMAP format (no overlay or
+     * normal attributes — the original drew the liquid unshaded and
+     * unoccluded).
+     */
+    private static void liquidFace(final VertexConsumer consumer, final org.joml.Matrix4f matrix,
+            final TextureAtlasSprite sprite, final float x0, final float y0, final float z0,
+            final float x1, final float y1, final float z1, final Direction normal,
+            final int r, final int g, final int b, final int light) {
+        final float[][] corners = switch (normal) {
+            case SOUTH -> new float[][] {{x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}};
+            case NORTH -> new float[][] {{x1, y0, z1}, {x0, y0, z1}, {x0, y1, z1}, {x1, y1, z1}};
+            case EAST -> new float[][] {{x1, y0, z0}, {x1, y0, z1}, {x1, y1, z1}, {x1, y1, z0}};
+            case WEST -> new float[][] {{x0, y0, z1}, {x0, y0, z0}, {x0, y1, z0}, {x0, y1, z1}};
+            case UP -> new float[][] {{x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}};
+            case DOWN -> new float[][] {{x0, y0, z1}, {x1, y0, z1}, {x1, y0, z0}, {x0, y0, z0}};
+        };
+        final float[] us = {sprite.getU0(), sprite.getU1(), sprite.getU1(), sprite.getU0()};
+        final float[] vs = {sprite.getV1(), sprite.getV1(), sprite.getV0(), sprite.getV0()};
+        for (int corner = 0; corner < 4; corner++) {
+            final float[] c = corners[corner];
+            consumer.addVertex(matrix, c[0], c[1], c[2])
+                    .setUv(us[corner], vs[corner])
+                    .setColor(r, g, b, ReservoirWorldArt.LIQUID_ALPHA)
+                    .setLight(light);
+        }
     }
 
     /**

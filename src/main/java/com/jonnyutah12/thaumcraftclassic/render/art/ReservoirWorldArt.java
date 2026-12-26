@@ -312,4 +312,50 @@ public final class ReservoirWorldArt {
             case EAST -> new double[] {0, 1, 0, -90};
         };
     }
+
+    // --- the fill liquid (the original's renderLiquid, :46-76) ---------------
+
+    /**
+     * The liquid's sheet: the jar's {@code iconLiquid} — {@code BlockJar.java:59}
+     * resolves it to {@code thaumcraft:animatedglow}, a block-atlas sprite (the
+     * original bound {@code TextureMap.locationBlocksTexture} and drew the icon
+     * on all six faces, {@code TileEssentiaReservoirRenderer.java:63-70}).
+     */
+    public static final ResourceLocation LIQUID_SPRITE =
+            ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "block/animatedglow");
+
+    /** The box footprint: {@code BlockRenderer.W3} .. {@code BlockRenderer.W13} on x and z (:56-57). */
+    public static final float LIQUID_MIN = 3.0F / 16.0F;
+    public static final float LIQUID_MAX = 13.0F / 16.0F;
+
+    /** The fill travel: the top rides {@code W3 + W10·level} ({@code BlockRenderer.W10}, :57). */
+    public static final float LIQUID_SPAN = 10.0F / 16.0F;
+
+    /** The {@code glColor4f(cr, cg, cb, 0.9F)} alpha (:60) — {@code round(0.9·255)}. */
+    public static final int LIQUID_ALPHA = 230;
+
+    /** The {@code t.setBrightness(200)} override (:61-62) — self-lit, world light ignored. */
+    public static final int LIQUID_BRIGHTNESS = 200;
+
+    /** The original's {@code (float) visSize() / maxAmount} (:54). */
+    public static float fillLevel(final int visSize, final int maxAmount) {
+        return (float) visSize / maxAmount;
+    }
+
+    /** The liquid's top face height in cell space: {@code W3 + W10·level} (:57). */
+    public static float liquidTop(final float level) {
+        return LIQUID_MIN + LIQUID_SPAN * level;
+    }
+
+    /**
+     * The brightness-200 lightmap pair packed for 1.21.1. The original set both
+     * 1.7.10 lightmap channels to 200/255; on the port's 0-15 channel scale
+     * that is {@code 200·15/255 = 11} on both axes — the
+     * {@code CrystalWorldArt.lightChannel} translation, packed as
+     * {@code sky<<20 | block<<4}.
+     */
+    public static int liquidLight() {
+        final int channel = LIQUID_BRIGHTNESS * 15 / 255;
+        return channel << 20 | channel << 4;
+    }
 }

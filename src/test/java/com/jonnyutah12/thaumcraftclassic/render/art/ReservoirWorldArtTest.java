@@ -90,6 +90,36 @@ class ReservoirWorldArtTest {
     }
 
     @Test
+    void fillLevelAndLiquidTopMatchRenderLiquid() {
+        // (float) visSize() / maxAmount, then setRenderBounds(W3, W3, W3, W13,
+        // W3 + W10*level, W13) — TileEssentiaReservoirRenderer.java:54-57.
+        assertEquals(0.0F, ReservoirWorldArt.fillLevel(0, 256), 0.0F);
+        assertEquals(0.25F, ReservoirWorldArt.fillLevel(64, 256), 0.0F);
+        assertEquals(1.0F, ReservoirWorldArt.fillLevel(256, 256), 0.0F);
+        assertEquals(3.0F / 16.0F, ReservoirWorldArt.liquidTop(0.0F), 1.0E-6F);
+        assertEquals(8.0F / 16.0F, ReservoirWorldArt.liquidTop(0.5F), 1.0E-6F);
+        assertEquals(13.0F / 16.0F, ReservoirWorldArt.liquidTop(1.0F), 1.0E-6F);
+    }
+
+    @Test
+    void liquidLightAndAlphaMatchTheTessellatorSetup() {
+        // t.setBrightness(200): both 1.7.10 lightmap channels at 200/255 — 11
+        // on the port's 0-15 scale, packed sky<<20 | block<<4 (the
+        // CrystalWorldArt.lightChannel translation).
+        assertEquals(11, ReservoirWorldArt.LIQUID_BRIGHTNESS * 15 / 255);
+        assertEquals((11 << 20) | (11 << 4), ReservoirWorldArt.liquidLight());
+        // glColor4f(cr, cg, cb, 0.9F) — :60.
+        assertEquals(Math.round(0.9F * 255.0F), ReservoirWorldArt.LIQUID_ALPHA);
+    }
+
+    @Test
+    void liquidSpriteIsTheJarIconFromTheBlockAtlas() {
+        // BlockJar.java:59 — iconLiquid resolves to thaumcraft:animatedglow;
+        // the original bound the block atlas and drew that icon on all faces.
+        assertEquals("thaumcraft:block/animatedglow", ReservoirWorldArt.LIQUID_SPRITE.toString());
+    }
+
+    @Test
     void shellSheetIsTheDirectPathModelsSheet() {
         // textures/models/ is scanned by no stock atlas — the direct-path
         // mechanism the crystallizer housing records.

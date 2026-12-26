@@ -74,4 +74,36 @@ class ReservoirRenderersTest {
         assertTrue(source.contains("orientationRotation") && source.contains("AXIS_SHIFT"),
                 "the shell replays the original's facing rotation and half-block back step");
     }
+
+    @Test
+    void rendererDrawsTheFillLiquid() throws IOException {
+        assumeTrue(Files.isRegularFile(main("client", "render", "ReservoirBlockEntityRenderer.java")),
+                "renderer missing");
+        final String source = Files.readString(
+                main("client", "render", "ReservoirBlockEntityRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("tile.displayAspect != null && tile.essentia.visSize() != 0"),
+                "the liquid gate is the original's (:47)");
+        assertTrue(source.contains("TextureAtlas.LOCATION_BLOCKS") && source.contains("LIQUID_SPRITE"),
+                "the liquid rides the block atlas — the original bound locationBlocksTexture (:64)");
+        assertTrue(source.contains("liquidLight()") && source.contains("liquidTop("),
+                "the brightness-200 light and the fill-height top ride the plan");
+        assertTrue(source.contains("ReservoirRenderTypes.liquid()"),
+                "the additive no-depth-test type carries the liquid");
+    }
+
+    @Test
+    void liquidRenderTypeMatchesTheOriginalsGlState() throws IOException {
+        assumeTrue(Files.isRegularFile(main("client", "render", "ReservoirRenderTypes.java")),
+                "render types missing");
+        final String source = Files.readString(
+                main("client", "render", "ReservoirRenderTypes.java"), StandardCharsets.UTF_8);
+        assertTrue(source.contains("ADDITIVE_TRANSPARENCY"),
+                "glBlendFunc(770, 771) is SRC_ALPHA, ONE — 1.21.1's additive state");
+        assertTrue(source.contains("NO_DEPTH_TEST"),
+                "the original disabled GL_DEPTH_TEST for the liquid (:53)");
+        assertTrue(source.contains("TextureAtlas.LOCATION_BLOCKS"),
+                "the sheet is the block atlas, where animatedglow's ticker runs");
+        assertTrue(source.contains("LIGHTMAP"),
+                "the brightness-200 override rides the lightmap");
+    }
 }
