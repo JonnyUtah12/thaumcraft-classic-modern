@@ -45,6 +45,11 @@ public final class MachineBlockEntityRenderers {
                 TubeFamilyBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_TUBE_ONEWAY.get(),
                 TubeFamilyBlockEntityRenderer::new);
+        // TC-M7-01-r7c (t_2868091e): the essentia reservoir's tile-driven art —
+        // OBJ shell + fill liquid, and the 50ms-gated clientTick that drives the
+        // creak and the tint lerp.
+        event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_RESERVOIR.get(),
+                ReservoirBlockEntityRenderer::new);
     }
 
     private MachineBlockEntityRenderers() {
