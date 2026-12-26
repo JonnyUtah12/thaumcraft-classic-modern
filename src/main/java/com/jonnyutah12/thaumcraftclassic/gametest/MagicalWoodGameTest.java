@@ -40,10 +40,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * observed fingerprint was one sub-region passing and its neighbour failing,
  * a draw of the batch). Each probe therefore runs on its own
  * {@code gametest_pad_32} template (32x32 all-air footprint, places nothing,
- * CrucibleGameTest's precedent) and owns a DISJOINT 16x16 sub-region of that
- * vouched footprint: silverwood x0..15 z0..15, greatwood x16..31 z0..15,
- * flowers x0..15 z16..31, saplings x16..31 z16..31. No probe reads or counts
- * outside its own sub-region, so concurrent probes cannot interfere.</p>
+ * CrucibleGameTest's precedent) and anchors EVERY write to
+ * {@code helper.absolutePos(BlockPos.ZERO)} — its own template corner.
+ * Absolute world-origin coordinates are NOT safe: the origin is spawn-loaded
+ * but carries uncontrolled generated terrain, so a field written there is
+ * buried and the generators refuse it (measured fingerprint: "refused a
+ * clear grass field", mana-pod cells full of origin stone). The 16x16 field
+ * sits at corner x0..15 z0..15 of each probe's own pad; no probe reads or
+ * counts outside its field, so concurrent probes cannot interfere.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -56,7 +60,7 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void silverwoodTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(0, 0, 0);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenSilverwoodTrees(false, 7, 4)
@@ -84,7 +88,7 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void greatwoodTreeCompositionAndSpiderVariant(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(16, 0, 0);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenGreatwoodTrees(0)
@@ -119,7 +123,7 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 3000)
     public static void customFlowersFloorRule(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(0, 0, 16);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         // Stone island inside the grass field: plants may not land on it.
         for (int x = 4; x < 12; x++) {
@@ -156,7 +160,7 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void saplingGrowthAndRestoreOnFailure(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(16, 0, 16);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         final var plant = CatalogTaint.BLOCK_CUSTOM_PLANT.get();
 

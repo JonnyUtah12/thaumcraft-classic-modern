@@ -186,15 +186,17 @@ public final class PerMetaAppearanceExpectations {
         // knot = TileNode: BlockMagicalLog.java:140.
         new Family("blockmagicallog", "thaumcraft.common.blocks.BlockMagicalLog",
                 Mechanism.BLOCK_VARIANT_SIDES, Expectation.DISTINCT_SPRITE_PER_META,
-                metas(0, 1),
+                metas(0, 1, 2),
                 "BlockMagicalLog.java:30 (woodType: greatwood/silverwood/silverwoodknot), "
                 + "BlockMagicalLog.java:54-62 (registerIcons: tree_side/tree_top per woodType), "
                 + "BlockMagicalLog.java:45 (top face per meta), BlockMagicalLog.java:50 (side face per meta), "
                 + "BlockMagicalLog.java:140 (meta 2 = knot, TileNode)",
-                "The original draws one distinct block face per wood meta. The item family is the two wood "
-                + "metas (the port: BlockMagicalLogItem.tabMetas 0/1, silverwood riding the "
-                + "custom_model_data mirror); meta 2 (silverwoodknot) is the aura-node world state owned by "
-                + "the node lane, not an item entry."),
+                "The original draws one distinct block face per wood meta — registerIcons allocates the "
+                + "silverwoodknot face at woodType index 2, so the knot meta carries its own icon too. The "
+                + "port ships all three metas as the item family (the block's live meta domain is 0..2 and the "
+                + "domain gate pins the artifact to it): greatwood base, silverwood and knot riding the "
+                + "custom_model_data mirror (itemmeta/blockmagicallog_1/_2). Meta 2 remains the aura-node "
+                + "world state (TileNode) in the world; the item sprite for it is still measured."),
 
         // blockmagicalleaves — 2 leaf metas (0 greatwood, 1 silverwood); the
         // item is drawn by renderBlockAsItem, i.e. the block's leaf face per

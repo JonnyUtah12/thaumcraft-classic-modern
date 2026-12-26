@@ -40,15 +40,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * content (spawners, colours, feature wiring, tag membership).
  *
  * <p>Layout: each probe runs on its own {@code gametest_pad_32} template (a
- * 32x32 all-air footprint). The {@code empty} template is 1x1x1, so the harness
- * force-loads only the pad corner's CHUNK and every write outside it is
- * dropped silently (docs/testing.md#pad-write-lands-only-in-a-loaded-chunk);
- * the 32-wide pad force-loads every chunk the probes' 16x16 sub-regions touch
- * and keeps neighbouring pads off the cell (CrucibleGameTest's precedent).
- * Four 16x16 sub-regions: big-magic tree x0..15 z0..15, magical-forest replay
- * x16..31 z0..15, taint decoration x0..15 z16..31, mana pods x16..31 z16..31
- * (positive at the sub-region centre, negative at its far corner). No probe
- * reads or counts outside its own sub-region, so concurrent probes cannot
+ * 32x32 all-air footprint) and anchors EVERY write to
+ * {@code helper.absolutePos(BlockPos.ZERO)} — its own template corner. The
+ * {@code empty} template is 1x1x1, so the harness force-loads only the pad
+ * corner's CHUNK and writes outside a loaded chunk are dropped silently
+ * (docs/testing.md#pad-write-lands-only-in-a-loaded-chunk); absolute
+ * world-origin coordinates are NOT a safe substitute either — the origin is
+ * spawn-loaded but carries uncontrolled generated terrain that buries the
+ * fixture (measured: generators "refused a clear grass field", mana-pod
+ * cells full of origin stone). The 32-wide pad force-loads every chunk the
+ * 16x16 field (corner x0..15 z0..15) and the feature scatter around it touch,
+ * and keeps neighbouring pads off the cells (CrucibleGameTest's precedent).
+ * No probe reads or counts outside its own field, so concurrent probes cannot
  * interfere.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
@@ -61,7 +64,7 @@ public final class BiomeDecorationGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void bigMagicTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(0, 0, 0);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenBigMagicTree()
@@ -88,7 +91,7 @@ public final class BiomeDecorationGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void manaPodGate(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(16, 0, 16);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         // Fixture: solid floor at FLOOR_Y-1, air at FLOOR_Y and FLOOR_Y+1,
         // an oak log at FLOOR_Y+2 — the pod cell (FLOOR_Y+1) has air below
         // and a log directly above, so the FIRST walk step is the attempt.
@@ -117,12 +120,18 @@ public final class BiomeDecorationGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void magicalForestDecorationReplay(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(16, 0, 0);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         paintBiome(level, corner.offset(8, FLOOR_Y + 1, 8), TcBiomes.MAGICAL_FOREST);
-        final boolean placed = new MagicalForestDecorationFeature().place(
-                featureContext(level, RandomSource.create(0x5EEDL),
-                        corner.offset(8, FLOOR_Y + 1, 8)));
+        final boolean placed;
+        try { // TEMP-DIAG(fu2): capture the NPE stack; remove once triaged
+            placed = new MagicalForestDecorationFeature().place(
+                    featureContext(level, RandomSource.create(0x5EEDL),
+                            corner.offset(8, FLOOR_Y + 1, 8)));
+        } catch (final RuntimeException thrown) {
+            thrown.printStackTrace();
+            throw thrown;
+        }
         helper.assertTrue(placed, "magical-forest feature refused the field");
 
         int trees = 0;
@@ -149,7 +158,7 @@ public final class BiomeDecorationGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void taintDecorationFibresAndPaint(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = new BlockPos(0, 0, 16);
+        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         fillGrassFloor(level, corner);
         // A shallow water pool: the fibres pass targets water at surface-1.
         for (int dx = 2; dx <= 6; dx++) {
@@ -157,9 +166,15 @@ public final class BiomeDecorationGameTest {
                 level.setBlock(corner.offset(dx, FLOOR_Y, dz), Blocks.WATER.defaultBlockState(), 2);
             }
         }
-        final boolean placed = new TaintDecorationFeature().place(
-                featureContext(level, RandomSource.create(0x7A1EL),
-                        corner.offset(8, FLOOR_Y + 1, 8)));
+        final boolean placed;
+        try { // TEMP-DIAG(fu2): capture the NPE stack; remove once triaged
+            placed = new TaintDecorationFeature().place(
+                    featureContext(level, RandomSource.create(0x7A1EL),
+                            corner.offset(8, FLOOR_Y + 1, 8)));
+        } catch (final RuntimeException thrown) {
+            thrown.printStackTrace();
+            throw thrown;
+        }
         helper.assertTrue(placed, "taint feature refused the field");
 
         int fibres = 0;
