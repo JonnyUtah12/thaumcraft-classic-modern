@@ -1,3 +1,6 @@
 {
-  "parent": "thaumcraft:block/blockmetaldevice_v0"
+  "parent": "thaumcraft:block/blockmetaldevice_v0",
+  "textures": {
+    "up": "thaumcraft:block/crucible4"
+  }
 }
