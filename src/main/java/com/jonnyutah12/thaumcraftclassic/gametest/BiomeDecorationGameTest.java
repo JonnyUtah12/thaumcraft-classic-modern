@@ -98,6 +98,9 @@ public final class BiomeDecorationGameTest {
         final BlockPos cell = corner.offset(8, FLOOR_Y + 1, 8);
         fillPodFixture(level, corner, cell);
         paintBiome(level, cell, TcBiomes.MAGICAL_FOREST);
+        helper.assertTrue(level.getBiome(cell).is(TcBiomes.MAGICAL_FOREST),
+                "the biome paint did not take at the cell: " + level.getBiome(cell).unwrapKey()
+                        + " | cell=" + cell);
         new WorldGenManaPods().generate(level, new Random(0x9AD5L), cell);
         final BlockState pod = level.getBlockState(cell);
         helper.assertTrue(pod.is(CatalogResources.BLOCK_MANA_POD.get()),
