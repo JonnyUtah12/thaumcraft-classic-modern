@@ -101,7 +101,11 @@ public final class BiomeDecorationGameTest {
         new WorldGenManaPods().generate(level, new Random(0x9AD5L), cell);
         final BlockState pod = level.getBlockState(cell);
         helper.assertTrue(pod.is(CatalogResources.BLOCK_MANA_POD.get()),
-                "no mana pod under the log in a painted magical biome: " + pod);
+                "no mana pod under the log in a painted magical biome: " + pod
+                        + " | above=" + level.getBlockState(cell.above())
+                        + " | biome=" + level.getBiome(cell).unwrapKey()
+                        + " | height=" + level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                                cell.getX(), cell.getZ()));
         helper.assertTrue(pod.getValue(BlockManaPod.AGE) >= 2 && pod.getValue(BlockManaPod.AGE) <= 6,
                 "mana pod age outside 2..6: " + pod);
         helper.assertTrue(level.getBlockEntity(cell) instanceof TileManaPod,
