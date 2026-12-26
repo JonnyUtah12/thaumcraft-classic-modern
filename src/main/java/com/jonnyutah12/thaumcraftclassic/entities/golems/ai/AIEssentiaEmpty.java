@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaTransport;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.EntityGolemBase;
 import com.jonnyutah12.thaumcraftclassic.entities.golems.GolemHelper;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileEssentiaReservoir;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileJarFillable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,9 +50,10 @@ import java.util.EnumSet;
  * original assigned to {@code essentiaAmount}. The goal keeps the original's
  * gating, its squared-4.0 proximity test, its sound and its block update.
  *
- * <p><b>Declared deviations/seams</b> are at each site: the
- * {@code TileEssentiaReservoir} arm, the generic {@code IEssentiaTransport}
- * suction arm, {@code updateCarried()}, and the 1.7.10 swim sound id.</p>
+ * <p><b>Declared deviations</b> are at each site: {@code updateCarried()}
+ * (BD-33) and the 1.7.10 swim sound id. The {@code TileEssentiaReservoir} arm
+ * and the generic {@code IEssentiaTransport} suction arm are live since
+ * TC-M4-07-g wired the marker walk.</p>
  */
 public class AIEssentiaEmpty extends GolemGoal {
 
@@ -121,14 +123,35 @@ public class AIEssentiaEmpty extends GolemGoal {
                 // TileJarFillable.addToContainer → touch() already does the
                 // original's markDirtyForTheClient (AIEssentiaEmpty.java:65).
             }
-        } else if (isReservoirTile(tile)) {
-            // SEAM: the reservoir arm (AIEssentiaEmpty.java:66-87) needs
-            // TileEssentiaReservoir — a tile with a single `facing`, getSuctionAmount/
-            // getSuctionType on that face and containerContains(aspect). That tile is
-            // not shipped in this tree (it belongs to the transport branch), so the
-            // arm stays as this unreachable-by-construction branch.
+        } else if (tile instanceof TileEssentiaReservoir reservoir) {
+            emptyIntoReservoir(reservoir);
         } else if (tile instanceof IEssentiaTransport transport) {
             emptyIntoTransport(tile, transport);
+        }
+    }
+
+    /**
+     * The original's reservoir arm ({@code AIEssentiaEmpty.java:66-87}): the
+     * reservoir's OWN {@code facing} face must advertise suction and either
+     * have no suction type or want exactly the carried aspect; the push goes
+     * through that face and only what came back stays on the golem.
+     */
+    private void emptyIntoReservoir(final TileEssentiaReservoir reservoir) {
+        final Aspect carried = this.golem.getEssentia();
+        if (reservoir.getSuctionAmount(reservoir.facing) > 0
+                && (reservoir.getSuctionType(reservoir.facing) == null
+                        || reservoir.getSuctionType(reservoir.facing).equals(carried))) {
+            final int added = reservoir.addEssentia(carried, this.golem.getEssentiaAmount(),
+                    reservoir.facing);
+            if (added > 0) {
+                final int left = this.golem.getEssentiaAmount() - added;
+                this.golem.setEssentia(left == 0 ? null : carried, left);
+                playSwim(0.2F);
+                // DEVIATION: updateCarried() — see the jar arm above. The
+                // original's markBlockForUpdate (:85) is what
+                // TileEssentiaReservoir.addEssentia → addToContainer → touch()
+                // already does on this tree.
+            }
         }
     }
 
@@ -138,11 +161,9 @@ public class AIEssentiaEmpty extends GolemGoal {
      * either has no suction type or wants exactly the carried aspect, push the
      * essentia in and keep only what came back.
      *
-     * <p><b>SEAM in this tree:</b> {@link GolemHelper#findJarWithRoom} only ever
-     * resolves jars (its javadoc says so; the tube/reservoir targeting lives with
-     * the transport branch), so {@link #start()} can never hand this method a
-     * non-jar tile. The arm is ported so the behaviour is complete once the
-     * transport card lands, not re-invented then.</p>
+     * <p>{@link GolemHelper#findJarWithRoom} resolves tube and reservoir
+     * markers since TC-M4-07-g, so {@link #start()} hands this method the
+     * transport tiles the original's marker walk found.</p>
      */
     private void emptyIntoTransport(final BlockEntity tile, final IEssentiaTransport transport) {
         final Aspect carried = this.golem.getEssentia();
@@ -161,15 +182,6 @@ public class AIEssentiaEmpty extends GolemGoal {
                 }
             }
         }
-    }
-
-    /**
-     * SEAM: {@code TileEssentiaReservoir} is not shipped in this tree, so no tile
-     * here can be one; the check is the honest shape of the original's
-     * {@code tile instanceof TileEssentiaReservoir} test.
-     */
-    private static boolean isReservoirTile(final BlockEntity tile) {
-        return false;
     }
 
     /**
