@@ -49,6 +49,22 @@ import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
  * (a 1/16 plate against the first solid neighbour face for fibres, a
  * 0.2-0.8 box for the grass and stalks).</p>
  *
+ * <p>The block art landed on TC-M7-01-r2 (t_a84dd6c5):
+ * {@code blockstates/blocktaintfibres.json} maps the five metas — variant 0
+ * draws the original's bottom plate (a {@code taint_fibres} quad 0.005 above
+ * the floor, the down-neighbour case of
+ * {@code BlockTaintFibreRenderer.renderWorldBlock:45-48}, matching this
+ * block's {@code PLATE_DOWN} selection box), variants 1/2 the grass crosses
+ * ({@code taintgrass1/2}; the original drew a single billboard at a
+ * per-position random offset, {@code :90-100}) and variants 3/4 the
+ * spore-stalk crosses ({@code taint_spore_stalk_1/2}, the original's
+ * {@code renderCrossedTexturedBlocks}, {@code :102-105}). What a static model
+ * cannot express rides the tile-renderer card (TC-M7-01-r7 / t_b53c8766,
+ * BD-62): the plate climbing every solid neighbour face rather than only the
+ * floor, the {@code glowyTaint} {@code taint_over_*} overlay pass over the
+ * fibres plate ({@code :56-88}), and the grass billboard's random
+ * offset.</p>
+ *
  * <p>Deferred on owning rows: the mature stalk spawns the {@code EntityTaintSpore}
  * (TC-M6-06) through {@link TaintManager}'s guarded seam, and the stalk's
  * spore-puff particles are the TC-M5-07 asset row. The original drops nothing

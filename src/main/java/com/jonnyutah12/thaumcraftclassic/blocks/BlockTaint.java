@@ -46,12 +46,28 @@ import net.minecraft.world.phys.Vec3;
  * {@code func_149696_a} event 1), and the per-variant pick-block stack
  * (original {@code getPickBlock}).</p>
  *
+ * <p>The block art landed on TC-M7-01-r2 (t_a84dd6c5):
+ * {@code blockstates/blocktaint.json} maps the three {@code variant} metas to
+ * per-meta {@code cube_all} models over the published {@code taint_crust} /
+ * {@code taint_soil} / {@code fleshblock} sprites — the original's per-meta
+ * icon resolution verbatim ({@code BlockTaint.func_149651_a} registers the
+ * three icons, {@code func_149691_a}/{@code func_149673_e} answer meta 0
+ * crust, 1 soil, 2 flesh, and the ISMR drew the full cube,
+ * {@code BlockTaintRenderer.renderWorldBlock:31-36}). What a static model
+ * cannot express — the {@code taint_over_*} overlay stages the ISMR drew on
+ * faces adjacent to non-taint blocks ({@code BlockTaintRenderer:37-66} through
+ * {@code BlockTaintFibres.getOverlayBlockTexture}: a position-seeded draw,
+ * {@code new Random(side + y + x * z)}, 95% {@code blank}, else one of
+ * {@code taint_over_1..3}) — is coordinate-driven, not state-driven, and rides
+ * the tile-renderer card (TC-M7-01-r7 / t_b53c8766, BD-62).</p>
+ *
  * <p>Deferred, each on its owning row: the drops (crust nothing, soil dirt,
  * flesh 9 rotten flesh with silk for the block — {@code getItemDropped} /
  * {@code quantityDropped} / {@code canSilkHarvest}) are data, in
  * {@code loot_table/blocks/blocktaint.json}; the flesh's 4-light glow is the
  * original's {@code getLightValue} and is set here; the client droplet FX of
- * {@code randomDisplayTick} and the per-face icon/AO tint are the TC-M5-07
+ * {@code randomDisplayTick} and the soil's per-position AO tint (the
+ * original's {@code func_149720_d} neighbour-average) are the TC-M5-07
  * asset row. There is no fourth meta to carry: nothing in the decompiled tree
  * writes a {@code blockTaint} meta 3 (the aspect table keys 0 and 1, the flesh
  * recipe writes 2, the taint blob and the spread/decay paths write 0 and 1),

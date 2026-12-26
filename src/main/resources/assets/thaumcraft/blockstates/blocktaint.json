@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blocktaint_crust"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blocktaint_soil"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blocktaint_flesh"
+    }
+  }
+}
