@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blockeldritchnothing_air"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blockeldritchnothing_air"
+    }
+  }
+}

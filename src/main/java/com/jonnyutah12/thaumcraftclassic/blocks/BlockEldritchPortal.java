@@ -31,8 +31,12 @@ import org.jetbrains.annotations.Nullable;
  * ({@code getItemDropped = Item(0) = air}) so the block carries
  * {@code noLootTable()}.</p>
  *
- * <p>The blank icon ({@code thaumcraft:blank}) and the open/close animation
- * ({@code opencount}) belong to the portal renderer — TC-M7-02. The
+ * <p>The blank icon ({@code thaumcraft:blank}, BlockEldritchPortal.java:30) and
+ * the open/close animation ({@code opencount}) belong to the portal renderer
+ * ({@code TileEldritchPortalRenderer} over {@code textures/misc/eldritch_portal.png}),
+ * which rides t_b53c8766 per BD-62's Next cell; TC-M7-01-r4 (t_37715b69) shipped
+ * the air blockstate, faithful to the original's render type -1
+ * (BlockEldritchPortal.java:77-78) — the block itself never drew a face. The
  * neighbour check ({@code onNeighborChange} asks for
  * {@code blockEldritch} above and below, marks the render update) lives as
  * {@link TileEldritchPortal#hasEldritchFrame()} so the renderer and the tests
