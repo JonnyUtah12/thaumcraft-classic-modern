@@ -59,11 +59,14 @@ import com.jonnyutah12.thaumcraftclassic.sound.ModSounds;
  * per-position random offset, {@code :90-100}) and variants 3/4 the
  * spore-stalk crosses ({@code taint_spore_stalk_1/2}, the original's
  * {@code renderCrossedTexturedBlocks}, {@code :102-105}). What a static model
- * cannot express rides the tile-renderer card (TC-M7-01-r7 / t_b53c8766,
- * BD-62): the plate climbing every solid neighbour face rather than only the
- * floor, the {@code glowyTaint} {@code taint_over_*} overlay pass over the
- * fibres plate ({@code :56-88}), and the grass billboard's random
- * offset.</p>
+ * could not express landed on TC-M7-01-r7d (t_8e43612a) as the
+ * {@code thaumcraft:taint_fibres} geometry loader
+ * ({@code client/model/TaintFibresModel}): the plate climbing every solid
+ * neighbour face rather than only the floor ({@code :25-53}), the
+ * {@code glowyTaint} {@code taint_over_*} overlay pass over the fibres plate
+ * ({@code :56-88}), and the grass billboard's per-position random offset
+ * ({@code :90-100}) — the five block models are now loader models and the
+ * blockstate pairing is unchanged.</p>
  *
  * <p>Deferred on owning rows: the mature stalk spawns the {@code EntityTaintSpore}
  * (TC-M6-06) through {@link TaintManager}'s guarded seam, and the stalk's

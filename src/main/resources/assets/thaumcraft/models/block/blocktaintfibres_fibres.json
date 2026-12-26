@@ -1,18 +1,12 @@
 {
+  "loader": "thaumcraft:taint_fibres",
+  "variant": 0,
   "ambientocclusion": false,
   "textures": {
-    "fibres": "thaumcraft:block/taint_fibres"
-  },
-  "elements": [
-    {
-      "from": [0, 0.08, 0],
-      "to": [16, 0.08, 16],
-      "faces": {
-        "up": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#fibres"
-        }
-      }
-    }
-  ]
+    "fibres": "thaumcraft:block/taint_fibres",
+    "blank": "thaumcraft:block/blank",
+    "over1": "thaumcraft:block/taint_over_1",
+    "over2": "thaumcraft:block/taint_over_2",
+    "over3": "thaumcraft:block/taint_over_3"
+  }
 }

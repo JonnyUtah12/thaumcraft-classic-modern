@@ -375,6 +375,26 @@ public final class BlockStateCoverageGameTest {
                         problems.add("model file missing from the shipped tree: " + ref);
                         break;
                     }
+                    if (m.has("loader")) {
+                        // Geometry-loader model (TC-M7-01-r7d t_8e43612a): the
+                        // loader builds the geometry at bake time, so the JSON
+                        // declares neither elements nor a parent — the "loader"
+                        // key IS the geometry declaration. Its "textures" map
+                        // stays the sprite contract (the sprite probe reads it
+                        // generically), so only the namespace rule is checked.
+                        geometry = true;
+                        if (m.has("textures")) {
+                            for (final Map.Entry<String, JsonElement> t
+                                    : m.getAsJsonObject("textures").entrySet()) {
+                                final String value = t.getValue().getAsString();
+                                if (!value.startsWith("#") && !value.contains(":")) {
+                                    problems.add("texture '" + t.getKey() + "' = '" + value
+                                            + "' is unnamespaced in " + ref);
+                                }
+                            }
+                        }
+                        break;
+                    }
                     if (m.has("elements") && m.getAsJsonArray("elements").size() > 0) {
                         geometry = true;
                     }

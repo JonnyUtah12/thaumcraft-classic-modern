@@ -53,13 +53,15 @@ import net.minecraft.world.phys.Vec3;
  * icon resolution verbatim ({@code BlockTaint.func_149651_a} registers the
  * three icons, {@code func_149691_a}/{@code func_149673_e} answer meta 0
  * crust, 1 soil, 2 flesh, and the ISMR drew the full cube,
- * {@code BlockTaintRenderer.renderWorldBlock:31-36}). What a static model
- * cannot express — the {@code taint_over_*} overlay stages the ISMR drew on
- * faces adjacent to non-taint blocks ({@code BlockTaintRenderer:37-66} through
- * {@code BlockTaintFibres.getOverlayBlockTexture}: a position-seeded draw,
- * {@code new Random(side + y + x * z)}, 95% {@code blank}, else one of
- * {@code taint_over_1..3}) — is coordinate-driven, not state-driven, and rides
- * the tile-renderer card (TC-M7-01-r7 / t_b53c8766, BD-62).</p>
+ * {@code BlockTaintRenderer.renderWorldBlock:31-36}). Measured correction
+ * (TC-M7-01-r7d t_8e43612a): that ISMR is <b>dead code</b> in the original —
+ * {@code BlockTaint} never overrides {@code getRenderType}
+ * ({@code func_149645_b}), and {@code blockTaintRI} appears nowhere else
+ * (only the {@code ClientProxy} id assignment and the renderer's own
+ * {@code getRenderId}), so the block always rendered as a plain cube and the
+ * {@code taint_over_*} stages of {@code BlockTaintRenderer:37-66} never drew.
+ * The live {@code taint_over_*} art is the fibres' {@code glowyTaint} pass,
+ * landed on TC-M7-01-r7d; this block needs no dynamic layer.</p>
  *
  * <p>Deferred, each on its owning row: the drops (crust nothing, soil dirt,
  * flesh 9 rotten flesh with silk for the block — {@code getItemDropped} /
