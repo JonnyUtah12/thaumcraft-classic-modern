@@ -112,37 +112,40 @@ public final class BlockStateCoverageGameTest {
             Map.entry("minecraft:block/air", List.of()));
 
     /**
-     * SPINE-4 (t_4f36e7d7) shipped blockstates for the 29 registered blocks its
-     * census saw. {@code origin/main} has since registered ten more; TC-M7-01-r1
-     * (t_3ddab480) has already shipped the tube and the essentia reservoir off the
-     * list — {@code blockstates/blocktube.json} with eight per-variant models over
-     * the published {@code pipe_*} sprites, and the reservoir's W2..W14 shell box
-     * over its published {@code essentiareservoir} sprite — and TC-M7-01-r2
-     * (t_a84dd6c5) the taint pair: {@code blockstates/blocktaint.json} maps the
-     * three {@code variant} metas to per-meta {@code cube_all} models over the
-     * published {@code taint_crust}/{@code taint_soil}/{@code fleshblock} sprites
-     * (the original's per-meta icon resolution), and {@code blockstates/
-     * blocktaintfibres.json} draws the fibres' bottom plate plus four crosses over
-     * the published {@code taintgrass1/2} and {@code taint_spore_stalk_1/2}
-     * sprites. The six ids left here — the eldritch stone / air / portal trio, the
-     * death-essence and pure-essence fluid carriers, and the custom plant — are
-     * the deferral {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
-     * already records ("blockstates for 51 of 52 blocks are still missing", carried
-     * forward by BD-62 and owned by the SPINE-4 follow-up cards). They render
-     * the missing-model cube in
-     * world, which is what this list states rather than hides.
+     * The shrink-list SPINE-4 (t_4f36e7d7) left behind: the registered blocks whose
+     * art a follow-up card had not shipped yet, recorded by
+     * {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>/<b>BD-62</b>. The list is
+     * now <b>empty</b>: TC-M7-01-r1 (t_3ddab480) shipped the tube (eight per-variant
+     * models over the published {@code pipe_*} sprites) and the reservoir's W2..W14
+     * shell box, TC-M7-01-r2 (t_a84dd6c5) the taint pair (per-meta cubes over
+     * {@code taint_crust}/{@code taint_soil}/{@code fleshblock}, the fibres' plate
+     * plus crosses), TC-M7-01-r3 (t_0fc87b01) the custom plant (six per-variant
+     * crosses over the published plant sprites), and TC-M7-01-r4 (t_37715b69) the
+     * eldritch trio + fluid pair: {@code blockstates/blockeldritch.json} maps the
+     * eleven {@code variant} metas to the sprites the original's ISMR and
+     * {@code getIcon} answers resolved (variants 4..10 over {@code es_i_1}/
+     * {@code es_i_2}/{@code deco_1}/{@code deco_3}/{@code deco_2}/{@code crust}/
+     * {@code es_5} — the ISMR's 2..14 inset cube for 4/5/6, full cubes for 7..10;
+     * BlockEldritch.java:68-88, BlockEldritchRenderer.java:24-77) and the air model
+     * for variants 0..3, which the ISMR never draws (their look was the altar/
+     * obelisk/cap tile renderers, BD-62's Next cell); {@code blockeldritchnothing}
+     * and {@code blockportaleldritch} ship air blockstates (both originals render
+     * with type -1 — intentionally invisible); {@code blockfluidpure}/
+     * {@code blockfluiddeath} ship the vanilla fluid blockstate shape (the empty
+     * key over the {@code LiquidBlock} level/falling set, vanilla {@code water.json}
+     * convention) naming cross models over the published {@code fluidpure}/
+     * {@code fluiddeath} sprites.
      *
-     * <p>The list is exact on purpose, and both coverage probes enforce it in both
-     * directions: a block registered with no blockstate and no entry here fails
-     * coverage (the probe's registry-derived set is unchanged in spirit — a later card
-     * is gated the moment it ships), and an id whose art has landed must be DELETED
-     * from this list, because the probes assert every entry here still has no
-     * {@code blockstates/<id>.json}. The deferral can therefore only shrink, through
-     * the card that ships the art.
+     * <p>The mechanism stays, and stays exact on purpose: both coverage probes
+     * enforce it in both directions — a block registered with no blockstate and no
+     * entry here fails coverage (a later card is gated the moment it ships), and an
+     * id whose art has landed must be DELETED from this list, because the probes
+     * assert every entry here still has no {@code blockstates/<id>.json}. A future
+     * card that registers a block whose art is deferred must add its id here AND
+     * record the deferral in the BD ledger; the list may only grow through a card
+     * that documents why, and only shrink through the card that ships the art.
      */
-    private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
-            "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
-            "blockfluidpure", "blockportaleldritch");
+    private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of();
 
     private BlockStateCoverageGameTest() {
     }

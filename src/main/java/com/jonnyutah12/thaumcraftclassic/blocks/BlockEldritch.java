@@ -39,11 +39,24 @@ import com.jonnyutah12.thaumcraftclassic.client.fx.TcFxPlans;
  * in {@link CatalogEldritchRealm} exactly where the original attached them
  * (altar 0, obelisk 1, cap 3, lock 8, crab spawner 9).</p>
  *
- * <p>Deferred: the client-side sparkles on the altar (meta 0), the capstone
- * (3), the chest (7) and the urns (11), and the per-variant face icons are
- * TC-M7-01/02. The chest's container (the original's {@code TileEldritchChest}
- * inventory) is TC-M7-04; the variant is registered and pays its stored
- * experience exactly as the original does.</p>
+ * <p>TC-M7-01-r4 (t_37715b69) shipped {@code blockstates/blockeldritch.json}:
+ * variants 4..10 draw the sprites the original's {@code getIcon} resolved for
+ * them (BlockEldritch.java:68-88) — 4 {@code es_i_1}, 5 {@code es_i_2}, 6
+ * {@code deco_1} as the ISMR's 2..14 inset cube (BlockEldritchRenderer.java:26-66;
+ * its per-neighbour face extension stays static, the same approximation class as
+ * the tube's run boxes), and 7 {@code deco_3}, 8 {@code deco_2}, 9 {@code crust}
+ * (the cosmetic-solid meta-14 icon the original borrows, BlockCosmeticSolid.java:74,
+ * :100-101), 10 {@code es_5} as full cubes (BlockEldritchRenderer.java:68-75).
+ * Variants 0..3 ship the air model: the ISMR draws nothing for them
+ * (BlockEldritchRenderer.java:24-77 has no branch for those metas), their in-world
+ * look was the tile renderers (altar and cap share {@code TileEldritchCapRenderer},
+ * the obelisk {@code TileEldritchObeliskRenderer}, the obelisk top drew nothing at
+ * all), and that art — with the lock's facing-side connected icon and the trap's
+ * per-position {@code es_5..es_8} pick (BlockEldritch.java:91-104), neither of
+ * which a blockstate can express — rides t_b53c8766 per BD-62's Next cell. The
+ * client-side sparkles are TC-M7-02. The chest's container (the original's
+ * {@code TileEldritchChest} inventory) is TC-M7-04; the variant is registered and
+ * pays its stored experience exactly as the original does.</p>
  */
 public class BlockEldritch extends BlockDeviceBase {
 

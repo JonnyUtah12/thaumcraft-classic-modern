@@ -1,0 +1,37 @@
+{
+  "variants": {
+    "variant=0": {
+      "model": "thaumcraft:block/blockeldritch_air"
+    },
+    "variant=1": {
+      "model": "thaumcraft:block/blockeldritch_air"
+    },
+    "variant=2": {
+      "model": "thaumcraft:block/blockeldritch_air"
+    },
+    "variant=3": {
+      "model": "thaumcraft:block/blockeldritch_air"
+    },
+    "variant=4": {
+      "model": "thaumcraft:block/blockeldritch_crusted"
+    },
+    "variant=5": {
+      "model": "thaumcraft:block/blockeldritch_glyphed"
+    },
+    "variant=6": {
+      "model": "thaumcraft:block/blockeldritch_doorway"
+    },
+    "variant=7": {
+      "model": "thaumcraft:block/blockeldritch_gate"
+    },
+    "variant=8": {
+      "model": "thaumcraft:block/blockeldritch_lock"
+    },
+    "variant=9": {
+      "model": "thaumcraft:block/blockeldritch_crab_spawner"
+    },
+    "variant=10": {
+      "model": "thaumcraft:block/blockeldritch_trap"
+    }
+  }
+}
