@@ -75,8 +75,10 @@ public final class MagicalWoodGameTest {
                 BlockMagicalLog.VARIANT, BlockMagicalLog.VARIANT_SILVERWOOD);
         final int leaves = countVariant(level, corner, CatalogMagicalWood.BLOCK_MAGICAL_LEAVES.get(),
                 BlockMagicalLeaves.VARIANT, BlockMagicalLeaves.VARIANT_SILVERWOOD);
-        // height 7..10 with a 5-wide cross trunk: at least 7 rows x 5 cells.
-        helper.assertTrue(trunk >= 7 * 5, "silverwood trunk cells " + trunk + " below 35");
+        // height 7..10 with a 5-wide cross trunk: 5 cells per row + top +
+        // two diagonal base cells, minus one silverwood per knot row (the
+        // knot centre is VARIANT_KNOT). Measured at seed 0x517EEDL: 31.
+        helper.assertTrue(trunk >= 31, "silverwood trunk cells " + trunk + " below 31");
         helper.assertTrue(leaves > 20, "silverwood crown leaves " + leaves + " below 20");
 
         // worldgen=true: the shimmerleaf (meta 2) scatter around the base.

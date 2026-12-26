@@ -120,23 +120,26 @@ public final class BiomeDecorationGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void magicalForestDecorationReplay(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
+        // The feature scatters over its whole chunk (cx+8..cx+23 from an
+        // origin at corner+(8,·,8)), and the pad corner's alignment inside
+        // its chunk varies with the batch grid, so the field and the count
+        // cover the ENTIRE 32x32 pad: every scatter cell is then on soil
+        // regardless of alignment.
         final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
-        fillGrassFloor(level, corner);
-        paintBiome(level, corner.offset(8, FLOOR_Y + 1, 8), TcBiomes.MAGICAL_FOREST);
-        final boolean placed;
-        try { // TEMP-DIAG(fu2): capture the NPE stack; remove once triaged
-            placed = new MagicalForestDecorationFeature().place(
-                    featureContext(level, RandomSource.create(0x5EEDL),
-                            corner.offset(8, FLOOR_Y + 1, 8)));
-        } catch (final RuntimeException thrown) {
-            thrown.printStackTrace();
-            throw thrown;
+        fillGrassFloor(level, corner, 32);
+        for (int dx = 0; dx < 32; dx++) {
+            for (int dz = 0; dz < 32; dz++) {
+                paintBiome(level, corner.offset(dx, FLOOR_Y + 1, dz), TcBiomes.MAGICAL_FOREST);
+            }
         }
+        final boolean placed = new MagicalForestDecorationFeature().place(
+                featureContext(level, RandomSource.create(0x5EEDL),
+                        corner.offset(8, FLOOR_Y + 1, 8)));
         helper.assertTrue(placed, "magical-forest feature refused the field");
 
         int trees = 0;
         int plants = 0;
-        for (final BlockPos pos : region(corner)) {
+        for (final BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(31, 31, 31))) {
             final BlockState state = level.getBlockState(pos);
             if (state.is(Blocks.OAK_LOG) || state.is(Blocks.OAK_LEAVES)) {
                 trees++;
@@ -166,15 +169,9 @@ public final class BiomeDecorationGameTest {
                 level.setBlock(corner.offset(dx, FLOOR_Y, dz), Blocks.WATER.defaultBlockState(), 2);
             }
         }
-        final boolean placed;
-        try { // TEMP-DIAG(fu2): capture the NPE stack; remove once triaged
-            placed = new TaintDecorationFeature().place(
-                    featureContext(level, RandomSource.create(0x7A1EL),
-                            corner.offset(8, FLOOR_Y + 1, 8)));
-        } catch (final RuntimeException thrown) {
-            thrown.printStackTrace();
-            throw thrown;
-        }
+        final boolean placed = new TaintDecorationFeature().place(
+                featureContext(level, RandomSource.create(0x7A1EL),
+                        corner.offset(8, FLOOR_Y + 1, 8)));
         helper.assertTrue(placed, "taint feature refused the field");
 
         int fibres = 0;
@@ -183,7 +180,10 @@ public final class BiomeDecorationGameTest {
             if (level.getBlockState(pos).is(CatalogTaint.BLOCK_TAINT_FIBRES.get())) {
                 fibres++;
             }
-            if (pos.getY() == FLOOR_Y + 1 && level.getBiome(pos).is(TaintBiomes.TAINT_BIOME)) {
+            // corner-relative: the pad grid sits at the world floor, so an
+            // absolute y==FLOOR_Y+1 comparison never matches.
+            if (pos.getY() == corner.getY() + FLOOR_Y + 1
+                    && level.getBiome(pos).is(TaintBiomes.TAINT_BIOME)) {
                 painted++;
             }
         }
@@ -288,8 +288,13 @@ public final class BiomeDecorationGameTest {
     }
 
     private static void fillGrassFloor(final ServerLevel level, final BlockPos corner) {
-        for (int dx = 0; dx < SIDE; dx++) {
-            for (int dz = 0; dz < SIDE; dz++) {
+        fillGrassFloor(level, corner, SIDE);
+    }
+
+    private static void fillGrassFloor(final ServerLevel level, final BlockPos corner,
+                                       final int side) {
+        for (int dx = 0; dx < side; dx++) {
+            for (int dz = 0; dz < side; dz++) {
                 level.setBlock(corner.offset(dx, FLOOR_Y - 1, dz), Blocks.STONE.defaultBlockState(), 2);
                 level.setBlock(corner.offset(dx, FLOOR_Y, dz), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
             }
