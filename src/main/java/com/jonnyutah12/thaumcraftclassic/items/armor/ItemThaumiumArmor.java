@@ -4,9 +4,13 @@ import com.jonnyutah12.thaumcraftclassic.api.IRunicArmor;
 import com.jonnyutah12.thaumcraftclassic.items.ItemResource;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResources;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Thaumium armour piece (TC-M6-07-s): port of
@@ -30,10 +34,11 @@ import net.minecraft.world.item.ItemStack;
  * discounted vis in the original, so it contributes 0 to
  * {@code wands/WornGearDiscounts}.</p>
  *
- * <p>Deferred with their cards: the per-piece armour model/texture
- * ({@code textures/models/thaumium_1|2.png} → {@code thaumium_layer_1|2.png},
- * TC-M7-01) and the runic upgrade flags, which the fortress/void families
- * carry (TC-M6-07b).</p>
+ * <p>The worn-layer texture LANDED with TC-M7-01-r5 (t_6d77aaac):
+ * {@link #getArmorTexture} answers the original's {@code thaumium_1|2.png}
+ * split over the published overlay paths, presence-gated per D-004 (see
+ * {@link ArmorLayerTextures}). Deferred with their cards: the runic upgrade
+ * flags, which the fortress/void families carry (TC-M6-07b).</p>
  */
 public class ItemThaumiumArmor extends ArmorItem implements IRunicArmor {
 
@@ -58,5 +63,22 @@ public class ItemThaumiumArmor extends ArmorItem implements IRunicArmor {
     public boolean isValidRepairItem(final ItemStack toRepair, final ItemStack repair) {
         return repair.is(CatalogResources.ITEM_RESOURCE.get())
                 && ItemResource.storedMeta(repair) == ArmorSetRules.REPAIR_META_THAUMIUM_INGOT;
+    }
+
+    /**
+     * TC-M7-01-r5: the original's {@code getArmorTexture} (lines 46-55) —
+     * leggings draw {@code thaumium_2.png}, every other piece
+     * {@code thaumium_1.png} — answered over the published overlay paths and
+     * presence-gated per D-004 ({@link ArmorLayerTextures}); null keeps the
+     * material-layer stand-in in a code-only build.
+     */
+    @Override
+    @Nullable
+    public ResourceLocation getArmorTexture(final ItemStack stack, final Entity entity,
+                                            final EquipmentSlot slot,
+                                            final ArmorMaterial.Layer layer,
+                                            final boolean innerModel) {
+        return ArmorLayerTextures.wornLayerIfPublished(
+                ArmorLayerTextures.thaumiumWornLayer(getType()));
     }
 }
