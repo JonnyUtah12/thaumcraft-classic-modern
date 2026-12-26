@@ -876,6 +876,20 @@ restores both and `diff -q` reports byte-identical.
   Portal's banner wall — 6 blocks out from the cast origin, on the stride-6 pad packing — the loaded
   cell set is a function of the pad's offset inside its own chunk, 1..4 of 4 cells across the three
   arms (c5-2 gate record, card t_2f9c86c8).
+<a id="probe-writes-anchor-to-the-template-not-the-origin"></a>
+- **A probe's writable area is its OWN template footprint via `GameTestHelper#absolutePos`, never absolute
+  world-origin coordinates — the origin is spawn-loaded but carries uncontrolled generated terrain.**
+  Switching a wide-write probe from the 1×1×1 `empty` template to a 32×32 `gametest_pad_32` does nothing
+  if the probe still writes at hardcoded absolute cells near (0,0,0): those cells sit in the test level's
+  SPAWN area, so the writes land (chunks loaded) but the column above the probe's floor is whatever the
+  generator produced — the measured fingerprint is a generator family "refusing a clear grass field"
+  (space checks hit origin stone above the fixture), a fixture cell reading `Block{minecraft:stone}`
+  although the fixture wrote air there, and a batch lottery where the probes whose origin columns happen
+  to be low PASS (card t_0051331d, run 752: 4/8 origin probes green, the greatwood field at x16 clear,
+  the silverwood field at x0 buried). Shape: `final BlockPos corner = helper.absolutePos(BlockPos.ZERO);`
+  as the single anchor, every fixture cell `corner.offset(...)`; the all-air 32×32 template then vouches
+  every touched chunk AND guarantees the void above the field, so a refusal means the generator, not the
+  terrain. Cross-referenced to the rem card t_1440788f's custody probes, which share the pattern.
 <a id="follow-up-hurts-clear-the-ten-tick-invuln-window"></a>
 - **A scripted follow-up hurt has to clear `LivingEntity#invulnerableTime`, because 21.1.259 arms the
   10-tick window on a hurt the target's immunity REFUSES, and a damageability control behind a
