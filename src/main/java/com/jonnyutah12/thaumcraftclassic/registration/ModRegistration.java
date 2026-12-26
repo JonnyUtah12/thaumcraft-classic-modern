@@ -26,6 +26,7 @@ import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMobSpawns;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogPech;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResearchBook;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResources;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMagicalWood;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTaint;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTaintMobs;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTrinketsLoot;
@@ -108,6 +109,11 @@ public final class ModRegistration {
         // triple meat treat, mana bean), wisp/crystal essences, mana pod
         // block + tile entity.
         CatalogResources.init(modEventBus);
+
+        // TC-M5-05c: the magical wood family (blockMagicalLog /
+        // blockMagicalLeaves) — the trunk and canopy blocks the tree
+        // generators of the same card place.
+        CatalogMagicalWood.init(modEventBus);
 
         // TC-M6-04b: decorative/cosmetic blocks — blockCosmeticOpaque /
         // blockCosmeticSolid / blockCrystal (+ TileCrystal), the four cosmetic

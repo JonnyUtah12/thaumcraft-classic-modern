@@ -1,0 +1,130 @@
+{
+  "type": "minecraft:block",
+  "_comment": "TC-M5-05c: the original BlockMagicalLeaves drop rules, transcribed. The block drops nothing on a bare hand (func_149650_a returns null, BlockMagicalLeaves.java:186-189); shears or silk touch take the leaf block with its variant (onSheared, lines 199-204, and the createStackedBlock default). The sapling chance (dropBlockAsItem, lines 176-184: greatwood sapling 1-in-200, silverwood sapling 1-in-250) is gated in the original on the decay bits; 1.21.1 has no decay-bit state, so the chances ship ungated (the vanilla-leaves twin's shape) \u2014 recorded in the BD row this card mints.",
+  "pools": [
+    {
+      "name": "thaumcraft:sheared_or_silked",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:any_match",
+          "terms": [
+            {
+              "condition": "minecraft:match_tool",
+              "predicate": {
+                "items": [
+                  "minecraft:shears"
+                ]
+              }
+            },
+            {
+              "condition": "minecraft:match_tool",
+              "predicate": {
+                "enchantments": [
+                  {
+                    "enchantment": "minecraft:silk_touch",
+                    "levels": {
+                      "min": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_state",
+          "block": "thaumcraft:blockmagicalleaves",
+          "properties": [
+            "variant"
+          ]
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockmagicalleaves"
+        }
+      ]
+    },
+    {
+      "name": "thaumcraft:greatwood_sapling_chance",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "thaumcraft:blockmagicalleaves",
+          "properties": {
+            "variant": "0"
+          }
+        },
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.005
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_components",
+          "components": {
+            "minecraft:block_state": {
+              "variant": "0"
+            },
+            "thaumcraft:item_meta": 0
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockcustomplant"
+        }
+      ]
+    },
+    {
+      "name": "thaumcraft:silverwood_sapling_chance",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "thaumcraft:blockmagicalleaves",
+          "properties": {
+            "variant": "1"
+          }
+        },
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.004
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_components",
+          "components": {
+            "minecraft:block_state": {
+              "variant": "1"
+            },
+            "thaumcraft:item_meta": 1
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockcustomplant"
+        }
+      ]
+    }
+  ]
+}

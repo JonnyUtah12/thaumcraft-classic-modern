@@ -138,6 +138,15 @@ public final class BlockVariantNames {
                 new String[] {"arcane", "eldritch"});
         putNamed(table, "blockcosmeticslabwood", "blockCosmeticSlabWood",
                 new String[] {"greatwood", "silverwood"});
+        // TC-M5-05c: the magical wood family — the original keyed these by name
+        // too (en_US.lang: tile.blockMagicalLog.greatwood/.silverwood.name,
+        // tile.blockMagicalLeaves.greatwood/.silverwood.name). The knot (log
+        // meta 2) is unnamed: the original ships no tile.blockMagicalLog.
+        // silverwoodknot.name key, so the variant keeps the base block label.
+        putNamed(table, "blockmagicallog", "blockMagicalLog",
+                new String[] {"greatwood", "silverwood"});
+        putNamed(table, "blockmagicalleaves", "blockMagicalLeaves",
+                new String[] {"greatwood", "silverwood"});
         return java.util.Collections.unmodifiableMap(table);
     }
 

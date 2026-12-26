@@ -1,0 +1,183 @@
+{
+  "type": "minecraft:block",
+  "_comment": "TC-M5-05c: the original BlockMagicalLog drop rules, transcribed. damageDropped (BlockMagicalLog.java:94-96) maps (md & 3) == 2 -> 1: the silverwood knot breaks into a silverwood log, every other variant drops itself; the drop meta is the bare variant, so a horizontal log drops a vertical stack (the orientation bits are stripped). Silk touch keeps the block itself with its state (the original's createStackedBlock default). The knot's wisp-essence bonus (harvestBlock, lines 76-92) is not a loot-table roll: it reads the node record at the cell and is ported in BlockMagicalLog.playerDestroy.",
+  "pools": [
+    {
+      "name": "thaumcraft:knot_silk",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "enchantments": [
+              {
+                "enchantment": "minecraft:silk_touch",
+                "levels": {
+                  "min": 1
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_state",
+          "block": "thaumcraft:blockmagicallog",
+          "properties": [
+            "variant",
+            "axis"
+          ]
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockmagicallog"
+        }
+      ]
+    },
+    {
+      "name": "thaumcraft:greatwood",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "condition": "minecraft:match_tool",
+            "predicate": {
+              "enchantments": [
+                {
+                  "enchantment": "minecraft:silk_touch",
+                  "levels": {
+                    "min": 1
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "thaumcraft:blockmagicallog",
+          "properties": {
+            "variant": "0"
+          }
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_components",
+          "components": {
+            "minecraft:block_state": {
+              "variant": "0"
+            },
+            "thaumcraft:item_meta": 0
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockmagicallog"
+        }
+      ]
+    },
+    {
+      "name": "thaumcraft:silverwood",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "condition": "minecraft:match_tool",
+            "predicate": {
+              "enchantments": [
+                {
+                  "enchantment": "minecraft:silk_touch",
+                  "levels": {
+                    "min": 1
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "thaumcraft:blockmagicallog",
+          "properties": {
+            "variant": "1"
+          }
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_components",
+          "components": {
+            "minecraft:block_state": {
+              "variant": "1"
+            },
+            "thaumcraft:item_meta": 1
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockmagicallog"
+        }
+      ]
+    },
+    {
+      "name": "thaumcraft:knot_to_silverwood",
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "condition": "minecraft:match_tool",
+            "predicate": {
+              "enchantments": [
+                {
+                  "enchantment": "minecraft:silk_touch",
+                  "levels": {
+                    "min": 1
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "thaumcraft:blockmagicallog",
+          "properties": {
+            "variant": "2"
+          }
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_components",
+          "components": {
+            "minecraft:block_state": {
+              "variant": "1"
+            },
+            "thaumcraft:item_meta": 1
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thaumcraft:blockmagicallog"
+        }
+      ]
+    }
+  ]
+}
