@@ -60,7 +60,11 @@ public final class MagicalWoodGameTest {
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void silverwoodTreeComposition(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        // +64 on y: the ported generator keeps the original's y<1 refusal and
+        // the pad grid sits at the world floor (y=-60), so the field must sit
+        // above y=1; every helper below is corner-relative, so the whole
+        // fixture rides the shift.
+        final BlockPos corner = helper.absolutePos(new BlockPos(0, 64, 0));
         fillGrassFloor(level, corner);
         final BlockPos base = corner.offset(8, FLOOR_Y + 1, 8);
         final boolean grown = new WorldGenSilverwoodTrees(false, 7, 4)

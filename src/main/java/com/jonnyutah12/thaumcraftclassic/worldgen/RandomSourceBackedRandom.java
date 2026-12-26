@@ -51,6 +51,12 @@ final class RandomSourceBackedRandom extends Random {
 
     @Override
     public void setSeed(final long seed) {
-        source.setSeed(seed);
+        // java.util.Random's constructor calls this overridable setSeed
+        // (Random.java subclass branch) BEFORE this subclass assigns its
+        // field, so the constructor-time call must be a no-op; every later
+        // setSeed forwards to the source as documented.
+        if (source != null) {
+            source.setSeed(seed);
+        }
     }
 }
