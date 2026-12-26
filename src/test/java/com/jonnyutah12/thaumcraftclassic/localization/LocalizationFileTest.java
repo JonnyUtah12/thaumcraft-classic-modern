@@ -47,6 +47,11 @@ class LocalizationFileTest {
             // TC-M6-04f-m: the vanilla biome description id shape
             // "biome.<namespace>.<path>" (the Eldritch biome).
             "biome.thaumcraft.",
+            // TC-M5-05c-fu3 (t_9aff3edb): villager profession labels — vanilla
+            // Villager.getTypeName composes entity.minecraft.villager.<ns>.<path>
+            // for a modded profession (Villager.java:758-763), so the family
+            // carries the vanilla entity prefix with the mod namespace inside.
+            "entity.minecraft.villager.thaumcraft.",
             // Screen readout lines (TC-M7-04-m1): the bore's readout rows are
             // hardcoded English strings in GuiArcaneBore:45-73, localized by
             // the port, so they carry the 1.21.1 gui.<ns>.<screen>.<row> shape.

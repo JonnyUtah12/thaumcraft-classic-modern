@@ -48,6 +48,7 @@ place, and `ModRegistration` is the only ordering point.
 | `ModBlockEntities` | `minecraft:block_entity_type` | tile_entity (keyed by owning block) | M4-M6 |
 | `ModEntities` | `minecraft:entity_type` | entity | M6-06 |
 | `ModMobEffects` | `minecraft:mob_effect` | potion | M6-05 |
+| `CatalogVillagerProfessions` (TC-M5-05c-fu3) | `minecraft:villager_profession` | villager_profession | done |
 | `ModParticles` | `minecraft:particle_type` | — (FX are network payloads) | M6/M7 |
 | `ModCreativeTabs` | `minecraft:creative_mode_tab` | — | M6-04 |
 | `ModAttachments` (TC-M2-02) | `neoforge:attachment_types` | — | done |
@@ -67,6 +68,23 @@ In 1.21.1 `minecraft:enchantment` is a **datapack registry**: it is not in
 contract for kind=enchantment is `ModEnchantments` `ResourceKey` constants
 plus JSON under `data/thaumcraft/enchantment/`. TC-M6-05 implements the
 two enchantments the original actually registers (Haste, Repair).
+
+### Villager professions are built-in code entries (TC-M5-05c-fu3)
+
+`minecraft:villager_profession` IS a built-in code registry, so
+`CatalogVillagerProfessions` is a plain `DeferredRegister` (the enchantment
+counter-example above does not apply). The original registered the wizard and
+banker as numeric Forge villager ids 190/191 (`Thaumcraft.java:156-163`,
+`ConfigEntities.java:70-71`); 1.21.1 has no numeric ids, so config rows
+954-955 stay unported and the professions mint new `villager_profession` rows
+(`thaumcraft:wizard`, `thaumcraft:banker`). Neither original profession had a
+workstation block, so both job-site predicates are `PoiType.NONE` — the
+vanilla NITWIT shape — and `VillagerProfessionGameTest` refuses every
+registered PoiType against them. Labels follow vanilla's
+`Villager.getTypeName` composition `entity.minecraft.villager.<ns>.<path>`
+(`Villager.java:758-763`); `CatalogVillagerProfessions.displayNameKey` is the
+single home of that composition and the localization audit walks the family
+through it.
 
 ### Modded registry keys (pinned)
 

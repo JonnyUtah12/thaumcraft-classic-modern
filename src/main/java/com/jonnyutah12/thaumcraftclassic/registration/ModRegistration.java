@@ -15,6 +15,7 @@ import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchCra
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchGuardian;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchRealm;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogMindSpider;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogVillagerProfessions;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogOuterLands;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFoci;
@@ -315,6 +316,15 @@ public final class ModRegistration {
         // the one code piece they need — the thaumcraft:halloween_spawns
         // serializer behind the calendar-gated Firebat entry (:178-181).
         CatalogMobSpawns.init(modEventBus);
+
+        // TC-M5-05c-fu3 (t_9aff3edb): the wizard and banker villager
+        // professions — thaumcraft:wizard / thaumcraft:banker as built-in
+        // VillagerProfession entries with workstation-less (PoiType.NONE) job
+        // sites, the vanilla NITWIT shape (the original had no job-site block;
+        // the numeric villager ids 190/191 retire with config rows 954-955).
+        // The 15/12 trade lists ride the trade cards; the village pieces ride
+        // the fu1 placement ruling (docs/architecture/worldgen-village-pieces.md).
+        CatalogVillagerProfessions.init(modEventBus);
 
         // Modded registries (TC-M4-01): the aspect registry is created via
         // NewRegistryEvent and its 48 holders attach here, same constructor-

@@ -68,7 +68,10 @@ public final class RegistrationGameTest {
             "spawner_egg", Registries.ITEM,
             "entity", Registries.ENTITY_TYPE,
             "fluid", Registries.FLUID,
-            "potion", Registries.MOB_EFFECT);
+            "potion", Registries.MOB_EFFECT,
+            // TC-M5-05c-fu3 (t_9aff3edb): wizard/banker professions are
+            // built-in code entries (DeferredRegister on VILLAGER_PROFESSION).
+            "villager_profession", Registries.VILLAGER_PROFESSION);
 
     /** kind -> datapack (dynamic) registry, resolved via the level's lookup provider. */
     private static final Map<String, ResourceKey<? extends Registry<?>>> DATAPACK_KINDS = Map.of(
