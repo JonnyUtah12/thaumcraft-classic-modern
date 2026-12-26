@@ -187,13 +187,16 @@ public final class BiomeDecorationGameTest {
         helper.assertTrue(forest.hasPrecipitation(), "has_precipitation false");
 
         final MobSpawnSettings spawns = forest.getMobSettings();
-        helper.assertTrue(hasEntry(spawns, MobCategory.CREATURE, "wolf", 2, 1, 3),
+        // hasEntry compares the ENTITY_TYPE registry key's FULL id, so the
+        // vanilla rows carry the minecraft: namespace (the pech/wisp rows below
+        // already do).
+        helper.assertTrue(hasEntry(spawns, MobCategory.CREATURE, "minecraft:wolf", 2, 1, 3),
                 "creature wolf 2 (1-3) missing");
-        helper.assertTrue(hasEntry(spawns, MobCategory.CREATURE, "horse", 2, 1, 3),
+        helper.assertTrue(hasEntry(spawns, MobCategory.CREATURE, "minecraft:horse", 2, 1, 3),
                 "creature horse 2 (1-3) missing");
-        helper.assertTrue(hasEntry(spawns, MobCategory.MONSTER, "witch", 3, 1, 1),
+        helper.assertTrue(hasEntry(spawns, MobCategory.MONSTER, "minecraft:witch", 3, 1, 1),
                 "monster witch 3 (1-1) missing");
-        helper.assertTrue(hasEntry(spawns, MobCategory.MONSTER, "enderman", 3, 1, 1),
+        helper.assertTrue(hasEntry(spawns, MobCategory.MONSTER, "minecraft:enderman", 3, 1, 1),
                 "monster enderman 3 (1-1) missing");
         helper.assertTrue(hasEntry(spawns, MobCategory.MONSTER, "thaumcraft:pech", 10, 1, 2),
                 "monster pech 10 (1-2) missing");
@@ -275,9 +278,12 @@ public final class BiomeDecorationGameTest {
 
     private static void fillPodFixture(final ServerLevel level, final BlockPos corner,
                                        final BlockPos cell) {
+        // Solid at dy=-2 so the POD cell's own below stays AIR: the original's
+        // walk gate is air@pos && air@below, and a solid directly below jitters
+        // the walk away before the first attempt ever runs.
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                level.setBlock(cell.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(cell.offset(dx, -2, dz), Blocks.STONE.defaultBlockState(), 2);
             }
         }
         level.setBlock(cell.above(), Blocks.OAK_LOG.defaultBlockState(), 2);
