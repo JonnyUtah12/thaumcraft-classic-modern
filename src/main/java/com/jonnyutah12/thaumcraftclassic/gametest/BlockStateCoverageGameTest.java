@@ -680,35 +680,41 @@ public final class BlockStateCoverageGameTest {
                 continue;
             }
             // The swap has to name the original's LIT sprites, not just any
-            // different ones. The uncharged model carries the `_off` suffix
-            // the original uses for that face (BlockMetalDevice.java:124-136
-            // answers icon[15]/icon[14] = lamp_grow_top_off/lamp_grow_side_off
-            // for an uncharged growth lamp, and :125-131 answers
-            // icon[13]/icon[12] = lamp_grow_top/lamp_grow_side once the tile's
-            // charges > 0), so the expectation is derived from the shipped off
-            // model here rather than from a sprite list.
-            final Set<String> litSprites = new LinkedHashSet<>();
-            final List<Set<String>> offSprites = new ArrayList<>();
-            for (final Set<String> sprites : byModel.values()) {
-                final Set<String> off = new LinkedHashSet<>();
-                for (final String sprite : sprites) {
-                    if (sprite.endsWith("_off")) {
-                        off.add(sprite);
+            // different ones. The unlit model carries the `_off` suffix the
+            // original uses for that face, and the original names the lit
+            // counterpart two ways: the metal lamps DROP the suffix
+            // (BlockMetalDevice.java:124-136 answers icon[15]/icon[14] =
+            // lamp_grow_top_off/lamp_grow_side_off for an uncharged growth
+            // lamp and icon[13]/icon[12] = lamp_grow_top/lamp_grow_side once
+            // the tile's charges > 0), and the stone alchemical furnace SWAPS
+            // it (BlockStoneDevice.java:74-78: iconFurnace[2]/[3] =
+            // al_furnace_front_off/al_furnace_front_on). And a property may
+            // swap a different face than the one the `_off` sprite covers —
+            // the furnace's `filled` swaps the top (al_furnace_top →
+            // al_furnace_top_filled, BlockStoneDevice.java:156-162) while the
+            // front keeps al_furnace_front_off — so the other model may also
+            // KEEP the `_off` sprite. The expectation is derived from the
+            // shipped models here rather than from a sprite list.
+            final List<String> groupModelNames = new ArrayList<>(byModel.keySet());
+            for (int i = 0; i < groupModelNames.size(); i++) {
+                for (int j = 0; j < groupModelNames.size(); j++) {
+                    if (i == j) {
+                        continue;
                     }
-                }
-                if (off.isEmpty()) {
-                    litSprites.addAll(sprites);
-                } else {
-                    offSprites.add(off);
-                }
-            }
-            for (final Set<String> off : offSprites) {
-                for (final String sprite : off) {
-                    final String lit = sprite.substring(0, sprite.length() - "_off".length());
-                    if (!litSprites.contains(lit)) {
-                        problems.add(blockId + " group " + group.getKey() + " swaps to a model that"
-                                + " never names " + lit + " — the charged state must draw the lit sprite the"
-                                + " original picks for the face " + sprite + " covers");
+                    final Set<String> from = byModel.get(groupModelNames.get(i));
+                    final Set<String> to = byModel.get(groupModelNames.get(j));
+                    for (final String sprite : from) {
+                        if (!sprite.endsWith("_off")) {
+                            continue;
+                        }
+                        final String lit = sprite.substring(0, sprite.length() - "_off".length());
+                        if (!to.contains(sprite) && !to.contains(lit) && !to.contains(lit + "_on")) {
+                            problems.add(blockId + " group " + group.getKey() + " swaps to a model"
+                                    + " that never names " + lit + " or " + lit + "_on — the lit"
+                                    + " state must draw the lit sprite the original picks for the"
+                                    + " face " + sprite + " covers, or keep it when the property"
+                                    + " swaps a different face");
+                        }
                     }
                 }
             }

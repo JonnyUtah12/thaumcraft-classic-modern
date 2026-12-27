@@ -11,6 +11,7 @@ import com.jonnyutah12.thaumcraftclassic.blocks.BlockWoodenDevice;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockWoodenDeviceItem;
 import com.jonnyutah12.thaumcraftclassic.blocks.DeviceTileFactory;
 import com.jonnyutah12.thaumcraftclassic.menus.ArcaneBoreMenu;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileAlchemyFurnace;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneBore;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneBoreBase;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneLamp;
@@ -175,6 +176,14 @@ public final class CatalogDevices {
                     () -> BlockEntityType.Builder.of(TileNitor::new,
                             BLOCK_AIRY.get()).build(null));
 
+    // --- stone alchemical furnace (blockStoneDevice 0) ----------------------
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileAlchemyFurnace>>
+            TILE_ALCHEMY_FURNACE =
+            BLOCK_ENTITY_TYPES.register("tilealchemyfurnace",
+                    () -> BlockEntityType.Builder.of(TileAlchemyFurnace::new,
+                            BLOCK_STONE_DEVICE.get()).build(null));
+
     // --- shared ownership base (id parity; never placed directly) -----------
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileOwned>> TILE_OWNED =
@@ -219,9 +228,12 @@ public final class CatalogDevices {
 
         DeviceTileFactory.register(BLOCK_AIRY.get(), BlockAiry.VARIANT_NITOR, TileNitor::new);
 
-        // Deferred to the essentia-transport machine card: blockStoneDevice 0
-        // (TileAlchemyFurnace), blockArcaneFurnace 0 + nozzles, and
-        // blockAlchemyFurnace 0/1 — those blocks/rows are not registered here.
+        DeviceTileFactory.register(BLOCK_STONE_DEVICE.get(),
+                BlockStoneDevice.VARIANT_ALCHEMY_FURNACE, TileAlchemyFurnace::new);
+
+        // Deferred to the essentia-transport machine card: blockArcaneFurnace 0
+        // + nozzles, and blockAlchemyFurnace 0/1 — those blocks/rows are not
+        // registered here.
     }
 
     /** Breaks the static-field self-reference in the tile-entity builders below. */

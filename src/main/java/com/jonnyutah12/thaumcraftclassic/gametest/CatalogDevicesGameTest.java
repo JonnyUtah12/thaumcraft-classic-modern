@@ -232,11 +232,15 @@ public final class CatalogDevicesGameTest {
                 BlockAiry.VARIANT_NITOR, CatalogDevices.TILE_NITOR.get(),
                 base.offset(0, step * 9, 0), "nitor");
 
-        // Metas with no supplier here: the essentia-transport furnace (TC-M4-07),
-        // the metal crucible/alembic metas, and the airy node metas, which are
-        // record-driven (TC-M5-03).
-        expectNoTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_STONE_DEVICE.get(),
-                BlockStoneDevice.VARIANT_ALCHEMY_FURNACE, base.offset(0, step * 10, 0));
+        // blockStoneDevice 0 (the stone alchemical furnace) is no longer
+        // hostless: t_b60333c9 registers TileAlchemyFurnace through this same
+        // DeviceTileFactory seam, so this flips from expectNoTile to a
+        // presence check (the banner precedent above).
+        expectTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_STONE_DEVICE.get(),
+                BlockStoneDevice.VARIANT_ALCHEMY_FURNACE, CatalogDevices.TILE_ALCHEMY_FURNACE.get(),
+                base.offset(0, step * 10, 0), "stone alchemical furnace");
+        // Metas with no supplier here: the metal crucible/alembic metas, and
+        // the airy node metas, which are record-driven (TC-M5-03).
         expectNoTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_METAL_DEVICE.get(), 1,
                 base.offset(0, step * 11, 0));
         expectNoTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_AIRY.get(),

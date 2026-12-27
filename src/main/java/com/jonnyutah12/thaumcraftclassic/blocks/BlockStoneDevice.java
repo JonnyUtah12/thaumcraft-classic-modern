@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -26,12 +27,17 @@ import java.util.List;
  * TC-M6-04c, the rest are supplied by their feature cards through
  * {@link DeviceTileFactory}.</p>
  *
- * <p>Deferred light: the original lit meta 0 to 12 while the alchemical
- * furnace was burning (dynamic, TE-driven — no block-state equivalent in
- * 1.21.1, noted in the TC-M6-04c handoff). Static light covers meta 2
- * (runic matrix, 10).</p>
+ * <p>Dynamic light and lit looks: the original lit meta 0 to 12 while the
+ * alchemical furnace was burning and swapped its front/top sprites from live
+ * tile data ({@code BlockStoneDevice.java:152-176}, {@code :214-226}). The
+ * tile publishes the two independent conditions — {@link #BURNING} (lit front
+ * {@code al_furnace_front_on} + light 12) and {@link #FILLED} (filled top
+ * {@code al_furnace_top_filled} while the vis tank holds vis) — through the
+ * {@link DeviceDynamicState} seam (BD-58, card t_b60333c9); the blockstate
+ * names a model per combination. Static light covers meta 2 (runic matrix,
+ * 10).</p>
  */
-public class BlockStoneDevice extends BlockDeviceBase {
+public class BlockStoneDevice extends BlockDeviceBase implements DeviceDynamicState {
 
     public static final int MAX_VARIANT = 14;
 
@@ -42,6 +48,20 @@ public class BlockStoneDevice extends BlockDeviceBase {
     public static final int VARIANT_PILLAR_A = 3;
     public static final int VARIANT_PILLAR_B = 4;
 
+    /**
+     * The furnace fire: the horizontal faces answer {@code al_furnace_front_on}
+     * and the block emits light 12 while set (original {@code isBurning()}
+     * gates, {@code BlockStoneDevice.java:166-170}, {@code :214-226}).
+     */
+    public static final BooleanProperty BURNING = BooleanProperty.create("burning");
+    /**
+     * The vis tank holds vis: the top face answers {@code al_furnace_top_filled}
+     * while set (original {@code vis > 0} gate, {@code BlockStoneDevice.java:156-162}).
+     * Independent of {@link #BURNING} — the original gated the two lit sprites
+     * separately, so the port publishes two booleans, not one ACTIVE bit.
+     */
+    public static final BooleanProperty FILLED = BooleanProperty.create("filled");
+
     private static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, MAX_VARIANT);
 
     public BlockStoneDevice() {
@@ -49,14 +69,38 @@ public class BlockStoneDevice extends BlockDeviceBase {
                 .mapColor(MapColor.STONE)
                 .strength(3.0F, 25.0F)
                 .sound(SoundType.STONE)
-                .lightLevel(state -> state.getValue(VARIANT) == VARIANT_RUNIC_MATRIX ? 10 : 0));
+                .lightLevel(state -> state.getValue(VARIANT) == VARIANT_RUNIC_MATRIX ? 10
+                        : state.getValue(VARIANT) == VARIANT_ALCHEMY_FURNACE
+                                && state.getValue(BURNING) ? 12 : 0));
+        // A fresh device is cold and its tank is empty. The base registered the
+        // default from stateDefinition.any(), and any() answers TRUE for a
+        // BooleanProperty (measured on 21.1.259: BooleanProperty's values are
+        // ImmutableSet.of(true, false)), which would place a lit front with
+        // light 12 on a furnace that never burned. Pin both dynamic
+        // properties to false — the BlockMetalDevice.java:73 /
+        // BlockWoodenDevice.java:83 precedent.
+        registerDefaultState(stateDefinition.any()
+                .setValue(VARIANT, 0)
+                .setValue(BURNING, false)
+                .setValue(FILLED, false));
     }
 
     /** The {@code variant} property this block carries; the base cannot add it
      * (its field is unset while the superclass constructor runs). */
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(VARIANT);
+        builder.add(VARIANT, BURNING, FILLED);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.properties.Property<?> dynamicAppearanceProperty() {
+        return BURNING;
+    }
+
+    @Override
+    public java.util.Collection<? extends net.minecraft.world.level.block.state.properties.Property<?>>
+    dynamicAppearanceProperties() {
+        return java.util.List.of(BURNING, FILLED);
     }
 
     /**

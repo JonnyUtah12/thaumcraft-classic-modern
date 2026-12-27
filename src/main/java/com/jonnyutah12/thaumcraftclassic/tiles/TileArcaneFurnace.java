@@ -86,7 +86,8 @@ import java.util.Optional;
  * </ul>
  */
 public class TileArcaneFurnace extends BlockEntity
-        implements BlockDeviceBase.TickingDeviceTile, net.minecraft.world.Container, MenuProvider {
+        implements BlockDeviceBase.TickingDeviceTile, net.minecraft.world.Container, MenuProvider,
+        com.jonnyutah12.thaumcraftclassic.menus.AlchemyFurnaceView {
 
     private final ItemStack[] items = new ItemStack[ArcaneFurnaceLogic.SLOTS];
 
