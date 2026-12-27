@@ -483,22 +483,38 @@ public final class PechMobGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void pechSpawnGateRejectsThePadBiome(final GameTestHelper helper) {
         // :776-806 — the pech spawns only in the overworld, only in a biome that
         // carries the isMagical flag, and only while 4 pechs are not already in
         // the 16-inflated box. The gametest pad sits in PLAINS (no isMagical
         // flag), so a natural spawn attempt must be REJECTED — the probe proves
         // the gate is live rather than vacuously true.
+        //
+        // t_57f26295 FIX (claim+poll shape, docs/testing.md#fixture-add-lands-only-in-
+        // an-accessible-section): the scan walks the entity-section accessibility gate
+        // (Level#getEntitiesOfClass -> EntitySectionStorage#forEachAccessibleNonEmptySection;
+        // Visibility#fromFullChunkStatus answers HIDDEN below FullChunkStatus.FULL), so a
+        // pech added while its chunk is not FULL sits in the level's lists and is INVISIBLE
+        // to the scan — the documented ~6.7% flake family (fu2 receipt t_0051331d). Claim
+        // the fixture's chunk (the harness's own lever) and poll the outcome in the probe's
+        // single final clause; the 300-tick watchdog is margin, not the contract.
         final EntityPech pech = pech(helper);
-        final int pechs = helper.getLevel().getEntitiesOfClass(EntityPech.class,
-                pech.getBoundingBox().inflate(PechAiLogic.SPAWN_BOX_INFLATE)).size();
-        helper.assertTrue(pechs == 1,
-                "the probe expects exactly its own pech in the box, found " + pechs);
-        helper.assertTrue(!pech.checkSpawnRules(helper.getLevel(), MobSpawnType.NATURAL),
-                "a pech passed the natural spawn gate in the gametest pad biome — the "
-                        + "isMagical tag gate (:804-806) is not live");
-        helper.succeed();
+        final ServerLevel level = helper.getLevel();
+        MobChunkClaim.claim(level, pech.blockPosition());
+        final java.util.concurrent.atomic.AtomicInteger polls =
+                new java.util.concurrent.atomic.AtomicInteger();
+        helper.succeedWhen(() -> {
+            final int n = polls.incrementAndGet();
+            final int pechs = level.getEntitiesOfClass(EntityPech.class,
+                    pech.getBoundingBox().inflate(PechAiLogic.SPAWN_BOX_INFLATE)).size();
+            helper.assertTrue(pechs == 1,
+                    "the probe expects exactly its own pech in the box, found " + pechs
+                            + " (polls=" + n + ")");
+            helper.assertTrue(!pech.checkSpawnRules(level, MobSpawnType.NATURAL),
+                    "a pech passed the natural spawn gate in the gametest pad biome — the "
+                            + "isMagical tag gate (:804-806) is not live");
+        });
     }
 
     // -------------------------------------------------------- the blast
