@@ -57,6 +57,7 @@ Statuses (DONE only with test evidence):
 | Golem transport marker arms (`findJarWithRoom` discovery) | entities/golems/{GolemHelper,GolemTransportMarkerLogic}, entities/golems/ai/{AIEssentiaEmpty,AIEssentiaGather} | TC-M4-07-g (t_4ff6dbdb) | DONE (this commit): the transport … (full record in **Row Details** ↓) |
 | Aura + nodes | common/world, api/nodes | TC-M5-01 (t_71def828) | DONE (aaca66c; docs/architecture/aura-nodes.md) |
 | Node behavior | WorldMagicData tick | TC-M5-02 (t_d00335ab) | DONE (47281ea; docs/architecture/node-behavior.md) |
+| Node presence + wand-tap wiring | tiles/TileNode, world/NodeBlockBridge, client/render/NodeBlockEntityRenderer (+NodeWorldArt/NodeRenderTypes), reveal wiring | TC-M5-02-fu (t_cce8a182) | DONE (this commit): blockairy v0 + TileNode materialised at record positions, wand right-click tap (NODETAPPER1/2 + NODEPRESERVE), reveal-gated strips; 7 game + 12 unit; BD-180/181/182 |
 | Flux | WorldMagicData flux | TC-M5-03 (t_c476f104) | DONE (8395621; docs/architecture/flux.md) |
 | Taint | common/taint | TC-M5-04 (t_66c37e97) → TC-M5-04-s (t_f7e25b1c) | **DONE (`t_f7e25b1c` landed — spread/conversion/cleansing reduced scope; 58 taint classes on main; blockstates r2 `b6456052` + fu2 biome-decoration taint features landed 2026-12-26; the BLOCKED/WIP-salvage record is history)** … (full record in **Row Details** ↓) |
 | World gen (ores) | worldgen handlers | TC-M5-05 (t_de33def3) | DONE (d1d7d5f; docs/architecture/worldgen.md) |
