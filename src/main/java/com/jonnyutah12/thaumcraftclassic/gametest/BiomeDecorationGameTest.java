@@ -52,7 +52,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * 16x16 field (corner x0..15 z0..15) and the feature scatter around it touch,
  * and keeps neighbouring pads off the cells (CrucibleGameTest's precedent).
  * No probe reads or counts outside its own field, so concurrent probes cannot
- * interfere.</p>
+ * interfere. The exception is {@link #taintDecorationFibresAndPaint}: its
+ * fixture is anchored to the CHUNK frame the feature masks its origin to
+ * (which sits at corner-7..corner+8 per axis and moves with the harness's
+ * grid draw), so the seeded outcome is alignment-invariant; that frame's
+ * outermost 7 cells are still inside the pad's force-loaded chunks.</p>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -60,6 +64,10 @@ public final class BiomeDecorationGameTest {
 
     private static final int SIDE = 16;
     private static final int FLOOR_Y = 4;
+    /** The taint feature's full scatter footprint: fibres/spread draw at
+     *  cx..cx+15, trees/grass/blobs at cx+8..cx+23 — a 24-wide field pins
+     *  every draw onto the probe's own soil. */
+    private static final int SCATTER_SIDE = 24;
 
     @GameTest(template = "gametest_pad_32", timeoutTicks = 6000)
     public static void bigMagicTreeComposition(final GameTestHelper helper) {
@@ -186,33 +194,86 @@ public final class BiomeDecorationGameTest {
     public static void taintDecorationFibresAndPaint(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
         final BlockPos corner = helper.absolutePos(BlockPos.ZERO);
-        fillGrassFloor(level, corner);
+        // The feature masks its origin to the chunk corner (TaintDecorationFeature:
+        // cx = origin.getX() & ~15) and the harness draws the grid origin from
+        // GameTestServer#startTests — a uniform draw of 16 alignments per axis
+        // (docs/testing.md#vouched-cell, docs/testing.md#chunk-frame-fixture-moves-with-the-grid).
+        // The chunk frame therefore sits at
+        // corner-7..corner+8 per axis and MOVES between runs. A pad-relative
+        // pool is unreachable once the shift is >= 7: the fibre draw window
+        // [2-shift, 6-shift] empties and the seeded spread draws can land
+        // outside the count region (measured: two reds "no taint fibres placed
+        // over the water pool", both at corner.z mod 16 == 9 — shift +7 — on
+        // unrelated lineages, each green on a same-sha re-leg). Anchor the
+        // fixture, the pool and the count to the feature's own chunk frame:
+        // the probe then measures the same seeded outcome at every alignment.
+        final int shiftX = ((corner.getX() + 8) & ~15) - corner.getX();
+        final int shiftZ = ((corner.getZ() + 8) & ~15) - corner.getZ();
+        final BlockPos field = new BlockPos(corner.getX() + shiftX, corner.getY(),
+                corner.getZ() + shiftZ);
+        // The field covers the feature's ENTIRE scatter footprint: fibres and
+        // spread draw at cx..cx+15, trees/grass/blobs at cx+8..cx+23. Leaving
+        // the tree cells on uncontrolled terrain lets a tree that fails there
+        // consume a different number of draws than one that grows, and the
+        // seeded stream downstream (fibres, spread) shifts with the neighbour
+        // terrain — the draw-order coupling fixup 6 closed for
+        // magicalForestDecorationReplay. The frame can reach up to 7 cells
+        // outside the pad (shift -7); those columns are inside the pad's
+        // force-loaded chunks (the frame's chunk always intersects the pad
+        // bbox) and the claim-clear below hands them over clean.
+        final int cleared = clearForeignAboveFloor(level, field);
+        fillGrassFloor(level, field, SCATTER_SIDE);
         // A shallow water pool: the fibres pass targets water at surface-1.
         for (int dx = 2; dx <= 6; dx++) {
             for (int dz = 2; dz <= 6; dz++) {
-                level.setBlock(corner.offset(dx, FLOOR_Y, dz), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(field.offset(dx, FLOOR_Y, dz), Blocks.WATER.defaultBlockState(), 2);
             }
         }
         final boolean placed = new TaintDecorationFeature().place(
                 featureContext(level, RandomSource.create(0x7A1EL),
-                        corner.offset(8, FLOOR_Y + 1, 8)));
+                        field.offset(8, FLOOR_Y + 1, 8)));
         helper.assertTrue(placed, "taint feature refused the field");
 
         int fibres = 0;
         int painted = 0;
-        for (final BlockPos pos : region(corner)) {
-            if (level.getBlockState(pos).is(CatalogTaint.BLOCK_TAINT_FIBRES.get())) {
+        int poolFibres = 0;
+        for (final BlockPos pos : region(field)) {
+            final boolean fibresHere = level.getBlockState(pos).is(CatalogTaint.BLOCK_TAINT_FIBRES.get());
+            if (fibresHere) {
                 fibres++;
             }
-            // corner-relative: the pad grid sits at the world floor, so an
+            if (fibresHere && pos.getY() == field.getY() + FLOOR_Y + 1
+                    && pos.getX() >= field.getX() + 2 && pos.getX() <= field.getX() + 6
+                    && pos.getZ() >= field.getZ() + 2 && pos.getZ() <= field.getZ() + 6) {
+                poolFibres++;
+            }
+            // field-relative: the pad grid sits at the world floor, so an
             // absolute y==FLOOR_Y+1 comparison never matches.
             if (pos.getY() == corner.getY() + FLOOR_Y + 1
                     && level.getBiome(pos).is(TaintBiomes.TAINT_BIOME)) {
                 painted++;
             }
         }
-        helper.assertTrue(fibres >= 1, "no taint fibres placed over the water pool");
-        helper.assertTrue(painted >= 1, "the spread pass painted no column to taint");
+        System.out.println("[taint-anchor] cornerMod16=" + Math.floorMod(corner.getX(), 16)
+                + "," + Math.floorMod(corner.getZ(), 16) + " shift=" + shiftX + "," + shiftZ
+                + " cleared=" + cleared + " fibres=" + fibres + " poolFibres=" + poolFibres
+                + " painted=" + painted);
+        helper.assertTrue(fibres >= 1, "no taint fibres placed over the water pool"
+                + " | cornerMod16=" + Math.floorMod(corner.getX(), 16) + ","
+                + Math.floorMod(corner.getZ(), 16) + " shift=" + shiftX + "," + shiftZ
+                + " painted=" + painted + " cleared=" + cleared
+                + " — the scatter is chunk-anchored (cx = origin & ~15) and the grid origin"
+                + " is a uniform 16-alignment draw per axis, so a pad-relative pool is"
+                + " unreachable for shift >= 7 (2/16 = 12.5% per axis); this fixture is"
+                + " chunk-anchored, so a red here is a product regression, not the layout");
+        helper.assertTrue(poolFibres >= 1, "the fibres pass drew no cell over the water pool"
+                + " | poolFibres=" + poolFibres + " fibres=" + fibres
+                + " shift=" + shiftX + "," + shiftZ
+                + " — the chunk-anchored fixture makes the seeded fibre draws land on the"
+                + " pool at the same cells every run (measured poolFibres=1), so the water"
+                + " branch of the fibres pass is exercised on every leg");
+        helper.assertTrue(painted >= 1, "the spread pass painted no column to taint"
+                + " | shift=" + shiftX + "," + shiftZ + " fibres=" + fibres);
         helper.succeed();
     }
 
@@ -323,6 +384,34 @@ public final class BiomeDecorationGameTest {
                 level.setBlock(corner.offset(dx, FLOOR_Y, dz), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
             }
         }
+    }
+
+    /**
+     * Claim-clear the taint probe's scatter frame above the floor line: the
+     * chunk-anchored frame can reach up to 7 cells outside the pad's cleared
+     * box, and litter standing there (a finished probe's blocks, or the mod's
+     * deferred chunk-gen pass) moves {@code surface()} and with it the seeded
+     * draw stream. Returns how many non-air cells were cleared — the channel
+     * census: {@code cleared 0} on a green leg is the clean-handoff evidence,
+     * a named count is the channel caught live. The probe runs synchronously
+     * in one tick, so after the clear nothing enters the frame except its own
+     * fixture (the WarpEventsGameTest.sweepPad argument, block side).
+     */
+    private static int clearForeignAboveFloor(final ServerLevel level, final BlockPos field) {
+        int cleared = 0;
+        for (int dx = 0; dx < SCATTER_SIDE; dx++) {
+            for (int dz = 0; dz < SCATTER_SIDE; dz++) {
+                for (int dy = FLOOR_Y + 1; dy <= FLOOR_Y + 20; dy++) {
+                    final BlockPos pos = field.offset(dx, dy, dz);
+                    if (level.getBlockState(pos).isAir()) {
+                        continue;
+                    }
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                    cleared++;
+                }
+            }
+        }
+        return cleared;
     }
 
     private static void fillPodFixture(final ServerLevel level, final BlockPos corner,
