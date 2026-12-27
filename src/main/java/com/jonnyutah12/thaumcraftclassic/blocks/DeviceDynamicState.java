@@ -32,6 +32,17 @@ import net.minecraft.world.level.block.state.properties.Property;
  *     ({@code BlockLifterRenderer.java:50-89}: the bottom + four side glow
  *     faces, with the full-bright {@code bb = 180} while
  *     {@code !tile.gettingPower()}).</li>
+ *   <li>{@code BlockWoodenDevice.ACTIVE} — the arcane ear's top face swaps
+ *     {@code arcaneeartopoff} → {@code arcaneeartopon} while the ear is
+ *     ringing ({@code BlockWoodenDevice.java:110-127} answers
+ *     {@code iconAEar[3]} for {@code renderState == 1}, which
+ *     {@code BlockWoodenDeviceRenderer.java:189-194} sets only while
+ *     {@code TileSensor.redstoneSignal > 0}; the sides answer
+ *     {@code iconAEar[0]} in both states, so only the top swaps), and
+ *     {@code BlockWoodenDevice.SETTING} — the arcane pressure plate draws
+ *     {@code iconAPPlate[tile.setting]} ({@code BlockWoodenDevice.java:138-146},
+ *     {@code applate1/2/3} for settings 0/1/2) — both added by
+ *     TC-M7-01-r6 (t_9686c508).</li>
  * </ul>
  *
  * <h2>The condition the tile reports</h2>
@@ -50,6 +61,20 @@ public interface DeviceDynamicState {
 
     /** The property whose value the tile drives to change the block's look. */
     Property<?> dynamicAppearanceProperty();
+
+    /**
+     * Every appearance property the block's tiles drive. Blocks with a single
+     * dynamic look keep the one-property {@link #dynamicAppearanceProperty()};
+     * a family block whose <em>different variants</em> each carry their own
+     * dynamic look overrides this — {@code BlockWoodenDevice} publishes
+     * {@code active} for the arcane ear (variant 1) and {@code setting} for
+     * the arcane pressure plate (variants 2/3), one condition per variant
+     * (TC-M7-01-r6, t_9686c508). The coverage probe enumerates this set, so
+     * every added property is gated the same way the first one is.
+     */
+    default java.util.Collection<? extends Property<?>> dynamicAppearanceProperties() {
+        return java.util.List.of(dynamicAppearanceProperty());
+    }
 
     /**
      * Publish {@code value} on the state at {@code pos} when it differs, so the

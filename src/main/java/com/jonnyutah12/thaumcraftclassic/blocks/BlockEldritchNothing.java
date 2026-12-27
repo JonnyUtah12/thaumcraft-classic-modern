@@ -42,7 +42,11 @@ import javax.annotation.Nullable;
  *
  * <p>Registered as a 2-variant family; the hollow variant carries the
  * {@code tileeldritchnothing} tile entity, exactly where the original created
- * it. The 5-cell render box and the meta-0 sparkle trail are TC-M7-01/02.</p>
+ * it. TC-M7-01-r4 (t_37715b69) shipped the air blockstate — faithful, not a
+ * stand-in: the original renders with type -1 (BlockEldritchNothing.java:56-57)
+ * and its icon is {@code blank}. The 5-cell render box and the meta-0 sparkle
+ * trail are the tile renderer's ({@code TileEldritchNothingRenderer}) and ride
+ * t_b53c8766 per BD-62's Next cell.</p>
  */
 public class BlockEldritchNothing extends Block implements VariantDevice, EntityBlock {
 

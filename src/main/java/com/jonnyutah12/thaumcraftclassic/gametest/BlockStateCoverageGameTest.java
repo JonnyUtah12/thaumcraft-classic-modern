@@ -118,37 +118,40 @@ public final class BlockStateCoverageGameTest {
             Map.entry("minecraft:block/air", List.of()));
 
     /**
-     * SPINE-4 (t_4f36e7d7) shipped blockstates for the 29 registered blocks its
-     * census saw. {@code origin/main} has since registered ten more; TC-M7-01-r1
-     * (t_3ddab480) has already shipped the tube and the essentia reservoir off the
-     * list — {@code blockstates/blocktube.json} with eight per-variant models over
-     * the published {@code pipe_*} sprites, and the reservoir's W2..W14 shell box
-     * over its published {@code essentiareservoir} sprite — and TC-M7-01-r2
-     * (t_a84dd6c5) the taint pair: {@code blockstates/blocktaint.json} maps the
-     * three {@code variant} metas to per-meta {@code cube_all} models over the
-     * published {@code taint_crust}/{@code taint_soil}/{@code fleshblock} sprites
-     * (the original's per-meta icon resolution), and {@code blockstates/
-     * blocktaintfibres.json} draws the fibres' bottom plate plus four crosses over
-     * the published {@code taintgrass1/2} and {@code taint_spore_stalk_1/2}
-     * sprites. The six ids left here — the eldritch stone / air / portal trio, the
-     * death-essence and pure-essence fluid carriers, and the custom plant — are
-     * the deferral {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>
-     * already records ("blockstates for 51 of 52 blocks are still missing", carried
-     * forward by BD-62 and owned by the SPINE-4 follow-up cards). They render
-     * the missing-model cube in
-     * world, which is what this list states rather than hides.
+     * The shrink-list SPINE-4 (t_4f36e7d7) left behind: the registered blocks whose
+     * art a follow-up card had not shipped yet, recorded by
+     * {@code docs/BEHAVIORAL_DEVIATIONS.md} <b>BD-17</b>/<b>BD-62</b>. The list is
+     * now <b>empty</b>: TC-M7-01-r1 (t_3ddab480) shipped the tube (eight per-variant
+     * models over the published {@code pipe_*} sprites) and the reservoir's W2..W14
+     * shell box, TC-M7-01-r2 (t_a84dd6c5) the taint pair (per-meta cubes over
+     * {@code taint_crust}/{@code taint_soil}/{@code fleshblock}, the fibres' plate
+     * plus crosses), TC-M7-01-r3 (t_0fc87b01) the custom plant (six per-variant
+     * crosses over the published plant sprites), and TC-M7-01-r4 (t_37715b69) the
+     * eldritch trio + fluid pair: {@code blockstates/blockeldritch.json} maps the
+     * eleven {@code variant} metas to the sprites the original's ISMR and
+     * {@code getIcon} answers resolved (variants 4..10 over {@code es_i_1}/
+     * {@code es_i_2}/{@code deco_1}/{@code deco_3}/{@code deco_2}/{@code crust}/
+     * {@code es_5} — the ISMR's 2..14 inset cube for 4/5/6, full cubes for 7..10;
+     * BlockEldritch.java:68-88, BlockEldritchRenderer.java:24-77) and the air model
+     * for variants 0..3, which the ISMR never draws (their look was the altar/
+     * obelisk/cap tile renderers, BD-62's Next cell); {@code blockeldritchnothing}
+     * and {@code blockportaleldritch} ship air blockstates (both originals render
+     * with type -1 — intentionally invisible); {@code blockfluidpure}/
+     * {@code blockfluiddeath} ship the vanilla fluid blockstate shape (the empty
+     * key over the {@code LiquidBlock} level/falling set, vanilla {@code water.json}
+     * convention) naming cross models over the published {@code fluidpure}/
+     * {@code fluiddeath} sprites.
      *
-     * <p>The list is exact on purpose, and both coverage probes enforce it in both
-     * directions: a block registered with no blockstate and no entry here fails
-     * coverage (the probe's registry-derived set is unchanged in spirit — a later card
-     * is gated the moment it ships), and an id whose art has landed must be DELETED
-     * from this list, because the probes assert every entry here still has no
-     * {@code blockstates/<id>.json}. The deferral can therefore only shrink, through
-     * the card that ships the art.
+     * <p>The mechanism stays, and stays exact on purpose: both coverage probes
+     * enforce it in both directions — a block registered with no blockstate and no
+     * entry here fails coverage (a later card is gated the moment it ships), and an
+     * id whose art has landed must be DELETED from this list, because the probes
+     * assert every entry here still has no {@code blockstates/<id>.json}. A future
+     * card that registers a block whose art is deferred must add its id here AND
+     * record the deferral in the BD ledger; the list may only grow through a card
+     * that documents why, and only shrink through the card that ships the art.
      */
-    private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of(
-            "blockeldritch", "blockeldritchnothing", "blockfluiddeath",
-            "blockfluidpure", "blockportaleldritch");
+    private static final Set<String> BLOCKSTATE_ART_DEFERRAL = Set.of();
 
     private BlockStateCoverageGameTest() {
     }
@@ -575,103 +578,12 @@ public final class BlockStateCoverageGameTest {
             if (!(entry.getValue() instanceof DeviceDynamicState device)) {
                 continue;
             }
-            final Property<?> property = device.dynamicAppearanceProperty();
-            sources.add(entry.getKey() + ":" + property.getName());
-            final StateDefinition<Block, BlockState> definition = entry.getValue().getStateDefinition();
-            if (!definition.getProperties().contains(property)) {
-                problems.add(entry.getKey() + " publishes " + property.getName()
-                        + " through the interface but its StateDefinition does not register it");
-                continue;
-            }
-            final JsonObject json = loadObject("blockstates/" + entry.getKey() + ".json");
-            if (json == null || !json.has("variants") || !json.get("variants").isJsonObject()) {
-                problems.add(entry.getKey() + " has no blockstate variants to key the dynamic property on");
-                continue;
-            }
-            final List<String> keys = new ArrayList<>(json.getAsJsonObject("variants").keySet());
-            for (final String key : keys) {
-                if (!keyAddressesProperty(key, property)) {
-                    problems.add(entry.getKey() + " blockstate key '" + key + "' leaves " + property.getName()
-                            + " a wildcard — one model would be pinned for every value the tile publishes");
-                }
-            }
-            // state group (every property except the dynamic one) -> value -> model
-            final Map<String, Map<String, String>> models = new TreeMap<>();
-            for (final BlockState state : definition.getPossibleStates()) {
-                final String group = groupKey(state, definition, property);
-                final String value = serialValue(property, state.getValue(property));
-                String model = null;
-                for (final String key : keys) {
-                    if (keyMatches(key, state, definition)) {
-                        model = modelOf(json.getAsJsonObject("variants").getAsJsonObject(key));
-                    }
-                }
-                if (model == null) {
-                    problems.add(entry.getKey() + " state " + serialName(state, definition)
-                            + " is matched by no key, so the dynamic property has no model to pick");
-                    continue;
-                }
-                models.computeIfAbsent(group, k -> new TreeMap<>()).put(value, model);
-            }
-            int swapping = 0;
-            for (final Map.Entry<String, Map<String, String>> group : models.entrySet()) {
-                final List<String> groupModels = new ArrayList<>(new LinkedHashSet<>(group.getValue().values()));
-                if (groupModels.size() < 2) {
-                    continue;
-                }
-                swapping++;
-                final Map<String, Set<String>> byModel = new LinkedHashMap<>();
-                for (final String model : groupModels) {
-                    byModel.put(model, spritesOfModel(model));
-                }
-                final List<String> spriteSets = new ArrayList<>();
-                for (final Set<String> sprites : byModel.values()) {
-                    spriteSets.add(String.join(",", sprites));
-                }
-                if (new LinkedHashSet<>(spriteSets).size() < 2) {
-                    problems.add(entry.getKey() + " group " + group.getKey() + " swaps the model between "
-                            + property.getName() + "'s values but every model names the same sprites ("
-                            + groupModels + ") — the state change would not change the appearance");
-                    continue;
-                }
-                // The swap has to name the original's LIT sprites, not just any
-                // different ones. The uncharged model carries the `_off` suffix
-                // the original uses for that face (BlockMetalDevice.java:124-136
-                // answers icon[15]/icon[14] = lamp_grow_top_off/lamp_grow_side_off
-                // for an uncharged growth lamp, and :125-131 answers
-                // icon[13]/icon[12] = lamp_grow_top/lamp_grow_side once the tile's
-                // charges > 0), so the expectation is derived from the shipped off
-                // model here rather than from a sprite list.
-                final Set<String> litSprites = new LinkedHashSet<>();
-                final List<Set<String>> offSprites = new ArrayList<>();
-                for (final Set<String> sprites : byModel.values()) {
-                    final Set<String> off = new LinkedHashSet<>();
-                    for (final String sprite : sprites) {
-                        if (sprite.endsWith("_off")) {
-                            off.add(sprite);
-                        }
-                    }
-                    if (off.isEmpty()) {
-                        litSprites.addAll(sprites);
-                    } else {
-                        offSprites.add(off);
-                    }
-                }
-                for (final Set<String> off : offSprites) {
-                    for (final String sprite : off) {
-                        final String lit = sprite.substring(0, sprite.length() - "_off".length());
-                        if (!litSprites.contains(lit)) {
-                            problems.add(entry.getKey() + " group " + group.getKey() + " swaps to a model that"
-                                    + " never names " + lit + " — the charged state must draw the lit sprite the"
-                                    + " original picks for the face " + sprite + " covers");
-                        }
-                    }
-                }
-            }
-            if (swapping == 0) {
-                problems.add(entry.getKey() + " publishes " + property.getName()
-                        + " on " + models.size() + " state group(s) and none of them names a model that "
-                        + "differs between the values — the property changes nothing the player can see");
+            // TC-M7-01-r6 (t_9686c508): a family block may publish more than
+            // one dynamic property — BlockWoodenDevice drives `active` for the
+            // arcane ear and `setting` for the arcane pressure plate. Every
+            // published property gets the full contract below.
+            for (final Property<?> property : device.dynamicAppearanceProperties()) {
+                checkDynamicProperty(entry.getKey(), entry.getValue(), property, sources, problems);
             }
         }
         ThaumcraftClassic.LOGGER.info("[BD-58] dynamic appearance: {} tile-driven property source(s) — {}",
@@ -683,6 +595,109 @@ public final class BlockStateCoverageGameTest {
         helper.assertTrue(problems.isEmpty(),
                 problems.size() + " dynamic-appearance contracts are broken: " + preview(problems));
         helper.succeed();
+    }
+
+    /** The per-property half of {@link #dynamicAppearanceShipsAsDistinctStateModels}. */
+    private static void checkDynamicProperty(final String blockId, final Block block,
+                                             final Property<?> property, final List<String> sources,
+                                             final List<String> problems) {
+        sources.add(blockId + ":" + property.getName());
+        final StateDefinition<Block, BlockState> definition = block.getStateDefinition();
+        if (!definition.getProperties().contains(property)) {
+            problems.add(blockId + " publishes " + property.getName()
+                    + " through the interface but its StateDefinition does not register it");
+            return;
+        }
+        final JsonObject json = loadObject("blockstates/" + blockId + ".json");
+        if (json == null || !json.has("variants") || !json.get("variants").isJsonObject()) {
+            problems.add(blockId + " has no blockstate variants to key the dynamic property on");
+            return;
+        }
+        final List<String> keys = new ArrayList<>(json.getAsJsonObject("variants").keySet());
+        for (final String key : keys) {
+            if (!keyAddressesProperty(key, property)) {
+                problems.add(blockId + " blockstate key '" + key + "' leaves " + property.getName()
+                        + " a wildcard — one model would be pinned for every value the tile publishes");
+            }
+        }
+        // state group (every property except the dynamic one) -> value -> model
+        final Map<String, Map<String, String>> models = new TreeMap<>();
+        for (final BlockState state : definition.getPossibleStates()) {
+            final String group = groupKey(state, definition, property);
+            final String value = serialValue(property, state.getValue(property));
+            String model = null;
+            for (final String key : keys) {
+                if (keyMatches(key, state, definition)) {
+                    model = modelOf(json.getAsJsonObject("variants").getAsJsonObject(key));
+                }
+            }
+            if (model == null) {
+                problems.add(blockId + " state " + serialName(state, definition)
+                        + " is matched by no key, so the dynamic property has no model to pick");
+                continue;
+            }
+            models.computeIfAbsent(group, k -> new TreeMap<>()).put(value, model);
+        }
+        int swapping = 0;
+        for (final Map.Entry<String, Map<String, String>> group : models.entrySet()) {
+            final List<String> groupModels = new ArrayList<>(new LinkedHashSet<>(group.getValue().values()));
+            if (groupModels.size() < 2) {
+                continue;
+            }
+            swapping++;
+            final Map<String, Set<String>> byModel = new LinkedHashMap<>();
+            for (final String model : groupModels) {
+                byModel.put(model, spritesOfModel(model));
+            }
+            final List<String> spriteSets = new ArrayList<>();
+            for (final Set<String> sprites : byModel.values()) {
+                spriteSets.add(String.join(",", sprites));
+            }
+            if (new LinkedHashSet<>(spriteSets).size() < 2) {
+                problems.add(blockId + " group " + group.getKey() + " swaps the model between "
+                        + property.getName() + "'s values but every model names the same sprites ("
+                        + groupModels + ") — the state change would not change the appearance");
+                continue;
+            }
+            // The swap has to name the original's LIT sprites, not just any
+            // different ones. The uncharged model carries the `_off` suffix
+            // the original uses for that face (BlockMetalDevice.java:124-136
+            // answers icon[15]/icon[14] = lamp_grow_top_off/lamp_grow_side_off
+            // for an uncharged growth lamp, and :125-131 answers
+            // icon[13]/icon[12] = lamp_grow_top/lamp_grow_side once the tile's
+            // charges > 0), so the expectation is derived from the shipped off
+            // model here rather than from a sprite list.
+            final Set<String> litSprites = new LinkedHashSet<>();
+            final List<Set<String>> offSprites = new ArrayList<>();
+            for (final Set<String> sprites : byModel.values()) {
+                final Set<String> off = new LinkedHashSet<>();
+                for (final String sprite : sprites) {
+                    if (sprite.endsWith("_off")) {
+                        off.add(sprite);
+                    }
+                }
+                if (off.isEmpty()) {
+                    litSprites.addAll(sprites);
+                } else {
+                    offSprites.add(off);
+                }
+            }
+            for (final Set<String> off : offSprites) {
+                for (final String sprite : off) {
+                    final String lit = sprite.substring(0, sprite.length() - "_off".length());
+                    if (!litSprites.contains(lit)) {
+                        problems.add(blockId + " group " + group.getKey() + " swaps to a model that"
+                                + " never names " + lit + " — the charged state must draw the lit sprite the"
+                                + " original picks for the face " + sprite + " covers");
+                    }
+                }
+            }
+        }
+        if (swapping == 0) {
+            problems.add(blockId + " publishes " + property.getName()
+                    + " on " + models.size() + " state group(s) and none of them names a model that "
+                    + "differs between the values — the property changes nothing the player can see");
+        }
     }
 
     /**

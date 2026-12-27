@@ -8,6 +8,9 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -17,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.ChatFormatting;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Goggles of Revealing (TC-M6-07-s): port of
@@ -42,6 +46,13 @@ import net.minecraft.ChatFormatting;
  * {@code setMaxDamage(350)} (constructor, over the material's per-slot
  * durability), {@code EnumRarity.rare} (lines 59-60), anvil repair with a gold
  * ingot (lines 63-64), and the {@code tc.visdiscount} tooltip line (lines 40-42).</p>
+ *
+ * <p>The worn-layer texture LANDED with TC-M7-01-r5 (t_6d77aaac):
+ * {@link #getArmorTexture} answers the original's unconditional
+ * {@code goggles.png} (lines 55-57) over the published overlay path,
+ * presence-gated per D-004 ({@link ArmorLayerTextures}). The runic goggles
+ * are the same sheet tinted, so {@code runic_goggles.png} stays UNUSED —
+ * the original never consumed it.</p>
  */
 public class ItemGoggles extends ArmorItem
         implements IRunicArmor, IVisDiscountGear, IRevealer, IGoggles {
@@ -99,5 +110,22 @@ public class ItemGoggles extends ArmorItem
         tooltip.add(Component.translatable("tc.visdiscount")
                 .append(": " + getVisDiscount(stack, null, null) + "%")
                 .withStyle(ChatFormatting.DARK_PURPLE));
+    }
+
+    /**
+     * TC-M7-01-r5: the original's {@code getArmorTexture} (lines 55-57) —
+     * {@code goggles.png} for every call, base and overlay alike (the runic
+     * variant is the same sheet tinted, so {@code runic_goggles.png} stays
+     * UNUSED). Presence-gated per D-004 ({@link ArmorLayerTextures}); null
+     * keeps the material-layer stand-in in a code-only build.
+     */
+    @Override
+    @Nullable
+    public ResourceLocation getArmorTexture(final ItemStack stack, final Entity entity,
+                                            final EquipmentSlot slot,
+                                            final ArmorMaterial.Layer layer,
+                                            final boolean innerModel) {
+        return ArmorLayerTextures.wornLayerIfPublished(
+                ArmorLayerTextures.gogglesWornLayer());
     }
 }

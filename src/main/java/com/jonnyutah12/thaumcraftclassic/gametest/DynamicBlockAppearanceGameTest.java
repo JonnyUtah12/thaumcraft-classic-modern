@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockCandle;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockLifter;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockMetalDevice;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockWoodenDevice;
 import com.jonnyutah12.thaumcraftclassic.blocks.DeviceTints;
 import com.jonnyutah12.thaumcraftclassic.blocks.VariantStateItems;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDecorativeBlocks;
@@ -11,7 +12,9 @@ import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneLamp;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneLampGrowth;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileArcanePressurePlate;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileLifter;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileSensor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -187,6 +190,87 @@ public final class DynamicBlockAppearanceGameTest {
             helper.assertTrue(DeviceTints.colourForVariant(carried) == DeviceTints.colourForVariant(colourIndex),
                     "the item-side tint for variant " + colourIndex + " must equal the world tint");
         }
+        helper.succeed();
+    }
+
+    /**
+     * TC-M7-01-r6 (t_9686c508): the arcane ear's top face swaps to
+     * {@code arcaneeartopon} while the sensor is ringing. The original set
+     * {@code renderState = 1} inside its ISMR while
+     * {@code TileSensor.redstoneSignal > 0} ({@code BlockWoodenDeviceRenderer
+     * .java:189-194}) and the icon hook answered {@code iconAEar[3]} for the
+     * top face ({@code BlockWoodenDevice.java:110-127}); the port publishes
+     * the same condition as {@code active} from the tile's live pulse.
+     */
+    @GameTest(template = "empty")
+    public static void earTopFollowsTheSensorPulse(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(1, 3, 1);
+        final BlockState ear = CatalogDevices.BLOCK_WOODEN_DEVICE.get().defaultBlockState()
+                .setValue(variantProperty(CatalogDevices.BLOCK_WOODEN_DEVICE.get()),
+                        BlockWoodenDevice.VARIANT_SENSOR);
+        helper.setBlock(pos, ear);
+
+        final BlockEntity blockEntity = helper.getBlockEntity(pos);
+        helper.assertTrue(blockEntity instanceof TileSensor
+                        && blockEntity.getType() == CatalogDevices.TILE_SENSOR.get(),
+                "wooden device variant 1 must place the sensor tile the ringing look reads, got " + blockEntity);
+        helper.assertTrue(!stateAt(helper, pos).getValue(BlockWoodenDevice.ACTIVE),
+                "a freshly placed ear is silent — the blockstate must sit on the arcaneeartopoff model");
+
+        final TileSensor tile = (TileSensor) blockEntity;
+        tile.pulse();
+        helper.assertTrue(stateAt(helper, pos).getValue(BlockWoodenDevice.ACTIVE),
+                "pulse() (redstoneSignal = 10, the original's trigger) must publish active=true so the"
+                        + " blockstate picks the arcaneeartopon top");
+        helper.assertTrue(helper.getBlockEntity(pos) == tile,
+                "the sensor tile must survive the appearance write");
+
+        // The pulse expires after 10 ticks (original TileSensor.java:40-41);
+        // the state must return to the unlit model on the same condition.
+        for (int tick = 0; tick < 10; tick++) {
+            tile.serverTick();
+        }
+        helper.assertTrue(!stateAt(helper, pos).getValue(BlockWoodenDevice.ACTIVE),
+                "when the 10-tick pulse expires the ear must drop back to the arcaneeartopoff model");
+        helper.succeed();
+    }
+
+    /**
+     * TC-M7-01-r6 (t_9686c508): the arcane pressure plate draws
+     * {@code applate1/2/3} for settings 0/1/2 — the original re-queried
+     * {@code iconAPPlate[tile.setting]} inside its world-icon hook
+     * ({@code BlockWoodenDevice.java:138-146}); the port publishes the tile's
+     * live {@code setting} onto the blockstate, including on load from NBT.
+     */
+    @GameTest(template = "empty")
+    public static void plateStageFollowsTheTileSetting(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(1, 3, 1);
+        final BlockState plate = CatalogDevices.BLOCK_WOODEN_DEVICE.get().defaultBlockState()
+                .setValue(variantProperty(CatalogDevices.BLOCK_WOODEN_DEVICE.get()),
+                        BlockWoodenDevice.VARIANT_PLATE);
+        helper.setBlock(pos, plate);
+
+        final BlockEntity blockEntity = helper.getBlockEntity(pos);
+        helper.assertTrue(blockEntity instanceof TileArcanePressurePlate
+                        && blockEntity.getType() == CatalogDevices.TILE_ARCANE_PRESSURE_PLATE.get(),
+                "wooden device variant 2 must place the plate tile the stage art reads, got " + blockEntity);
+        helper.assertTrue(stateAt(helper, pos).getValue(BlockWoodenDevice.SETTING) == 0,
+                "a fresh plate triggers on everything (original TileArcanePressurePlate.java:8) — applate1");
+
+        final TileArcanePressurePlate tile = (TileArcanePressurePlate) blockEntity;
+        tile.setting = 2;
+        tile.publishSetting();
+        helper.assertTrue(stateAt(helper, pos).getValue(BlockWoodenDevice.SETTING) == 2,
+                "setting 2 (owner only) must publish so the blockstate picks the applate3 model");
+        helper.assertTrue(helper.getBlockEntity(pos) == tile,
+                "the plate tile (its owner record) must survive the appearance write");
+
+        // The load path: NBT carrying setting 1 must correct the state (the
+        // original's icon hook was always live; the port re-publishes on load).
+        tile.setting = 1;
+        tile.onLoad();
+        helper.assertTrue(stateAt(helper, pos).getValue(BlockWoodenDevice.SETTING) == 1,
+                "onLoad() must correct the blockstate from the tile's setting (applate2)");
         helper.succeed();
     }
 

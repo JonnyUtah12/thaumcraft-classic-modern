@@ -66,6 +66,23 @@ class OriginalTextureOverlayTest {
     private static final Set<String> KEPT_DIRS = Set.of("gui", "misc", "models", "aspects", "foci");
 
     /**
+     * Per-file renames the overlay applies at copy time (build.gradle
+     * villagerSkinRenames) — the wizard/banker villager skins are the only
+     * entries. 1.21.1 derives a profession's clothing path from the
+     * profession's registry key: {@code VillagerProfessionLayer
+     * .getResourceLocation} applies {@code location.withPath(
+     * "textures/entity/villager/profession/" + path + ".png")} to
+     * {@code BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession)}, and
+     * withPath keeps the namespace — so thaumcraft:banker resolves
+     * banker.png while the original shipped that skin as moneychanger.png
+     * ({@code ClientProxy.java:461}). Keys and values are asset-mapping.csv
+     * original_asset / new_asset paths (TC-M5-05c-fu3 asset lane, t_9325fdb4).
+     */
+    private static final Map<String, String> PER_FILE_RENAMES = Map.of(
+            "textures/models/wizard.png", "textures/entity/villager/profession/wizard.png",
+            "textures/models/moneychanger.png", "textures/entity/villager/profession/banker.png");
+
+    /**
      * Files per 1.7.10 texture directory in the reference tree
      * (docs/original-asset-inventory.md, "Inventory by category").
      */
@@ -80,6 +97,10 @@ class OriginalTextureOverlayTest {
 
     /** The 1.21.1 path an overlaid 1.7.10 texture must be published at. */
     private static String modernTexturePath(String legacyPath) {
+        String perFile = PER_FILE_RENAMES.get(legacyPath);
+        if (perFile != null) {
+            return perFile;
+        }
         String[] parts = legacyPath.split("/");
         String renamed = LEGACY_DIR_RENAMES.get(parts[1]);
         if (renamed != null) {
@@ -177,6 +198,14 @@ class OriginalTextureOverlayTest {
                 newAssetFor(csvText, "textures/foci/alchemistsfire.png"));
         assertEquals("textures/models/alembic.obj",
                 newAssetFor(csvText, "textures/models/alembic.obj"));
+
+        // The villager profession skins: the only per-file renames, pinned to
+        // the path VillagerProfessionLayer derives from the registry key
+        // (thaumcraft:wizard -> wizard.png, thaumcraft:banker -> banker.png).
+        assertEquals("textures/entity/villager/profession/wizard.png",
+                newAssetFor(csvText, "textures/models/wizard.png"));
+        assertEquals("textures/entity/villager/profession/banker.png",
+                newAssetFor(csvText, "textures/models/moneychanger.png"));
     }
 
     /**
@@ -215,10 +244,22 @@ class OriginalTextureOverlayTest {
                             + "/ — even empty, it ships as a jar entry under a path 1.21.1 never resolves");
         }
 
+        // Expected per-directory census of the overlay output: the reference
+        // counts moved by the directory renames, then shifted again by the
+        // per-file skin renames (models loses wizard.png + moneychanger.png;
+        // entity gains both under entity/villager/profession/).
+        Map<String, Integer> expectedOut = new TreeMap<>();
         for (Map.Entry<String, Integer> expected : FILES_PER_LEGACY_DIR.entrySet()) {
-            String targetDir = LEGACY_DIR_RENAMES.getOrDefault(expected.getKey(), expected.getKey());
-            assertEquals(expected.getValue(), filesPerDir.get(targetDir),
-                    "overlaid file count under textures/" + targetDir + "/ (whole tree: "
+            expectedOut.merge(LEGACY_DIR_RENAMES.getOrDefault(expected.getKey(), expected.getKey()),
+                    expected.getValue(), Integer::sum);
+        }
+        for (Map.Entry<String, String> rename : PER_FILE_RENAMES.entrySet()) {
+            expectedOut.merge(rename.getKey().split("/")[1], -1, Integer::sum);
+            expectedOut.merge(rename.getValue().split("/")[1], 1, Integer::sum);
+        }
+        for (Map.Entry<String, Integer> expected : expectedOut.entrySet()) {
+            assertEquals(expected.getValue(), filesPerDir.get(expected.getKey()),
+                    "overlaid file count under textures/" + expected.getKey() + "/ (whole tree: "
                             + filesPerDir + ")");
         }
 
@@ -230,7 +271,9 @@ class OriginalTextureOverlayTest {
                 "block/infusedore.png.mcmeta",
                 "block/infusedorestone.png",
                 "item/shard.png",
-                "item/shard_balanced.png.mcmeta")) {
+                "item/shard_balanced.png.mcmeta",
+                "entity/villager/profession/wizard.png",
+                "entity/villager/profession/banker.png")) {
             assertTrue(Files.isRegularFile(textures.resolve(required)),
                     "overlay is missing textures/" + required);
         }
@@ -348,6 +391,45 @@ class OriginalTextureOverlayTest {
                 "expected the research graph to carry its icon locations, found " + checked);
         assertTrue(problems.isEmpty(),
                 checked + " structured research texture locations, problems: " + problems);
+    }
+
+    /**
+     * The profession-skin contract on both sides: the file the game asks for is
+     * the file the overlay publishes. {@code thaumcraft:wizard} and
+     * {@code thaumcraft:banker} ({@code CatalogVillagerProfessions}) resolve
+     * their clothing at {@code <ns>:textures/entity/villager/profession/
+     * <path>.png} — the composition {@code VillagerProfessionLayer
+     * .getResourceLocation} applies to the live registry key (withPath keeps
+     * the namespace). The wizard skin keeps its original name; the banker's
+     * original {@code moneychanger.png} rides as {@code banker.png} because
+     * the registry key — not the 1.7.10 file — names the lookup
+     * (TC-M5-05c-fu3 asset lane, t_9325fdb4).
+     */
+    @Test
+    void villagerProfessionSkinsPublishAtTheProfessionLayerPath() throws IOException {
+        Path csv = Path.of(System.getProperty("tc.assetMappingFile", ""));
+        assertTrue(Files.isRegularFile(csv),
+                "asset-mapping.csv not wired — run tests through ./gradlew test");
+        String csvText = Files.readString(csv);
+        for (Map.Entry<String, String> rename : PER_FILE_RENAMES.entrySet()) {
+            assertEquals(rename.getValue(), newAssetFor(csvText, rename.getKey()),
+                    "the profession skin must be published where VillagerProfessionLayer looks: "
+                            + rename.getKey());
+        }
+
+        // The overlay side: the published paths ship and the 1.7.10 paths do
+        // not — a leftover at textures/models/ is a file nothing resolves.
+        Path textures = overlayTexturesDir();
+        assertFalse(Files.exists(textures.resolve("models/wizard.png")),
+                "the overlay still publishes the 1.7.10 path textures/models/wizard.png");
+        assertFalse(Files.exists(textures.resolve("models/moneychanger.png")),
+                "the overlay still publishes the 1.7.10 path textures/models/moneychanger.png");
+        assertTrue(Files.isRegularFile(
+                        textures.resolve("entity/villager/profession/wizard.png")),
+                "the wizard skin is not published at the profession-layer path");
+        assertTrue(Files.isRegularFile(
+                        textures.resolve("entity/villager/profession/banker.png")),
+                "the banker skin is not published at the profession-layer path");
     }
 
     private static Path overlayTexturesDir() {

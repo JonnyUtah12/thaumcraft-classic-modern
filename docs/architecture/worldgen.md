@@ -140,8 +140,8 @@ touching `VegetationChunkGen` before registering its own hook.
 - **Blocks** — `blockmagicallog` (variants greatwood/silverwood/knot; knot
   glows 7 and drops wisp essences from the node record at its cell) and
   `blockmagicalleaves` (greatwood tinted via `MagicalWoodTints`, silverwood
-  pre-tinted and glowing 7). Deviations: BD-176 (leaf decay mechanism),
-  BD-177 (knot nodes suppress the chunk totem).
+  pre-tinted and glowing 7). Deviations: BD-177 (leaf decay mechanism),
+  BD-178 (knot nodes suppress the chunk totem).
 - **Not ported here** (measured, follow-up cards): `WorldGenSilverwoodTreesOld`
   is dead code in the reference (zero callers); the big-magic tree and mana
   pods hang off `BiomeGenMagicalForest` decoration (biome lane); the village
@@ -211,7 +211,7 @@ random-altitude y of the flower/grass/mushroom/waterlily/tree passes and the
 `decorateTrees` +10% bonus roll (modern surface lookups), the base `getTree`
 big-oak sub-roll (taint fallback = small oak via `Feature.TREE`), the
 `WorldGenBlockBlob` blob shape (single blob block on a grass surface) and the
-huge-mushroom shape (vanilla `HUGE_RED/BROWN_MUSHROOM`). Recorded as BD-178.
+huge-mushroom shape (vanilla `HUGE_RED/BROWN_MUSHROOM`). Recorded as BD-179.
 
 ## Testing
 

@@ -44,7 +44,7 @@ import org.slf4j.Logger;
  * in the chunk's node records before {@link StructureChunkGen} computes its
  * {@code auraGen} from {@code data.getNodes(pos)}, so a knot node suppresses
  * that chunk's totem (the original's local {@code auraGen} flag never saw
- * tree nodes) — BD-176.</p>
+ * tree nodes) — BD-177.</p>
  *
  * <p>Per-chunk RNG: seeded from world seed ^ chunk coords like every other
  * pass here (the original shared one Random across vegetation → ores → aura;

@@ -100,15 +100,34 @@ class DeviceTintRegistrationTest {
     void candleModelFacesAreTinted() {
         final JsonObject model = model("blockcandle_stem");
         int faces = 0;
+        int stubFaces = 0;
         for (final JsonElement element : require(model, "elements")) {
-            for (final Map.Entry<String, JsonElement> face : element.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
-                assertEquals(0, face.getValue().getAsJsonObject().get("tintindex").getAsInt(),
-                        "candle face " + face.getKey() + " must carry tintindex 0 — "
-                                + "BlockCandle.java:76-78 tinted the whole block, so every face needs the colour");
-                faces++;
+            final JsonObject box = element.getAsJsonObject();
+            // TC-M7-01-r6 (t_9686c508): the model is the tinted stem cube plus
+            // the ALWAYS-drawn stub stick [7.6,8,7.6]-[8.4,11,8.4]. The stub is
+            // the second element and sits above y=8; BlockCandleRenderer.java:52-55
+            // drew it WITHOUT a colour, so its faces must NOT carry a tintindex
+            // (only the stem body takes Utils.colors[meta], BlockCandle.java:76-78).
+            final boolean stub = box.getAsJsonArray("from").get(1).getAsDouble() >= 8.0;
+            for (final Map.Entry<String, JsonElement> face : box.getAsJsonObject("faces").entrySet()) {
+                final JsonObject drawn = face.getValue().getAsJsonObject();
+                if (stub) {
+                    assertFalse(drawn.has("tintindex"),
+                            "stub face " + face.getKey() + " must stay untinted — "
+                                    + "BlockCandleRenderer.java:52-55 drew the candlestub stick with no colour");
+                    assertEquals("thaumcraft:block/candlestub", sprite(model, drawn),
+                            "the stub faces name the published candlestub sprite");
+                    stubFaces++;
+                } else {
+                    assertEquals(0, drawn.get("tintindex").getAsInt(),
+                            "candle face " + face.getKey() + " must carry tintindex 0 — "
+                                    + "BlockCandle.java:76-78 tinted the whole block, so every face needs the colour");
+                    faces++;
+                }
             }
         }
         assertEquals(6, faces, "the candle stem is a cube: six tinted faces");
+        assertEquals(6, stubFaces, "the stub is a stick: six untinted faces (the r6 candlestub element)");
     }
 
     @Test

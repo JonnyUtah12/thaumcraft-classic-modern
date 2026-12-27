@@ -44,9 +44,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * can take these holders directly.
  *
  * <p>The layer asset ids point at {@code textures/models/armor/<id>_layer_1.png}
- * (1.21.1's layout); the textures themselves are TC-M7-01's, so a live
- * {@code /give} shows the missing-model pattern until that card lands — the
- * behaviour, the defence table and the durability do not depend on them.</p>
+ * (1.21.1's layout) and stay the code-only stand-in: the original's published
+ * skins are answered per item through the NeoForge {@code getArmorTexture}
+ * hook, presence-gated per D-004 — overlay-build-visible, code-only unchanged
+ * (TC-M7-01-r5, {@link com.jonnyutah12.thaumcraftclassic.items.armor.ArmorLayerTextures}).
+ * The behaviour, the defence table and the durability never depended on them.</p>
  *
  * <p>Out of scope, each its own card: the boots of the traveller, the
  * thaumostatic harness's jar slot, toggle and GUI (the harness item itself
@@ -100,6 +102,15 @@ public final class CatalogArmor {
      * and the goggles. Dyeable layer: the original's robe is the dyed family
      * ({@code getColor}/{@code setColor}/{@code clearColor}, and the goggles
      * ignore the tint, exactly as vanilla reads one flag per material layer).
+     *
+     * <p>TC-M7-01-r5 (t_6d77aaac) added the second layer, the vanilla-leather
+     * twin ({@code ArmorMaterials.LEATHER}: dyeable base + non-dyeable
+     * {@code _overlay}): the render pass count comes from
+     * {@code ArmorMaterial.layers()}, and the robe's dye-mask sheet and the
+     * harness's second texture need a second pass to ride
+     * ({@link ArmorLayerTextures}). The per-item
+     * {@code getArmorTexture} hook answers the published original paths per
+     * pass; the layer asset paths here stay the code-only stand-in.</p>
      */
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SPECIAL =
             ARMOR_MATERIALS.register("special", () -> new ArmorMaterial(
@@ -111,7 +122,8 @@ public final class CatalogArmor {
                     SoundEvents.ARMOR_EQUIP_LEATHER,
                     () -> Ingredient.of(ItemResource.stack(
                             ArmorSetRules.REPAIR_META_ENCHANTED_FABRIC)),
-                    List.of(new ArmorMaterial.Layer(layerAsset("special"), "", true)),
+                    List.of(new ArmorMaterial.Layer(layerAsset("special"), "", true),
+                            new ArmorMaterial.Layer(layerAsset("special"), "_overlay", false)),
                     0.0F, 0.0F));
 
     // ------------------------------------------------------------- thaumium set

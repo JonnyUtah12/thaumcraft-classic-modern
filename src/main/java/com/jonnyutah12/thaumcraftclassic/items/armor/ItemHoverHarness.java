@@ -9,9 +9,12 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -20,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Thaumostatic Harness (t_cbf098b3): port of
@@ -65,11 +69,17 @@ import net.minecraft.world.level.Level;
  *       17) LANDED with TC-M7-04-m3-c (t_ce3cc5ea): {@link #use} opens
  *       {@code thaumcraft:gui_hover_harness} server-side, titled with the
  *       original's {@code container.hoverharness} key (BD-152)</li>
- *   <li>the worn armour model and texture ({@code getArmorTexture} →
- *       {@code thaumcraft:textures/models/hoverharness.png}, lines 66-68) and
- *       the second icon {@code lightningring} (line 58): TC-M7-01/03 — until
- *       then the harness wears with the SPECIAL material's layer, the
- *       documented missing-model pattern the other armour pieces follow</li>
+ *   <li>the worn armour texture LANDED with TC-M7-01-r5 (t_6d77aaac):
+ *       {@link #getArmorTexture} answers the original's
+ *       {@code thaumcraft:textures/models/hoverharness.png} (lines 66-68)
+ *       on the first material layer and {@code hoverharness2.png} — the
+ *       texture the original's custom model bound for the OBJ backpack
+ *       ({@code client/renderers/models/gear/ModelHoverHarness.java:52}) —
+ *       on the second, presence-gated per D-004
+ *       ({@link ArmorLayerTextures}). What still rides the model/FX lane:
+ *       the custom worn model itself (the OBJ backpack geometry the second
+ *       texture was authored for) and the second icon {@code lightningring}
+ *       (line 58, the harness FX)</li>
  * </ul>
  *
  * <p>The original also implements the {@code IRepairable} marker; that
@@ -174,5 +184,26 @@ public class ItemHoverHarness extends ArmorItem
                 (menuId, inventory, menuPlayer) -> new HoverHarnessMenu(menuId, inventory),
                 Component.translatable(Hover.CONTAINER_TITLE)));
         return InteractionResultHolder.consume(stack);
+    }
+
+    /**
+     * TC-M7-01-r5: the original's {@code getArmorTexture} (lines 66-68)
+     * answers {@code hoverharness.png} on the first pass; the second pass
+     * answers {@code hoverharness2.png}, the sheet the original's custom
+     * {@code ModelHoverHarness} bound for the OBJ backpack
+     * ({@code ModelHoverHarness.java:52}) — until that geometry lands the
+     * pass rides the vanilla body model, recorded in this class' javadoc.
+     * Presence-gated per D-004 ({@link ArmorLayerTextures}); null keeps the
+     * material-layer stand-in in a code-only build.
+     */
+    @Override
+    @Nullable
+    public ResourceLocation getArmorTexture(final ItemStack stack, final Entity entity,
+                                            final EquipmentSlot slot,
+                                            final ArmorMaterial.Layer layer,
+                                            final boolean innerModel) {
+        return ArmorLayerTextures.wornLayerIfPublished(
+                ArmorLayerTextures.hoverHarnessWornLayer(
+                        ArmorLayerTextures.isSecondLayer(getMaterial().value(), layer)));
     }
 }

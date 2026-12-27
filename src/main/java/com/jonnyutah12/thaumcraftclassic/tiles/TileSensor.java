@@ -1,6 +1,8 @@
 package com.jonnyutah12.thaumcraftclassic.tiles;
 
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockWoodenDevice;
+import com.jonnyutah12.thaumcraftclassic.blocks.DeviceDynamicState;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.BlockPos;
@@ -44,6 +46,11 @@ public class TileSensor extends BlockEntity implements BlockDeviceBase.TickingDe
         if (redstoneSignal > 0) {
             redstoneSignal--;
             if (redstoneSignal == 0) {
+                // BD-58 (TC-M7-01-r6): the ear stops ringing when the pulse
+                // expires — the original's ISMR dropped renderState back to 0
+                // (arcaneeartopoff) on this same condition (BlockWoodenDevice
+                // .java:110-127).
+                DeviceDynamicState.sync(this, BlockWoodenDevice.ACTIVE, false);
                 level.neighborChanged(worldPosition,
                         level.getBlockState(worldPosition).getBlock(), worldPosition);
                 level.neighborChanged(worldPosition.below(),
@@ -102,9 +109,19 @@ public class TileSensor extends BlockEntity implements BlockDeviceBase.TickingDe
         }
     }
 
-    /** Start the 10-tick pulse (original set redstoneSignal = 10 on trigger). */
+    /**
+     * Start the 10-tick pulse (original set redstoneSignal = 10 on trigger).
+     *
+     * <p>BD-58 (TC-M7-01-r6): the pulse also publishes {@code active=true} so
+     * the blockstate picks the {@code arcaneeartopon} top model for the ticks
+     * the original drew {@code iconAEar[3]} (BlockWoodenDevice.java:110-127).
+     * The producers that call this — right-click pitch cycling and TC's note
+     * event list — ride their own content lane; the seam is public and the
+     * game test drives it.</p>
+     */
     public void pulse() {
         redstoneSignal = 10;
+        DeviceDynamicState.sync(this, BlockWoodenDevice.ACTIVE, true);
         level.neighborChanged(worldPosition,
                 level.getBlockState(worldPosition).getBlock(), worldPosition);
         level.neighborChanged(worldPosition.below(),

@@ -594,6 +594,8 @@
   "tc.resonator2": "Suction %1$s %2$s",
   "tc.resonator3": "Untyped",
   "tc.visdiscount": "Vis discount",
+  "entity.minecraft.villager.thaumcraft.wizard": "Wizard",
+  "entity.minecraft.villager.thaumcraft.banker": "Banker",
   "tile.researchtable.noink.0": "You have run out of ink!",
   "tile.researchtable.noink.1": "Refill your scribing tools.",
   "wandtable.text1": "Vis Cost",
