@@ -562,6 +562,21 @@ public final class LocalizationGameTest {
             }
         }
 
+        // TC-M5-05c-fu3 (t_9aff3edb): villager professions are built-in code
+        // entries; vanilla labels them through Villager.getTypeName's
+        // composition (Villager.java:758-763) — entity.minecraft.villager
+        // [.<ns>].<path> — so the audit walks the family through the same
+        // composition the game itself uses (CatalogVillagerProfessions
+        // .displayNameKey), not a hand-copied key shape.
+        for (final net.minecraft.world.entity.npc.VillagerProfession profession
+                : BuiltInRegistries.VILLAGER_PROFESSION) {
+            final ResourceLocation id = BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession);
+            if (eligible(id)) {
+                keys.add(com.jonnyutah12.thaumcraftclassic.registration.catalog
+                        .CatalogVillagerProfessions.displayNameKey(id));
+            }
+        }
+
         for (final CreativeModeTab tab : BuiltInRegistries.CREATIVE_MODE_TAB) {
             final ResourceLocation id = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
             if (eligible(id)) {

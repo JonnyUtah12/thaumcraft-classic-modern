@@ -876,6 +876,37 @@ restores both and `diff -q` reports byte-identical.
   Portal's banner wall — 6 blocks out from the cast origin, on the stride-6 pad packing — the loaded
   cell set is a function of the pad's offset inside its own chunk, 1..4 of 4 cells across the three
   arms (c5-2 gate record, card t_2f9c86c8).
+<a id="probe-writes-anchor-to-the-template-not-the-origin"></a>
+- **A probe's writable area is its OWN template footprint via `GameTestHelper#absolutePos`, never absolute
+  world-origin coordinates — the origin is spawn-loaded but carries uncontrolled generated terrain.**
+  Switching a wide-write probe from the 1×1×1 `empty` template to a 32×32 `gametest_pad_32` does nothing
+  if the probe still writes at hardcoded absolute cells near (0,0,0): those cells sit in the test level's
+  SPAWN area, so the writes land (chunks loaded) but the column above the probe's floor is whatever the
+  generator produced — the measured fingerprint is a generator family "refusing a clear grass field"
+  (space checks hit origin stone above the fixture), a fixture cell reading `Block{minecraft:stone}`
+  although the fixture wrote air there, and a batch lottery where the probes whose origin columns happen
+  to be low PASS (card t_0051331d, run 752: 4/8 origin probes green, the greatwood field at x16 clear,
+  the silverwood field at x0 buried). Shape: `final BlockPos corner = helper.absolutePos(BlockPos.ZERO);`
+  as the single anchor, every fixture cell `corner.offset(...)`; the all-air 32×32 template then vouches
+  every touched chunk AND guarantees the void above the field, so a refusal means the generator, not the
+  terrain. Cross-referenced to the rem card t_1440788f's custody probes, which share the pattern.
+<a id="biome-paints-cover-the-zoom-cell-neighbourhood-not-one-column"></a>
+- **A probe biome paint must cover the QUART-CELL NEIGHBOURHOOD of every cell it reads back through
+  `Level#getBiome`, not just the cell's own column — `Level#getBiome` is `BiomeManager`'s zoom/fiddle
+  lookup and can resolve to a quart cell neighbouring the queried block, with the pick a function of the
+  world seed.** The chain, pinned to 21.1.259: `LevelReader#getBiome` → `BiomeManager#getBiome(pos)`,
+  which per axis takes `(pos-2)>>2` and that `+1` as candidates and keeps the nearest of the 8 under a
+  ±0.9 `getFiddledDistance` jitter seeded by the world seed; only then does it read the chunk container
+  (`Level` is the `NoiseBiomeSource`). A `Utils.setBiomeAt`-style write paints the exact column, so when
+  the zoom pick lands on a neighbour the read returns the generator's biome — the measured fingerprint
+  is a probe green locally and red on CI at the SAME sha, the readback naming the vanilla biome
+  (`minecraft:plains`) at the painted cell (card t_0051331d @ 702b1f1b: CI red on both arms, local green
+  on both arms; the pre-readback version had flaked the same way at ~50 % across earlier legs). Shape:
+  paint a block box whose quart cells are a superset of every candidate — per axis the candidates are
+  `{q-1, q, q+1}` around the read cell's quart `q`, so a ±8-block margin suffices — and keep any
+  NEGATIVE (unpainted) fixture at least 2 quart cells clear of the paint, or the same zoom pick reads
+  the positive side's paint and flakes the negative half instead. Whole-pad paints (the decoration
+  replays) satisfy this vacuously; single-column paints do not.
 <a id="follow-up-hurts-clear-the-ten-tick-invuln-window"></a>
 - **A scripted follow-up hurt has to clear `LivingEntity#invulnerableTime`, because 21.1.259 arms the
   10-tick window on a hurt the target's immunity REFUSES, and a damageability control behind a

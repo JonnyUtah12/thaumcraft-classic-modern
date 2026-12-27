@@ -48,6 +48,7 @@ place, and `ModRegistration` is the only ordering point.
 | `ModBlockEntities` | `minecraft:block_entity_type` | tile_entity (keyed by owning block) | M4-M6 |
 | `ModEntities` | `minecraft:entity_type` | entity | M6-06 |
 | `ModMobEffects` | `minecraft:mob_effect` | potion | M6-05 |
+| `CatalogVillagerProfessions` (TC-M5-05c-fu3) | `minecraft:villager_profession` | villager_profession | done |
 | `ModParticles` | `minecraft:particle_type` | — (FX are network payloads) | M6/M7 |
 | `ModCreativeTabs` | `minecraft:creative_mode_tab` | — | M6-04 |
 | `ModAttachments` (TC-M2-02) | `neoforge:attachment_types` | — | done |
@@ -67,6 +68,48 @@ In 1.21.1 `minecraft:enchantment` is a **datapack registry**: it is not in
 contract for kind=enchantment is `ModEnchantments` `ResourceKey` constants
 plus JSON under `data/thaumcraft/enchantment/`. TC-M6-05 implements the
 two enchantments the original actually registers (Haste, Repair).
+
+### Villager professions are built-in code entries (TC-M5-05c-fu3)
+
+`minecraft:villager_profession` IS a built-in code registry, so
+`CatalogVillagerProfessions` is a plain `DeferredRegister` (the enchantment
+counter-example above does not apply). The original registered the wizard and
+banker as numeric Forge villager ids 190/191 (`Thaumcraft.java:156-163`,
+`ConfigEntities.java:70-71`); 1.21.1 has no numeric ids, so config rows
+954-955 stay unported and the professions mint new `villager_profession` rows
+(`thaumcraft:wizard`, `thaumcraft:banker`). Neither original profession had a
+workstation block, so both job-site predicates are `PoiType.NONE` — the
+vanilla NITWIT shape — and `VillagerProfessionGameTest` refuses every
+registered PoiType against them. Labels follow vanilla's
+`Villager.getTypeName` composition `entity.minecraft.villager.<ns>.<path>`
+(`Villager.java:758-763`); `CatalogVillagerProfessions.displayNameKey` is the
+single home of that composition and the localization audit walks the family
+through it. The wizard's 15 trades ship through `VillageWizardTrades` on
+`VillagerTradesEvent` (t_3ad13d50): every row rides level 1 (the original's
+flat list had no level gating), each offer passes the measured 1.7.10 2-arg
+`MerchantRecipe` defaults explicitly (maxUses 7, xp 0, priceMultiplier 0.0 —
+t_e4e13a1e §5), and a row whose item is unregistered stays runtime-gated (the
+`neoforge:item_exists` posture `PechTradeInventory` records) — today that
+holds back only the bath-salts row until row 261 registers. The banker's 12
+trades ship through `VillageBankerTrades` (t_cea78bf6): the same level-1
+shape and measured defaults, every buy side meta-precise on the gold coin
+(itemresource meta 18) through the `ItemCost` component predicate, and —
+unlike the wizard table — no banker row is gated today (all twelve items
+resolve). Row :25's wool rides `minecraft:white_wool` — the 1.20.3 colour
+split renamed the 1.7.10 `Blocks.wool` damage-0 item (measured:
+`minecraft:wool` is absent from the 1.21.1 registry). The clothing skins
+publish at the path 1.21.1 derives from the registry key:
+`VillagerProfessionLayer.getResourceLocation` composes
+`<key-ns>:textures/entity/villager/profession/<key-path>.png` (`withPath`
+keeps the namespace), so the overlay renames the two ARR skins at copy time
+(`build.gradle` `villagerSkinRenames`, t_9325fdb4): `wizard.png` keeps its
+name, `moneychanger.png` rides as `banker.png` because the registry key — not
+the 1.7.10 file — names the lookup.
+`CatalogVillagerProfessions.professionSkinPath` is the single home of that
+composition (the asset-mapping contract and the game probe both read it).
+The labels ship in `en_us.json`
+(`entity.minecraft.villager.thaumcraft.wizard` / `.banker` — port-authored:
+the original lang names neither profession).
 
 ### Modded registry keys (pinned)
 
@@ -114,6 +157,22 @@ Reference-only kinds (never standalone registered objects): `config_option`,
 `gui`, `oredict` (→ item tags), `mob_spawn` (spawn placements), `dimension`,
 `worldgen_feature`, `wand_trigger`, `tile_entity` (keyed by block),
 `recipe` (instances; serializers are registered by their features).
+
+The `oredict` → item-tag translation (`data/thaumcraft/tags/item/oredict.*.json`
+under the row's `new_id`) is faithful only when **every meta of the carrier
+item falls under the oredict name's meaning** — the shard/nugget/cluster
+families ship the item-level tag and carry meta precision at use sites as
+`neoforge:components` ingredients keyed on `thaumcraft:item_meta`. When the
+carrier also ships metas outside that meaning, **no tag is minted**: modern
+tags cannot discriminate on the variant component, and a wrong-membership tag
+is worse than none. Ruled for `treeSapling` on `blockCustomPlant` (one item,
+6 metas; metas 2..5 are shimmerleaf/cinderpearl/ethereal bloom/vishroom, so a
+`thaumcraft:oredict.treesapling` tag would sweep the flowers into a saplings
+tag): content-mapping rows 1069/1070 stay `not_started` with the ruling in
+their `known_differences` cell, the original's aspect consumer ships as exact
+per-meta entries in `data/thaumcraft/essentia/tags.json`, and any future
+consumer addresses the metas directly with component ingredients
+(t_e5baf8fc; pinned by `EssentiaTagsDataTest.treeSaplingRowsCarryThePerMetaRuling`).
 
 ## The harness
 
