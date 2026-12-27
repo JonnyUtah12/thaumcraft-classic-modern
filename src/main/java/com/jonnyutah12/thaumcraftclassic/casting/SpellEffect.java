@@ -65,7 +65,22 @@ public sealed interface SpellEffect
         public static final String EXPLOSIVE_ORB = "thaumcraft:explosiveorb";
         /** {@code thaumcraft:shockorb} (EntityShockOrb, mod_index 14). */
         public static final String SHOCK_ORB = "thaumcraft:shockorb";
-        /** {@code thaumcraft:frostshard} (EntityFrostShard, mod_index 7). */
+        /**
+         * {@code thaumcraft:frostshard} (EntityFrostShard, mod_index 7).
+         *
+         * <p>TC-M7-01-r8 (t_c30969c2) record: the entity is not registered yet
+         * (TC-M6-06's row), so {@code EffectPerformers.performProjectile}
+         * refuses and refunds this key, and the published
+         * {@code textures/block/frostshard.png} sprite has no port-side
+         * consumer today. The original consumed it twice:
+         * {@code RenderFrostShard} drew the {@code orb.obj} model with that
+         * texture as the shard's entity renderer
+         * ({@code RenderFrostShard.java:16-18}), and {@code BlockCustomOre}'s
+         * {@code icon[4]} was its meta-15 ore icon
+         * ({@code BlockCustomOre.java:48,58}) — the port's ore ships variants
+         * 0..7 only, so that second consumer does not exist here. The sprite's
+         * renderer lands with the entity row (TC-M6-06).</p>
+         */
         public static final String FROST_SHARD = "thaumcraft:frostshard";
         /** {@code thaumcraft:pechblast} (EntityPechBlast, mod_index 10). */
         public static final String PECH_BLAST = "thaumcraft:pechblast";
