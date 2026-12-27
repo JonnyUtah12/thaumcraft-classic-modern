@@ -4,12 +4,19 @@ import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.AspectCombinations;
 import com.jonnyutah12.thaumcraftclassic.aspect.AspectList;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockCrystal;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockCustomOre;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockJar;
 import com.jonnyutah12.thaumcraftclassic.items.IScribeTools;
 import com.jonnyutah12.thaumcraftclassic.menus.ResearchTableMenu;
 import com.jonnyutah12.thaumcraftclassic.network.payload.AspectPoolPayload;
 import com.jonnyutah12.thaumcraftclassic.player.ModAttachments;
 import com.jonnyutah12.thaumcraftclassic.player.PlayerKnowledgeData;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchManager;
+import com.jonnyutah12.thaumcraftclassic.registration.ModBlocks;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDecorativeBlocks;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaStorage;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,6 +30,8 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,9 +39,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
 
 /**
  * The research table's block entity — TC-M7-04-m2b, content-mapping row
@@ -70,7 +83,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * the M4 device tiles. BD-19 states all three; the note card replaces the
  * bodies, not the seams.</p>
  */
-public class TileResearchTable extends BlockEntity implements WorldlyContainer, MenuProvider {
+public class TileResearchTable extends BlockEntity implements WorldlyContainer, MenuProvider,
+        BlockDeviceBase.TickingDeviceTile {
 
     /** The original's slot 0: the scribing tool ({@code IScribeTools}). */
     public static final int SLOT_INK = 0;
@@ -332,16 +346,209 @@ public class TileResearchTable extends BlockEntity implements WorldlyContainer, 
     }
 
     /**
-     * The original's {@code recalculateBonus()} (its :188-303): the ambient roll
-     * that feeds this pool from the world above the table (a light source gives
-     * AIR, running water WATER, lava FIRE, and so on) every 600 ticks. Its sources
-     * are the world-scan and M4 device surfaces, so the port's bonus pool stays
-     * what the player and a future importer put into it. BD-19; the named
-     * follow-up is the M4 device slice.
+     * The original's {@code World.getActualHeight()} (1.7.10 = 256), kept as the
+     * original's absolute height for the altitude thresholds — exactly as
+     * {@code TcWorldGenMath.ORIGINAL_WORLD_HEIGHT} keeps the original's ore
+     * bands rather than 1.21.1's 384, so the "high in the sky" gates stay the
+     * original's y&gt;128 / y&gt;169 / y&gt;192 relative to sea level.
+     */
+    private static final int ORIGINAL_WORLD_HEIGHT = 256;
+
+    /**
+     * The original's {@code func_145845_h()} (updateEntity, :98-105): every 602
+     * server ticks the {@code nextRecalc} post-increment counter exceeds 600,
+     * the table recalculates its bonus pool, marks the block for update and marks
+     * itself dirty. The original's {@code !world.isRemote} gate is this ticker's
+     * — {@code BlockDeviceBase.getTicker} returns null client-side, so
+     * {@code serverTick} runs server-only.
+     */
+    @Override
+    public void serverTick() {
+        if (nextRecalc++ > 600) {
+            nextRecalc = 0;
+            recalculateBonus();
+            if (level != null) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            }
+            setChanged();
+        }
+    }
+
+    /**
+     * The original's {@code recalculateBonus()} (TileResearchTable.java:188-303),
+     * transcribed branch-for-branch with its {@code world.rand} call order:
+     *
+     * <ol>
+     *   <li><b>ENTROPY ambient</b> (:189-194): night ({@code !isDaytime}) and
+     *       dark above ({@code getBlockLightValue < 4}) and covered above
+     *       ({@code !canBlockSeeTheSky}) → 1/20 → ENTROPY. No {@code getAmount}
+     *       guard and no return — it stacks.</li>
+     *   <li><b>altitude AIR</b> (:196-208): three separate 1/20 rolls above half
+     *       / two-thirds / three-quarters of the original world height → AIR. No
+     *       guard, no return.</li>
+     *   <li><b>±8 cube scan</b> (:210-302): each in-world cell reads its Block,
+     *       metadata and Material once, then runs one if/else chain; the first
+     *       matching branch rolls once and, on success, merges and RETURNS from
+     *       the whole method. Crystal metas 0-5 map 1:1 to the six primals; the
+     *       ore metas and the Material-category branches follow the original.</li>
+     *   <li><b>bookshelf / jar</b> (:294-300): a bookshelf (1/300) or a jar of
+     *       meta 1 (1/200) merges ONE uniformly random aspect from the whole
+     *       registry.</li>
+     * </ol>
+     *
+     * <p>The 1.7.10 {@code Material} categories have no 1.21.1 analogue, so the
+     * original's {@code getMaterial()} tests are the closest block checks:
+     * fire/lava/water are the fire/lava/water blocks, {@code ground} is the
+     * {@code BlockTags.DIRT} family, and {@code circuits}/{@code piston} have no
+     * shipped analogue beyond the piston blocks (the circuits half of the ORDER
+     * fallback's guard therefore matches nothing — recorded, not invented).</p>
      */
     public void recalculateBonus() {
-        // Intentionally empty, as the original's method is when its world
-        // conditions never fire: nothing in the port feeds a research table yet.
+        if (level == null) {
+            return;
+        }
+        final RandomSource rand = level.random;
+        final BlockPos pos = worldPosition;
+        final Aspect air = Aspect.getAspect("aer");
+        final Aspect earth = Aspect.getAspect("terra");
+        final Aspect fire = Aspect.getAspect("ignis");
+        final Aspect water = Aspect.getAspect("aqua");
+        final Aspect order = Aspect.getAspect("ordo");
+        final Aspect entropy = Aspect.getAspect("perditio");
+
+        // B1 (:189-194) — ENTROPY ambient. Stacks: no guard, no return.
+        if (!level.isDay()
+                && level.getLightEngine().getRawBrightness(pos.above(), 0) < 4
+                && !level.canSeeSky(pos.above())
+                && rand.nextInt(20) == 0) {
+            bonusAspects.merge(entropy, 1);
+        }
+
+        // B2-B4 (:196-208) — altitude AIR. Three separate 1/20 rolls, no guard.
+        if (pos.getY() > ORIGINAL_WORLD_HEIGHT * 0.5F && rand.nextInt(20) == 0) {
+            bonusAspects.merge(air, 1);
+        }
+        if (pos.getY() > ORIGINAL_WORLD_HEIGHT * 0.66F && rand.nextInt(20) == 0) {
+            bonusAspects.merge(air, 1);
+        }
+        if (pos.getY() > ORIGINAL_WORLD_HEIGHT * 0.75F && rand.nextInt(20) == 0) {
+            bonusAspects.merge(air, 1);
+        }
+
+        // B5 (:210-302) — the ±8 cube scan.
+        final Block ore = ModBlocks.BLOCK_CUSTOM_ORE.get();
+        final Block crystal = CatalogDecorativeBlocks.BLOCK_CRYSTAL.get();
+        final Block jar = CatalogEssentiaStorage.BLOCK_JAR.get();
+        for (int x = -8; x <= 8; x++) {
+            for (int z = -8; z <= 8; z++) {
+                for (int y = -8; y <= 8; y++) {
+                    final int ty = y + pos.getY();
+                    // The original clamps the cell to the world (y+tableY > 0 &&
+                    // < getActualHeight()); the 1.21.1 build bounds replace it.
+                    if (ty > level.getMinBuildHeight() && ty < level.getMaxBuildHeight()) {
+                        final BlockState state = level.getBlockState(pos.offset(x, y, z));
+                        final boolean isOre = state.is(ore);
+                        final boolean isCrystal = state.is(crystal);
+                        final int oreMd = isOre ? state.getValue(BlockCustomOre.VARIANT) : -1;
+                        final int crystalMd = isCrystal ? state.getValue(BlockCrystal.VARIANT) : -1;
+                        final boolean matFire = state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE);
+                        final boolean matLava = state.is(Blocks.LAVA);
+                        final boolean matWater = state.is(Blocks.WATER);
+                        final boolean matGround = state.is(BlockTags.DIRT);
+                        final boolean matCircuits = false;
+                        final boolean matPiston = state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON);
+
+                        if (isOre && oreMd == 1) {                                     // :215 AIR 1/20
+                            if (bonusAspects.getAmount(air) < 1 && rand.nextInt(20) == 0) {
+                                bonusAspects.merge(air, 1);
+                                return;
+                            }
+                        } else if (isCrystal && crystalMd == 0) {                      // :220 AIR 1/10
+                            if (bonusAspects.getAmount(air) < 1 && rand.nextInt(10) == 0) {
+                                bonusAspects.merge(air, 1);
+                                return;
+                            }
+                        } else if (!matFire && !matLava && !(isOre && oreMd == 2)) {   // :225 material guard
+                            if (isCrystal && crystalMd == 1) {                         // :226 FIRE 1/10
+                                if (bonusAspects.getAmount(fire) < 1 && rand.nextInt(10) == 0) {
+                                    bonusAspects.merge(fire, 1);
+                                    return;
+                                }
+                            } else if (matGround) {                                    // :231 EARTH 1/20
+                                if (bonusAspects.getAmount(earth) < 1 && rand.nextInt(20) == 0) {
+                                    bonusAspects.merge(earth, 1);
+                                    return;
+                                }
+                            } else if (isOre && oreMd == 4) {                          // :236 EARTH 1/20
+                                if (bonusAspects.getAmount(earth) < 1 && rand.nextInt(20) == 0) {
+                                    bonusAspects.merge(earth, 1);
+                                    return;
+                                }
+                            } else if (isCrystal && crystalMd == 3) {                  // :241 EARTH 1/10
+                                if (bonusAspects.getAmount(earth) < 1 && rand.nextInt(10) == 0) {
+                                    bonusAspects.merge(earth, 1);
+                                    return;
+                                }
+                            } else if (matWater) {                                     // :246 WATER 1/15
+                                if (bonusAspects.getAmount(water) < 1 && rand.nextInt(15) == 0) {
+                                    bonusAspects.merge(water, 1);
+                                    return;
+                                }
+                            } else if (isOre && oreMd == 3) {                          // :251 WATER 1/20
+                                if (bonusAspects.getAmount(water) < 1 && rand.nextInt(20) == 0) {
+                                    bonusAspects.merge(water, 1);
+                                    return;
+                                }
+                            } else if (isCrystal && crystalMd == 2) {                  // :256 WATER 1/10
+                                if (bonusAspects.getAmount(water) < 1 && rand.nextInt(10) == 0) {
+                                    bonusAspects.merge(water, 1);
+                                    return;
+                                }
+                            } else if (!matCircuits && !matPiston) {                   // :261 ORDER/ENTROPY guard
+                                if (isOre && oreMd == 5) {                             // :262 ORDER 1/20
+                                    if (bonusAspects.getAmount(order) < 1 && rand.nextInt(20) == 0) {
+                                        bonusAspects.merge(order, 1);
+                                        return;
+                                    }
+                                } else if (isCrystal && crystalMd == 4) {              // :267 ORDER 1/10
+                                    if (bonusAspects.getAmount(order) < 1 && rand.nextInt(10) == 0) {
+                                        bonusAspects.merge(order, 1);
+                                        return;
+                                    }
+                                } else if (isOre && oreMd == 6) {                      // :272 ENTROPY 1/20
+                                    if (bonusAspects.getAmount(entropy) < 1 && rand.nextInt(20) == 0) {
+                                        bonusAspects.merge(entropy, 1);
+                                        return;
+                                    }
+                                } else if (isCrystal && crystalMd == 5                 // :277 ENTROPY 1/10
+                                        && bonusAspects.getAmount(entropy) < 1
+                                        && rand.nextInt(10) == 0) {
+                                    bonusAspects.merge(entropy, 1);
+                                    return;
+                                }
+                            } else if (bonusAspects.getAmount(order) < 1               // :284 ORDER 1/20
+                                    && rand.nextInt(20) == 0) {                        //    (circuits/piston blocks)
+                                bonusAspects.merge(order, 1);
+                                return;
+                            }
+                        } else if (bonusAspects.getAmount(fire) < 1 && rand.nextInt(20) == 0) {
+                            bonusAspects.merge(fire, 1);                               // :288 FIRE 1/20
+                            return;
+                        }
+
+                        // B6 (:294-300) — bookshelf (1/300) / jar meta 1 (1/200):
+                        // merge ONE uniformly random aspect from the whole registry.
+                        if ((state.is(Blocks.BOOKSHELF) && rand.nextInt(300) == 0)
+                                || (state.is(jar) && state.getValue(BlockJar.VARIANT) == 1
+                                    && rand.nextInt(200) == 0)) {
+                            final List<Aspect> aspects = Aspect.values();
+                            bonusAspects.merge(aspects.get(rand.nextInt(aspects.size())), 1);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ----------------------------------------------------------- combineAspects
