@@ -9,11 +9,7 @@ Statuses (per the project brief):
 Updated by the same change that alters a feature. No row may move to IT/IU
 without test evidence linked in the Kanban task.
 
-Full regression pass 2026-10-22 at c44b219: 216 unit tests + 39 game
-tests green in both the Curios and no-Curios configurations
-(see `docs/regression-report-2026-10-22.md`). Statuses below describe the
-committed state of `main`; work verified but not yet integrated is called
-out explicitly.
+Release gates at v0.1.0-alpha.7 (2026-12-27, tree `4fcc6261`): 1814 unit tests / 0 failures + `runGameTestServer` **721/721 required tests** green in both the Curios and no-Curios configurations; main CI green on `98e5ff76` (run 52111673521). Historical: full regression pass 2026-10-22 at c44b219 (216 units + 39 game tests, `docs/regression-report-2026-10-22.md`). Statuses below describe the committed state of `main`; work verified but not yet integrated is called out explicitly.
 
 | System | Required verification | Status |
 | --- | --- | --- |
@@ -25,19 +21,19 @@ out explicitly.
 | Flux / taint | Spread, transformation, biome effects | PARTIAL (flux core IT: per-chunk flux … (full record in **Row Details** ↓) |
 | Arcane crafting | Workbench mechanics, vis costs, research gating | PARTIAL (workbench core IT: arcane … (full record in **Row Details** ↓) |
 | Infusion | Pedestals, costs, instability, effects | PARTIAL (TC-M4-04-s: altar shape + rune scan, instability table, craft cycle + completion, 87 shipped recipe rows of which 60 are live in the RecipeManager and 27 gate out on unported items — the measured split of `InfusionAltarGameTest.infusionLiveRowsAreMeasured` on main `c7fb7434`, re-measured on `1b3e9948` by t_1820b841; matrix particles/runes TC-M7-01, essentia jars TC-M4-06) |
-| Alchemy | Crucible/table state machines, recipes | IU (TC-M4-05-s / t_95373ba3 core: … (full record in **Row Details** ↓) |
-| Essentia | Extraction, transport, matching, containers | IU (TC-M4-06-s core + TC-M4-06-p / … (full record in **Row Details** ↓) |
+| Alchemy | Crucible/table state machines, recipes | IU (TC-M4-05-s / t_95373ba3 core: — **UPDATE 2026-12-27**: furnace lane closed — TileAlchemyFurnace + BURNING/FILLED lit states landed (`4fcc6261`; AlchemyFurnaceGameTest 293 lines; 721/721 both arms). … (full record in **Row Details** ↓) |
+| Essentia | Extraction, transport, matching, containers | IU (TC-M4-06-s core + TC-M4-06-p / — **UPDATE 2026-12-27**: transport closed — essentia reservoir tile + recipe.108 (`9f5170b5`), golem findJarWithRoom marker arms (`123ac975`), tube-family BERs (r7a stack, landed `2aec5f9c`). … (full record in **Row Details** ↓) |
 | Wands & foci | Cores/caps, capacities, per-focus behavior, targeting | PARTIAL (cores/caps/capacities IT, … (full record in **Row Details** ↓) |
 | Equipment / accessories | Slot semantics, effects, persistence, sync | PARTIAL (accessory provider layer IT: … (full record in **Row Details** ↓) |
-| Enchantments / potions | Original enchantments and potion effects | NI (TC-M6-05 in progress) |
+| Enchantments / potions | Original enchantments and potion effects | NI (TC-M6-05 in progress)  — **UPDATE 2026-12-27 (release reconciliation)**: the NI token is superseded — the lane closed reduced-scope: 30/35 enchantment content rows done,tested; the remainder (EnchantmentFrugal, EnchantmentPotency, EnchantmentWandFortune + 2 config rows) is recorded not-started in content-mapping.csv with no card owning them post-drain.|
 | Entities / AI | Original entities and behaviors | IT (TC-M6-06-s / t_26136494, elemental … (full record in **Row Details** ↓) |
 | Items / blocks content catalog | content-mapping.csv ids with original constructor values, oredict tags, drop semantics | PARTIAL (resources/food/shards/nuggets … (full record in **Row Details** ↓) |
 | Creative-mode visibility (SPINE-2) | items in a creative tab, searchable, visible in JEI | IT (t_76ab9b65: one tab … (full record in **Row Details** ↓) |
-| Item model coverage (SPINE-3) | the inventory renders an icon for every registered item, so creative search / the recipe book / the hotbar show real items (the “items are not visible/searchable” repro) | 52 committed `models/item/.json` (all … (full record in **Row Details** ↓) |
-| Blockstate + block model coverage (SPINE-4) | a placed block renders the faces the original registered for that state, so the infusion matrix / alchemical furnace / pedestal / candle / mirror families are recognisable in world (the missing-blockstate case renders the missing-model cube) | 28 new `blockstates/.json` + 158 … (full record in **Row Details** ↓) |
+| Item model coverage (SPINE-3) | the inventory renders an icon for every registered item, so creative search / the recipe book / the hotbar show real items (the “items are not visible/searchable” repro) | **111 committed `models/item/*.json`** (52 at this row's last flip; the r-lane campaign added the per-variant mega-family models) + the `items`→`item` / `blocks`→`block` overlay remap publishing every sprite named; asset-path contract green on both jar flavors (465 models / 0 unresolved; 908 texture targets / 0 missing) … (full record in **Row Details** ↓) |
+| Blockstate + block model coverage (SPINE-4) | a placed block renders the faces the original registered for that state, so the infusion matrix / alchemical furnace / pedestal / candle / mirror families are recognisable in world (the missing-blockstate case renders the missing-model cube) | **41 committed `blockstates/*.json` + 413 `models/block/*.json`** (the r1–r4 lanes added the tube/taint/custom-plant/eldritch/fluid families; BLOCKSTATE_ART_DEFERRAL census emptied to 0 at r4) + the `blocks`→`block` overlay remap; contract green both flavors (465 models / 0 unresolved) … (full record in **Row Details** ↓) |
 | Dynamic block appearance (BD-58 slices: charged lamps, levitator glow shell, 16-colour candle, furnace face machine) | the lit/glowing/coloured look is a block state + tint on a code-only jar, in world and in the item frame | IT (t_065502ba: 4 probes, RED at … (full record in **Row Details** ↓) |
-| World block art (BD-58 slice 4: jar fluid+label, crystal shards, mirror pane/portal, table cloth, spa water) | the world art 4.2.3.5's TileEntityRenderers drew from live tile data renders in-world from the tile's data (jar fluid+label, crystal shards, mirror pane/portal, table cloth, spa water) | IU (t_cf6613be + t_9a611ffb, probes … (full record in **Row Details** ↓) |
-| World generation | Ores, nodes, structures, biome behavior | PARTIAL (wild-node generation + biome … (full record in **Row Details** ↓) |
+| World block art (BD-58 slice 4: jar fluid+label, crystal shards, mirror pane/portal, table cloth, spa water) | the world art 4.2.3.5's TileEntityRenderers drew from live tile data renders in-world from the tile's data (jar fluid+label, crystal shards, mirror pane/portal, table cloth, spa water) | IU (t_cf6613be + t_9a611ffb, probes — **UPDATE 2026-12-26/27**: BD-58 slice-4 atlas copy landed `9c87b348` (cloth sheet + mirror portal draw the original texels; cloth UVs re-derived from the ModelTable rectangles) + r6 lit/dynamic states + the r7 family art (merge `2aec5f9c`). … (full record in **Row Details** ↓) |
+| World generation | Ores, nodes, structures, biome behavior | PARTIAL (wild-node generation + biome — **UPDATE 2026-12-27**: lane closed — structure generators (`d2f2dbf3`), essentia reservoir + golem transport arms (`9f5170b5`/`123ac975`), magical-forest/taint biome decoration + magical-wood generators (rem merge `60c4fb07`), village wizard-tower/banker-house ROUTE A (impl merge `8ba3b1d9`: ten same-id houses-pool forks at the original 15/25 weights, procedural-replay templates, towerChestContents loot table). … (full record in **Row Details** ↓) |
 | Localization (item/block/menu names, tooltips) | Every shipped id resolves to a string in `assets/thaumcraft/lang/en_us.json`, and a multi-variant stack resolves **its own** string, not the family's; no entry is dead | IT (TC-LOC-s / t_a2a74726: 128 keys — … (full record in **Row Details** ↓) |
 | Rendering / particles / sounds | Original visuals via modern APIs | PARTIAL (sound-event registry IT: 66 … (full record in **Row Details** ↓) |
 | GUI visual parity (non-research) | A screen for every machine/container the port registers, at the original coordinates | PARTIAL / IT (structural + authoring … (full record in **Row Details** ↓) |
@@ -137,4 +133,5 @@ Long table cells (and repaired orphan fragments) from the table above, verbatim.
 ### (repaired orphan fragment)
 
 318cdc54 (fix(commands): TC-M3-02 command-tree fix (t_26348bbc) - research/aspect/warp at the /thaumcraft root)
+
 
