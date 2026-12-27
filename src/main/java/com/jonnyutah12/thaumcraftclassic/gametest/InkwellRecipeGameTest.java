@@ -49,15 +49,20 @@ import java.util.Set;
  * CraftingManager at mod load, so none of them is research-gated. The port
  * ships Scribe1 as {@code recipe.scribe1.crafting_shapeless.json} (empty
  * phial — {@code thaumcraft:item_meta} 0, D-001/D-015 — + feather + the
- * {@code thaumcraft:oredict.dyeblack} tag) and Scribe2 as
+ * {@code thaumcraft:oredict.dyeblack} tag), Scribe2 as
  * {@code recipe.scribe2.crafting_shapeless.json} (glass bottle + feather +
- * the same tag). Scribe3 is the 16-colour recolor row: the port's
- * {@code items/ItemInkwell} declares no subtypes (the original's
- * {@code setHasSubtypes(false)} lineage, BD-19), so there is no colour
- * family to recolor and no row ships — {@code theInkwellHasNoRecolorRowUntilTheMetaFamilyLands}
- * pins that scope.</p>
+ * the same tag) and Scribe3 as {@code recipe.scribe3.crafting_shapeless.json}
+ * (t_8ebbf21d). Scribe3's wildcard meta 32767 is the ANY-damage inkwell and
+ * its output is a fresh stack, so the row is a {@code DURABILITY repair} —
+ * the inkwell spends ink as durability ({@code ResearchManager.java:204-217})
+ * and the row restores it with black dye. The earlier "16-colour recolor"
+ * framing did not survive the source: the original's {@code ItemInkwell}
+ * declares no subtypes ({@code ItemInkwell.java:28}) and draws one icon for
+ * every meta ({@code :31-39}), so there is no colour family and none is
+ * invented (D-004); {@code theOriginalInkwellShipsNoColourFamily} pins the
+ * disproof.</p>
  *
- * <p>Four probes, in the recipe family's house pattern (the crucible/infusion
+ * <p>Five probes, in the recipe family's house pattern (the crucible/infusion
  * invariants — see {@code InfusionAltarGameTest.assertEveryLoadableRowLoaded}
  * and {@code KnowledgeFragmentRecipeGameTest}):</p>
  *
@@ -73,9 +78,14 @@ import java.util.Set;
  *   <li>{@link #theGlassBottleRowCraftsTheInkwellWithInkSac}: the Scribe2
  *       grid crafts with ink sac — 1.7.10's {@code dyeBlack} was dye meta 0,
  *       the ink sac — and with black dye, the modern half of that identity.</li>
+ *   <li>{@link #theUsedInkwellRowCraftsAFreshInkwell}: the Scribe3 wildcard
+ *       takes a DAMAGED inkwell (and, faithfully, a fresh one) plus either
+ *       half of the dyeBlack tag and assembles a fresh full-durability
+ *       inkwell with 0 leftovers.</li>
  *   <li>{@link #theScribeIngredientsArePrecise}: a filled phial, an
  *       un-component phial, a blue dye grid and a feather-less grid all
- *       craft nothing, with the two positive grids as controls.</li>
+ *       craft nothing, the inkwell refuses every non-dyeBlack partner,
+ *       with the positive grids as controls.</li>
  * </ul>
  */
 @GameTestHolder(ThaumcraftClassic.MOD_ID)
@@ -88,6 +98,9 @@ public final class InkwellRecipeGameTest {
     /** {@code data/thaumcraft/recipe/recipe.scribe2.crafting_shapeless.json}. */
     private static final ResourceLocation SCRIBE2 =
             ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "recipe.scribe2.crafting_shapeless");
+    /** {@code data/thaumcraft/recipe/recipe.scribe3.crafting_shapeless.json}. */
+    private static final ResourceLocation SCRIBE3 =
+            ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "recipe.scribe3.crafting_shapeless");
     private InkwellRecipeGameTest() {
     }
 
@@ -190,14 +203,17 @@ public final class InkwellRecipeGameTest {
         helper.assertTrue(live.contains(SCRIBE2.toString()),
                 "the Scribe2 row " + SCRIBE2 + " gates on vanilla items and the registered "
                         + "inkwell, so it must be live; live crafting rows: " + live.size());
+        helper.assertTrue(live.contains(SCRIBE3.toString()),
+                "the Scribe3 repair row " + SCRIBE3 + " gates on the registered inkwell, "
+                        + "so it must be live; live crafting rows: " + live.size());
 
         ThaumcraftClassic.LOGGER.info(
                 "[TC-M3-04-s-vi] Scribing Tools acquisition: {} vanilla crafting row files "
                         + "shipped, {} pass their neoforge:item_exists gate and are live in the "
                         + "RecipeManager, {} gated out, {} ingredients use the registered "
                         + "neoforge:components form, {} live crafting-table recipes in total; "
-                        + "{} and {} are live",
-                shipped, liveRows, gatedOut, componentIngredients, live.size(), SCRIBE1, SCRIBE2);
+                        + "{}, {} and {} are live",
+                shipped, liveRows, gatedOut, componentIngredients, live.size(), SCRIBE1, SCRIBE2, SCRIBE3);
         helper.succeed();
     }
 
@@ -304,6 +320,65 @@ public final class InkwellRecipeGameTest {
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theUsedInkwellRowCraftsAFreshInkwell(final GameTestHelper helper) {
+        final Level level = helper.getLevel();
+        final RecipeManager manager = level.getRecipeManager();
+
+        // The original's Scribe3 (ConfigRecipes.java:3977-3981) takes the inkwell at
+        // ANY damage (wildcard meta 32767) plus dyeBlack and outputs a FRESH stack:
+        // it is the durability repair — the port's inkwell spends ink as durability
+        // (ResearchManager.java:204-217 useScribeInk), so a used tool is exactly what
+        // this row restores. Not a colour change: the original has no colour family
+        // (ItemInkwell.java:28 setHasSubtypes(false), one icon at :31-39).
+        for (final var dye : List.of(new ItemStack(Items.BLACK_DYE), new ItemStack(Items.INK_SAC))) {
+            final ItemStack used = new ItemStack(M3ResearchContent.ITEM_INKWELL.get());
+            used.setDamageValue(50);
+            final CraftingInput grid = grid(used, dye.copy());
+            final Optional<RecipeHolder<CraftingRecipe>> held =
+                    manager.getRecipeFor(RecipeType.CRAFTING, grid, level);
+            helper.assertTrue(held.isPresent(),
+                    "a used inkwell (damage 50) + " + dye.getItem() + " must match a crafting "
+                            + "recipe — the original's ConfigRecipes.java:3977-3981 Scribe3 row "
+                            + "repairs nothing with this dye");
+            helper.assertTrue(SCRIBE3.equals(held.get().id()),
+                    "the used-inkwell grid crafted " + held.get().id() + " instead of the Scribe3 "
+                            + "row " + SCRIBE3);
+            final CraftingRecipe recipe = held.get().value();
+            final ItemStack crafted = recipe.assemble(grid, level.registryAccess());
+            helper.assertTrue(ItemStack.isSameItemSameComponents(crafted,
+                            new ItemStack(M3ResearchContent.ITEM_INKWELL.get())),
+                    "the repaired inkwell is not a fresh stack: components " + crafted.getComponents());
+            helper.assertTrue(crafted.getMaxDamage() == 100 && crafted.getDamageValue() == 0,
+                    "the repaired inkwell must come back at full durability — the original's output "
+                            + "is new ItemStack(ConfigItems.itemInkwell) at damage 0, got "
+                            + crafted.getDamageValue() + "/" + crafted.getMaxDamage());
+            int leftovers = 0;
+            for (final ItemStack stack : recipe.getRemainingItems(grid)) {
+                if (!stack.isEmpty()) {
+                    leftovers++;
+                }
+            }
+            helper.assertTrue(leftovers == 0,
+                    "the inkwell and the dye are both consumed, got " + leftovers + " leftover(s)");
+        }
+
+        // Wildcard fidelity: the original's meta 32767 also matched a FRESH inkwell
+        // (damage 0), and the port's bare item ingredient matches any damage — the
+        // wildcard is ANY damage, not damaged-only.
+        helper.assertTrue(matches(manager, level, SCRIBE3,
+                        grid(new ItemStack(M3ResearchContent.ITEM_INKWELL.get()),
+                                new ItemStack(Items.BLACK_DYE))),
+                "a fresh inkwell + black dye must also match Scribe3 — the original's wildcard "
+                        + "meta 32767 accepted any damage including 0");
+
+        ThaumcraftClassic.LOGGER.info(
+                "[t_8ebbf21d] Scribe3 repair: used inkwell (damage 50) + black dye / ink sac -> "
+                        + "fresh full-durability inkwell, 0 leftovers; the fresh-inkwell grid "
+                        + "matches too (the wildcard is any damage): " + SCRIBE3);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
     public static void theScribeIngredientsArePrecise(final GameTestHelper helper) {
         final Level level = helper.getLevel();
         final RecipeManager manager = level.getRecipeManager();
@@ -362,10 +437,29 @@ public final class InkwellRecipeGameTest {
                         level).isEmpty(),
                 "a phial + dye grid without the feather crafts the inkwell");
 
+        // Scribe3 precision: the inkwell's only partner is the dyeBlack tag. A
+        // blue dye grid and an inkwell-alone grid must craft nothing, and the
+        // used-inkwell control must still hit Scribe3 (so both refusals below
+        // are about the partner, not about the damaged input).
+        final ItemStack used = new ItemStack(M3ResearchContent.ITEM_INKWELL.get());
+        used.setDamageValue(50);
+        helper.assertTrue(matches(manager, level, SCRIBE3,
+                        grid(used.copy(), new ItemStack(Items.BLACK_DYE))),
+                "the used-inkwell control grid no longer matches the Scribe3 row");
+        helper.assertTrue(manager.getRecipeFor(RecipeType.CRAFTING,
+                        grid(used.copy(), new ItemStack(Items.BLUE_DYE)), level).isEmpty(),
+                "a used inkwell + blue dye crafts a fresh inkwell — the Scribe3 dye is dyeBlack, "
+                        + "not any dye (the original's ore-dict name, resolved through the tag)");
+        helper.assertTrue(manager.getRecipeFor(RecipeType.CRAFTING,
+                        grid(used.copy(), ItemStack.EMPTY), level).isEmpty(),
+                "an inkwell alone crafts a fresh inkwell — the row needs the dyeBlack partner "
+                        + "the original's second ingredient carries");
+
         ThaumcraftClassic.LOGGER.info(
-                "[TC-M3-04-s-vi] Scribe ingredient precision: the empty-phial and glass-bottle "
-                        + "grids craft " + SCRIBE1 + " / " + SCRIBE2 + " while a filled phial, "
-                        + "an un-component phial, blue dye and a feather-less grid all refuse");
+                "[TC-M3-04-s-vi] Scribe ingredient precision: the empty-phial, glass-bottle and "
+                        + "used-inkwell grids craft " + SCRIBE1 + " / " + SCRIBE2 + " / " + SCRIBE3
+                        + " while a filled phial, an un-component phial, blue dye, a feather-less "
+                        + "grid, an inkwell + blue dye and an inkwell-alone grid all refuse");
         helper.succeed();
     }
 
@@ -377,6 +471,17 @@ public final class InkwellRecipeGameTest {
         items.add(a);
         items.add(b);
         items.add(c);
+        while (items.size() < 9) {
+            items.add(ItemStack.EMPTY);
+        }
+        return CraftingInput.of(3, 3, items);
+    }
+
+    /** The Scribe3 row is shapeless too: two ingredients, any layout. */
+    private static CraftingInput grid(final ItemStack a, final ItemStack b) {
+        final List<ItemStack> items = new ArrayList<>();
+        items.add(a);
+        items.add(b);
         while (items.size() < 9) {
             items.add(ItemStack.EMPTY);
         }

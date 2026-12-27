@@ -25,11 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * TC-M3-04-s-vi: the Scribing Tools acquisition rows
+ * TC-M3-04-s-vi + t_8ebbf21d: the Scribing Tools acquisition and repair rows
  * ({@code recipe.scribe1.crafting_shapeless.json} +
- * {@code recipe.scribe2.crafting_shapeless.json}) — the inkwell's survival
+ * {@code recipe.scribe2.crafting_shapeless.json} +
+ * {@code recipe.scribe3.crafting_shapeless.json}) — the inkwell's survival
  * path, without which the Thaumonomicon's note arm (t_23829136) is
- * creative/give-only (BD-19).
+ * creative/give-only (BD-19), and its durability repair (Scribe3), which
+ * restores a used inkwell (the ink spends as durability,
+ * {@code ResearchManager.java:204-217}).
  *
  * <p>Source of truth: {@code reference/decompiled/thaumcraft/thaumcraft/common/
  * config/ConfigRecipes.java:3971-3982} — the three shapeless rows the original
@@ -56,8 +59,11 @@ class InkwellRecipeDataTest {
 
     private static final String ROW1 = "recipe.scribe1.crafting_shapeless.json";
     private static final String ROW2 = "recipe.scribe2.crafting_shapeless.json";
+    private static final String ROW3 = "recipe.scribe3.crafting_shapeless.json";
     private static final String ORIGINAL_RECIPES =
             "decompiled/thaumcraft/thaumcraft/common/config/ConfigRecipes.java";
+    private static final String ORIGINAL_INKWELL =
+            "decompiled/thaumcraft/thaumcraft/common/items/ItemInkwell.java";
     private static final String MCP_FIELDS =
             "mcp-mappings/fields_1.7.10_mcp_stable_11.csv";
     private static final String SHAPELESS = "minecraft:crafting_shapeless";
@@ -78,8 +84,9 @@ class InkwellRecipeDataTest {
     void theScribeRowsAreWellFormedModernCraftingRows() {
         final JsonObject scribe1 = row(ROW1);
         final JsonObject scribe2 = row(ROW2);
+        final JsonObject scribe3 = row(ROW3);
 
-        for (final JsonObject json : List.of(scribe1, scribe2)) {
+        for (final JsonObject json : List.of(scribe1, scribe2, scribe3)) {
             assertEquals(SHAPELESS, json.get("type").getAsString(),
                     "the original's rows are shapelessOreDictRecipe — crafting-table shapeless, "
                             + "not arcane/infusion rows");
@@ -124,7 +131,25 @@ class InkwellRecipeDataTest {
         assertEquals("thaumcraft:oredict.dyeblack", in2.get(2).getAsJsonObject().get("tag").getAsString(),
                 "the ore-dict name dyeBlack resolves through the port's oredict tag family");
 
-        for (final JsonObject json : List.of(scribe1, scribe2)) {
+        // Scribe3: the inkwell wildcard (the original's meta 32767) + dyeBlack. The
+        // wildcard transcribes as a BARE item ingredient: a vanilla 1.21.1 ingredient
+        // matches by item and ignores data components, so any-damage crafts — and a
+        // neoforge:components form would WRONGLY re-introduce a component pin the
+        // original never had.
+        final JsonArray in3 = scribe3.getAsJsonArray("ingredients");
+        assertEquals(2, in3.size(), "the original's Scribe3 has two ingredients");
+        final JsonObject wildcard = in3.get(0).getAsJsonObject();
+        assertEquals("thaumcraft:iteminkwell", wildcard.get("item").getAsString(),
+                "the original's ConfigItems.itemInkwell(1, 32767) is the port's thaumcraft:iteminkwell");
+        assertFalse(wildcard.has("components") || wildcard.has("neoforge:components"),
+                "the Scribe3 inkwell ingredient must stay component-free — the original's "
+                        + "meta 32767 is the ANY-damage wildcard, not a meta pin");
+        assertFalse(wildcard.has("type"),
+                "the Scribe3 inkwell ingredient is a plain item, not a typed Ingredient");
+        assertEquals("thaumcraft:oredict.dyeblack", in3.get(1).getAsJsonObject().get("tag").getAsString(),
+                "the original's Scribe3 dye is the same dyeBlack ore dict as Scribe1/2");
+
+        for (final JsonObject json : List.of(scribe1, scribe2, scribe3)) {
             final Set<String> gated = gatedItems(json);
             final List<String> ids = new ArrayList<>();
             for (final JsonElement ingredient : json.getAsJsonArray("ingredients")) {
@@ -183,6 +208,13 @@ class InkwellRecipeDataTest {
         assertTrue(ingredients.get(1).contains("\"dyeBlack\""),
                 "the original's Scribe2 dye is the dyeBlack ore dict: " + ingredients.get(1));
 
+        // Scribe3: the inkwell wildcard + dyeBlack.
+        assertTrue(ingredients.get(2).contains("new ItemStack(ConfigItems.itemInkwell, 1, 32767)"),
+                "the original's Scribe3 starts with the ANY-damage inkwell (meta 32767): "
+                        + ingredients.get(2));
+        assertTrue(ingredients.get(2).contains("\"dyeBlack\""),
+                "the original's Scribe3 dye is the dyeBlack ore dict: " + ingredients.get(2));
+
         // The shipped rows agree with the MCP-resolved original.
         final JsonArray in1 = row(ROW1).getAsJsonArray("ingredients");
         assertEquals(ItemPhial.META_EMPTY,
@@ -202,11 +234,13 @@ class InkwellRecipeDataTest {
     }
 
     @Test
-    void theInkwellHasNoRecolorRowUntilTheMetaFamilyLands() throws IOException {
-        // Scribe3 is the 16-colour recolor row: its ingredient is the inkwell
-        // ITSELF with the wildcard meta 32767. The port's ItemInkwell declares
-        // no subtypes (BD-19), so there is no colour family to recolor — no
-        // shipped row may name the inkwell as an INGREDIENT.
+    void theScribe3RowIsTheOriginalsWildcardRepair() throws IOException {
+        // Scribe3's ingredient is the inkwell ITSELF with the wildcard meta 32767:
+        // the row takes the tool at ANY damage and outputs a fresh one. Measured
+        // against the decompile this is a DURABILITY repair, not a colour change —
+        // the original's inkwell spends ink as durability (ResearchManager.java:
+        // 204-217) and has no colour family (see theOriginalInkwellShipsNoColourFamily),
+        // so the earlier "16-colour recolor" framing did not survive the source.
         final String original = readReference(ORIGINAL_RECIPES);
         final Matcher scribes = SCRIBE.matcher(original);
         String scribe3 = null;
@@ -215,10 +249,24 @@ class InkwellRecipeDataTest {
                 scribe3 = scribes.group(5);
             }
         }
-        assertNotNull(scribe3, "the original's Scribe3 recolor row disappeared");
+        assertNotNull(scribe3, "the original's Scribe3 wildcard row disappeared");
         assertTrue(scribe3.contains("new ItemStack(ConfigItems.itemInkwell, 1, 32767)"),
-                "the original's Scribe3 is the inkwell wildcard recolor: " + scribe3);
+                "the original's Scribe3 is the inkwell wildcard repair: " + scribe3);
 
+        // The shipped row transcribes the wildcard as a bare item ingredient (any
+        // damage matches; components are ignored by a vanilla ingredient) and the
+        // fresh output as a component-free result (damage resets to 0).
+        final JsonObject row = row(ROW3);
+        final JsonArray in = row.getAsJsonArray("ingredients");
+        assertFalse(in.get(0).getAsJsonObject().has("components"),
+                "the wildcard ingredient must not pin components — the original matched any damage");
+        assertFalse(row.getAsJsonObject("result").has("components"),
+                "the result must be a fresh stack — the original's output is "
+                        + "new ItemStack(ConfigItems.itemInkwell) at damage 0");
+
+        // Exactly one shipped crafting row may name the inkwell as an INGREDIENT,
+        // and it is this one: no other row may eat the tool.
+        final List<String> namingRows = new ArrayList<>();
         for (final Path file : craftingRows()) {
             final JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             final List<String> ingredientIds = new ArrayList<>();
@@ -226,12 +274,33 @@ class InkwellRecipeDataTest {
                     : ingredientsOf(json, json.get("type").getAsString())) {
                 collectIds(ingredient, ingredientIds);
             }
-            assertFalse(ingredientIds.contains("thaumcraft:iteminkwell"),
-                    file.getFileName() + " names thaumcraft:iteminkwell as an INGREDIENT — the "
-                            + "Scribe3 recolor row needs the inkwell's 16-colour meta family "
-                            + "(the original's meta 32767 wildcard), which the port's "
-                            + "subtype-free ItemInkwell does not have (BD-19/BD-20)");
+            if (ingredientIds.contains("thaumcraft:iteminkwell")) {
+                namingRows.add(file.getFileName().toString());
+            }
         }
+        assertEquals(List.of(ROW3), namingRows,
+                "only the Scribe3 repair row may name thaumcraft:iteminkwell as an ingredient");
+    }
+
+    @Test
+    void theOriginalInkwellShipsNoColourFamily() {
+        // The deferral's premise was a 16-colour meta family the recolor row would
+        // act on. The decompiled original has none: ItemInkwell declares no subtypes
+        // (func_77627_a(false) = setHasSubtypes(false), ItemInkwell.java:28) and
+        // registers exactly ONE icon, returned for every meta (ItemInkwell.java:31-39).
+        // Pinning the disproof here is what keeps a future card from inventing a
+        // family the original never had (D-004: authored data, no invented content).
+        final String inkwell = readReference(ORIGINAL_INKWELL);
+        assertTrue(inkwell.contains("func_77627_a(false)"),
+                "the original's ItemInkwell must still declare setHasSubtypes(false) — "
+                        + "if this flips, the no-colour-family finding and BD-66 need re-measuring");
+        final long icons = java.util.regex.Pattern.compile("func_94245_a\\(")
+                .matcher(inkwell).results().count();
+        assertEquals(1, icons,
+                "the original's ItemInkwell registers exactly one icon (thaumcraft:inkwell) "
+                        + "for every meta — a second icon would mean a real visual family");
+        assertTrue(inkwell.contains("\"thaumcraft:inkwell\""),
+                "the single icon is thaumcraft:inkwell (ItemInkwell.java:33)");
     }
 
     // ------------------------------------------------------------------- data
@@ -334,8 +403,10 @@ class InkwellRecipeDataTest {
         assertEquals("item", fields.get(2), "kind");
         assertEquals("done", fields.get(4), "implementation status");
         assertEquals("tested", fields.get(5), "test status");
-        assertTrue(fields.get(6).contains("scribe1") && fields.get(6).contains("scribe2"),
-                "the row must record the acquisition rows this card ships: " + fields.get(6));
+        assertTrue(fields.get(6).contains("scribe1") && fields.get(6).contains("scribe2")
+                        && fields.get(6).contains("scribe3"),
+                "the row must record the acquisition + repair rows this family ships: "
+                        + fields.get(6));
         assertFalse(fields.get(6).contains(",") && !row.contains("\"" + fields.get(6)),
                 "a comma in the note column needs RFC4180 quoting, got " + row);
     }
