@@ -148,6 +148,20 @@ public class BlockCosmeticSolid extends Block implements VariantDevice, EntityBl
      * throws the original's {@code blockSparkle(world, x, y, z, 32768, 5)}
      * burst (BlockCosmeticSolid.java:227 — the green 5-count sparkle,
      * TC-M7-01-r7 / t_b53c8766).
+     *
+     * <p>SRG decode (t_cce98bb5, {@code reference/mcp-mappings/
+     * fields_1.7.10_mcp_stable_11.csv}): the original's
+     * {@code Potion.field_76424_c} is {@code moveSpeed} and
+     * {@code Potion.field_76430_j} is {@code jump}; {@code field_76415_H} is
+     * the potion {@code id}. The original's nausea potion is
+     * {@code Potion.field_76431_k} ({@code confusion}) and the paving stone
+     * never references it. The original applies both effects on every side
+     * (no {@code isRemote} gate on the two {@code addPotionEffect} calls);
+     * 1.21.1 mob effects are server-authoritative, so the port keeps the
+     * effects on the server branch and the client branch draws only the
+     * sparkle. Pinned by {@code PavingStoneOfTravelGameTest} — the step
+     * probes and the neighbour rules (per-meta explosion resistance and
+     * creature-spawn suppression) ride the live registry instance there.</p>
      */
     @Override
     public void stepOn(final Level level, final BlockPos pos, final BlockState state, final Entity entity) {
