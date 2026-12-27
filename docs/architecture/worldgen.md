@@ -142,11 +142,12 @@ touching `VegetationChunkGen` before registering its own hook.
   `blockmagicalleaves` (greatwood tinted via `MagicalWoodTints`, silverwood
   pre-tinted and glowing 7). Deviations: BD-177 (leaf decay mechanism),
   BD-178 (knot nodes suppress the chunk totem).
-- **Not ported here** (measured, follow-up cards): `WorldGenSilverwoodTreesOld`
-  is dead code in the reference (zero callers); the big-magic tree and mana
-  pods hang off `BiomeGenMagicalForest` decoration (biome lane); the village
-  wizard-tower / banker-house need the jigsaw-village mechanism (BD-70
-  records the removed 1.7.10 village API).
+- **Not ported here** (measured): `WorldGenSilverwoodTreesOld` is dead code in
+  the reference (zero callers). The big-magic tree and mana pods landed on the
+  biome lane (TC-M5-05c-fu2, section below); the village wizard-tower /
+  banker-house landed on the village lane (TC-M5-05c-fu1-impl, main 8ba3b1d9,
+  docs/architecture/worldgen-village-pieces.md; BD-70 records the removed
+  1.7.10 village API the route-A pools replace).
 
 ## Magical forest / taint biome decoration (TC-M5-05c-fu2)
 
