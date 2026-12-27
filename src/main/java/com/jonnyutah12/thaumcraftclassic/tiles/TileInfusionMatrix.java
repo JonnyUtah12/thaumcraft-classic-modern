@@ -63,9 +63,12 @@ import java.util.UUID;
  * <p>Documented divergences (docs/porting-decisions.md): activation is an
  * empty-hand use until the wand card (TC-M5) lands its IWandable seam; the
  * crafting rune (the original's {@code doEffects} blockRunes) landed with the
- * rune family (TC-M7-02-c-s-f3) in {@link #deviceDisplayTick}; the remaining
- * client-side particle effects are deferred to the rendering card (TC-M7-01) —
- * the S2C FX payloads are sent as in the original; the flux
+ * rune family (TC-M7-02-c-s-f3) in {@link #deviceDisplayTick}; the source-FX
+ * drain (the original's {@code sourceFX} map, {@code doEffects}'s client
+ * branch) landed with TC-M7-01-r7e (t_11f1443a): the FX payloads feed
+ * {@link com.jonnyutah12.thaumcraftclassic.client.fx.TcSourceFx}, whose client
+ * tick loop replays the pedestal/player draw branches through
+ * {@code TcFxPlans}; the S2C FX payloads are sent as in the original; the flux
  * goo/gas blocks of eject types 1/3 are only placed when registered; the
  * InfusionRunicAugmentRecipe has no counterpart until runic armor is ported.</p>
  */
@@ -315,8 +318,16 @@ public class TileInfusionMatrix extends BlockEntity implements BlockDeviceBase.T
                     // BlockPos ctor; there is no world.level.chunk sub-package).
                     PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) level,
                             new net.minecraft.world.level.ChunkPos(worldPosition),
-                            new FXInfusionSourcePayload(worldPosition,
-                            target.blockPosition().subtract(worldPosition), 0));
+                            // TC-M7-01-r7e (t_11f1443a): the original's XP-drain
+                            // packet is (matrix, 0,0,0, target.entityId) — the
+                            // source IS the matrix and the player rides in the
+                            // colour slot (PacketFXInfusionSource.java:41-70
+                            // resolves tx:ty:tz:colour and the drain loop looks
+                            // the player up by id); an offset to the player would
+                            // key the entry to a block position and the drain
+                            // loop would kill it as a non-pedestal source.
+                            new FXInfusionSourcePayload(worldPosition, BlockPos.ZERO,
+                            target.getId()));
                     // There is no SoundEvents.RANDOM_FIZZ in 1.21.1 (no such member in
                     // mcsources net/minecraft/sounds/SoundEvents.java). The original's
                     // wand-tick ambient here is the altar's own sound: docs/sound-events.md

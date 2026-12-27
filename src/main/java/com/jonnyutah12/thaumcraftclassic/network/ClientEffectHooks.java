@@ -415,19 +415,19 @@ public final class ClientEffectHooks {
 
     static void fxInfusionSource(final BlockPos pos, final BlockPos offset, final int color) {
         LOGGER.debug("fx infusion source at {} offset={} color={}", pos, offset, color);
-        // TC-M7-02-c-s-f5 WIRED: the infusion source mote at the player's face
-        // (PacketFXInfusionSource, ClientProxy.java:980-1000) — the trail from the
-        // amulet cell to the receiver, with the bore sparkle at the cell.
+        // TC-M7-01-r7e (t_11f1443a): the original's onMessage spawns nothing —
+        // it lands/refreshes one sourceFX entry with a tick budget
+        // (PacketFXInfusionSource.java:41-70) and the matrix's client tick loop
+        // drains motes from it (TileInfusionMatrix.java:864-947). TcSourceFx
+        // .onInfusionSource IS that onMessage (matrix gate, pedestal budget 60,
+        // key source:colour); its tick subscriber replays drawInfusionParticles
+        // 1-4 through TcFxPlans. The earlier one-shot burst here bypassed the
+        // map, the budget and the pedestal branch, and drew at the local
+        // player's eye for every recipient.
         final Minecraft infMc = Minecraft.getInstance();
         if (infMc.level != null) {
-            final net.minecraft.world.phys.Vec3 eye = infMc.player == null
-                    ? pos.getCenter() : infMc.player.getEyePosition();
-            spawnFx(infMc.level, TcFxPlans.infusionPlayerTick(
-                    pos.getX() + offset.getX(), pos.getY() + offset.getY(),
-                    pos.getZ() + offset.getZ(), eye.x, eye.y, eye.z,
-                    infMc.player == null ? 1.0 : infMc.player.getBbWidth(),
-                    infMc.player == null ? 2.0 : infMc.player.getBbHeight(),
-                    particleSetting(), infMc.level.getRandom()));
+            com.jonnyutah12.thaumcraftclassic.client.fx.TcSourceFx.onInfusionSource(
+                    infMc.level, pos, offset, color);
         }
     }
 
