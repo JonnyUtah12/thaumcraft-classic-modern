@@ -32,6 +32,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import com.jonnyutah12.thaumcraftclassic.fluids.ThaumcraftFluidType;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEldritchRealm;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * Registration + id-stability harness (TC-M2-01). Three guarantees:
@@ -151,6 +156,41 @@ public final class RegistrationGameTest {
                         && BuiltInRegistries.ITEM.get(probeItemId) == probeItem,
                 "probe item is not registered under its contract id " + probeItemId);
 
+        helper.succeed();
+    }
+
+    /**
+     * Regression pin for crash-2026-12-28 (bucket of liquid death crashed
+     * chunk meshing): both port fluid types must register non-null client
+     * texture extensions via {@link FluidType#initializeClient}. On NeoForge
+     * 21.1.259 the default {@code IClientFluidTypeExtensions} answers
+     * {@code getStillTexture()}/{@code getFlowingTexture()} with NULL
+     * identifiers, and {@code FluidSpriteCache.getFluidSprites} feeds those
+     * into the block-atlas lookup ({@code getOrDefault(null, ...)} → NPE in
+     * {@code ImmutableCollections.MapN.probe}) — a client crash while
+     * rendering any fluid block. The live-registry walk runs the same code
+     * path {@code ClientExtensionsManager.earlyInit} runs on the client.
+     */
+    @GameTest(template = "empty")
+    public static void fluidTypesRegisterClientTextureExtensions(final GameTestHelper helper) {
+        for (final Map.Entry<String, FluidType> entry : List.of(
+                Map.entry("fluiddeath", CatalogEldritchRealm.FLUID_TYPE_DEATH.get()),
+                Map.entry("fluidpure", CatalogEldritchRealm.FLUID_TYPE_PURE.get()))) {
+            final FluidType type = entry.getValue();
+            helper.assertTrue(type instanceof ThaumcraftFluidType,
+                    "fluid type thaumcraft:" + entry.getKey() + " must be a ThaumcraftFluidType — a plain "
+                            + "FluidType inherits NeoForge 21.1.259's null-texture client default");
+            final AtomicReference<IClientFluidTypeExtensions> captured = new AtomicReference<>();
+            type.initializeClient(captured::set);
+            final IClientFluidTypeExtensions ext = captured.get();
+            helper.assertTrue(ext != null,
+                    "initializeClient did not register an extension for thaumcraft:" + entry.getKey());
+            if (ext != null) {
+                helper.assertTrue(ext.getStillTexture() != null && ext.getFlowingTexture() != null,
+                        "client extension textures must be non-null for thaumcraft:" + entry.getKey()
+                                + " — a null id crashes FluidSpriteCache's atlas lookup (crash-2026-12-28)");
+            }
+        }
         helper.succeed();
     }
 
