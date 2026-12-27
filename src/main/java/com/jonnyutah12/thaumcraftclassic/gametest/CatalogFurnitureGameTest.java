@@ -7,11 +7,14 @@ import com.jonnyutah12.thaumcraftclassic.menus.MagicBoxMenu;
 import com.jonnyutah12.thaumcraftclassic.menus.SpaMenu;
 import com.jonnyutah12.thaumcraftclassic.registration.ContentMappingCsv;
 import com.jonnyutah12.thaumcraftclassic.registration.ModAspects;
+import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import com.jonnyutah12.thaumcraftclassic.registration.TestProbeContent;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockTable;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockWoodenDevice;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileBanner;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileChestHungry;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileDeconstructionTable;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileMagicBox;
@@ -22,20 +25,28 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -67,6 +78,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *       box's page all travel through the menus' container data (BD-17
  *       closure), with the client-side {@code ContainerData#set} landing
  *       proven write-through on each menu.</li>
+ *   <li>{@link #bannerPlacementCopiesTheStackColourOntoTheTile} — the
+ *       TC-M6-04d deferred clause closes: the banner tile's colour read at
+ *       placement. The original's {@code BlockWoodenDeviceItem.onItemUse}
+ *       meta-8 branch picks wall-vs-pole and the facing from the clicked face
+ *       and copies the stack's NBT {@code "color"} byte onto the tile
+ *       ({@code BlockWoodenDeviceItem.java:95-130}); the port's twin reads the
+ *       {@code thaumcraft:banner_color} component, and the tile's update tag
+ *       and update packet carry the placement-time state to clients.</li>
  * </ol>
  *
  * <p>Needs the {@code gameTestServer} run configuration (build.gradle), which
@@ -488,5 +507,135 @@ public final class CatalogFurnitureGameTest {
         menu.containerData().set(MagicBoxMenu.DATA_PAGE, 2);
         helper.assertTrue(menu.getCurrentPage() == 2, "the synced page surfaces on the client menu");
         helper.succeed();
+    }
+
+    /**
+     * TC-M6-04d NI closure (t_0aaaeb64): the banner tile's colour read at
+     * placement. The original's {@code BlockWoodenDeviceItem.onItemUse} meta-8
+     * branch picks wall-vs-pole and the facing from the clicked face
+     * ({@code BlockWoodenDeviceItem.java:97-116}) and copies the stack's NBT
+     * {@code "color"} byte onto the tile ({@code :118-126}); the port's twin
+     * reads the {@code thaumcraft:banner_color} component
+     * ({@code BlockWoodenDeviceItem.useOn}). The placement-time state reaches
+     * clients through the tile's {@code getUpdateTag} / {@code getUpdatePacket}
+     * pair (the original's chunk NBT + {@code markBlockForUpdate} push), and a
+     * fresh tile loading that tag reads the same state back — the
+     * {@code writeCustomNBT}/{@code readCustomNBT} round-trip.
+     */
+    @GameTest(template = "empty_24")
+    public static void bannerPlacementCopiesTheStackColourOntoTheTile(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final HolderLookup.Provider provider = level.registryAccess();
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+        // Wall arm: a coloured stack clicked against a wall's NORTH face.
+        // The original's side map (:103-113): a side face mounts the banner on
+        // the wall, and side 2 (north) maps to facing 8.
+        final BlockPos wallStone = new BlockPos(1, 1, 1);
+        helper.setBlock(wallStone, Blocks.STONE.defaultBlockState());
+        final ItemStack coloured = bannerStack(5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, coloured);
+        final InteractionResult wall = coloured.useOn(
+                useOnContext(helper, wallStone, Direction.NORTH, player, coloured));
+        helper.assertTrue(wall.consumesAction(),
+                "placing the banner consumes the interaction, got " + wall);
+        final BlockPos wallBanner = new BlockPos(1, 1, 0);
+        final TileBanner wallTile = bannerAt(helper, wallBanner);
+        helper.assertTrue(wallTile.getColor() == 5,
+                "the stack's thaumcraft:banner_color must land on the tile at placement "
+                        + "(the original's NBT \"color\" read, BlockWoodenDeviceItem.java:122-125), got "
+                        + wallTile.getColor());
+        helper.assertTrue(wallTile.getWall(),
+                "a side face mounts the banner on the wall (BlockWoodenDeviceItem.java:103)");
+        helper.assertTrue(wallTile.getFacing() == 8,
+                "the original maps side 2 (north) to facing 8 (BlockWoodenDeviceItem.java:104-106), got "
+                        + wallTile.getFacing());
+
+        // The synced state: the update tag carries the placement-time colour
+        // (the chunk-load twin of the original's writeCustomNBT), the update
+        // packet carries it in the placement push, and loadWithComponents —
+        // the packet's client landing path — reads the same state back.
+        final CompoundTag sync = wallTile.getUpdateTag(provider);
+        helper.assertTrue(sync.getByte("color") == 5 && sync.getBoolean("wall")
+                        && sync.getByte("facing") == 8,
+                "the update tag must carry the placement-time colour, wall flag and facing, got " + sync);
+        final ClientboundBlockEntityDataPacket packet = wallTile.getUpdatePacket();
+        helper.assertTrue(packet.getTag() != null && packet.getTag().getByte("color") == 5,
+                "the update packet must carry the colour to the client, got " + packet.getTag());
+        final BlockPos wallBannerAbs = helper.absolutePos(wallBanner);
+        final TileBanner reloaded =
+                new TileBanner(wallBannerAbs, level.getBlockState(wallBannerAbs));
+        reloaded.loadWithComponents(sync, provider);
+        helper.assertTrue(reloaded.getColor() == 5 && reloaded.getWall() && reloaded.getFacing() == 8,
+                "a fresh tile loading the update tag reads the same state back");
+
+        // Pole arm: a coloured stack clicked on the floor's UP face with the
+        // player yaw 90. The original keeps the banner on the pole (:97-101)
+        // and maps the yaw by floor((yaw+180)*16/360+0.5)&15 = 12 at yaw 90.
+        final BlockPos floor = new BlockPos(4, 1, 4);
+        helper.setBlock(floor, Blocks.STONE.defaultBlockState());
+        player.setYRot(90.0F);
+        final ItemStack pole = bannerStack(3);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pole);
+        final BlockPos poleTarget = new BlockPos(4, 2, 4);
+        helper.assertTrue(pole.useOn(useOnContext(helper, floor, Direction.UP, player, pole))
+                        .consumesAction(),
+                "the pole placement consumes the interaction");
+        final TileBanner poleTile = bannerAt(helper, poleTarget);
+        helper.assertTrue(poleTile.getColor() == 3,
+                "the pole banner carries its own stack's colour, got " + poleTile.getColor());
+        helper.assertTrue(!poleTile.getWall(),
+                "a top face leaves the banner on the pole (BlockWoodenDeviceItem.java:97-99)");
+        helper.assertTrue(poleTile.getFacing() == 12,
+                "yaw 90 maps to facing 12 by the original's formula (BlockWoodenDeviceItem.java:98-99), got "
+                        + poleTile.getFacing());
+
+        // Bare arm: a meta-8 stack without the component keeps the tile's
+        // default. The original sets the colour only when the stack NBT
+        // carries "color" (:118-126), and TileBanner's field initial is -1.
+        final BlockPos bareStone = new BlockPos(6, 1, 6);
+        helper.setBlock(bareStone, Blocks.STONE.defaultBlockState());
+        final ItemStack bare = CatalogDevices.ITEM_WOODEN_DEVICE.get()
+                .stackWithVariant(BlockWoodenDevice.VARIANT_BANNER);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bare);
+        helper.assertTrue(bare.useOn(useOnContext(helper, bareStone, Direction.NORTH, player, bare))
+                        .consumesAction(),
+                "the bare placement consumes the interaction");
+        final TileBanner bareTile = bannerAt(helper, new BlockPos(6, 1, 5));
+        helper.assertTrue(bareTile.getColor() == -1,
+                "a stack without the component leaves the tile at the original's -1 default, got "
+                        + bareTile.getColor());
+
+        helper.succeed();
+    }
+
+    /**
+     * A meta-8 banner stack in the shipped shape: the workbench recolor rows
+     * ({@code recipe.112.arcane_shaped.*.json}) carry the variant through the
+     * vanilla {@code block_state} component next to the ported
+     * {@code thaumcraft:banner_color} — {@code stackWithVariant} builds the
+     * same dual-carrier variant stack.
+     */
+    private static ItemStack bannerStack(final int colour) {
+        final ItemStack stack = CatalogDevices.ITEM_WOODEN_DEVICE.get()
+                .stackWithVariant(BlockWoodenDevice.VARIANT_BANNER);
+        stack.set(ModDataComponents.BANNER_COLOR.get(), colour);
+        return stack;
+    }
+
+    /** The interaction context the server would build for this stack on this face. */
+    private static UseOnContext useOnContext(final GameTestHelper helper, final BlockPos clicked,
+                                             final Direction face, final Player player,
+                                             final ItemStack stack) {
+        final BlockPos abs = helper.absolutePos(clicked);
+        return new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stack,
+                new BlockHitResult(Vec3.atCenterOf(abs), face, abs, false));
+    }
+
+    private static TileBanner bannerAt(final GameTestHelper helper, final BlockPos rel) {
+        final BlockEntity tile = helper.getBlockEntity(rel);
+        helper.assertTrue(tile instanceof TileBanner,
+                "the placed meta-8 block must produce the banner tile, got " + tile);
+        return (TileBanner) tile;
     }
 }
