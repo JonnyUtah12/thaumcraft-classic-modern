@@ -89,16 +89,31 @@ public final class VariantStateItems {
     }
 
     /**
-     * Merge the {@code minecraft:block_state} component of a held stack into
-     * a placement state (vanilla {@code BlockItem} ignores the component when
-     * placing; variant items must apply it themselves via
-     * {@code getPlacementState}). Unknown properties are skipped by the
-     * component's own {@code apply}.
+     * Merge the stack's variant into a placement state (vanilla
+     * {@code BlockItem} ignores the components when placing; variant items
+     * must apply them themselves via {@code getPlacementState}). The
+     * {@code minecraft:block_state} component wins when present (placed-state
+     * stacks: pick-block, drops, recipe results); a stack without it falls
+     * back to {@code thaumcraft:item_meta} through {@link #variantOf} — the
+     * original's damage=meta placement, so a creative-tab stack (the
+     * {@code tabMetas} enumeration ships ITEM_META-only stacks) places its
+     * own meta, exactly as the original's damage-carrying tab stacks did.
+     * Unknown properties and out-of-range values are skipped by the
+     * component's own {@code apply}, so a family without the {@code variant}
+     * property still places the plain state.
      */
     public static BlockState applyVariant(final BlockState placement, final ItemStack stack) {
         final BlockItemStateProperties component =
                 stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
-        return component == null || component.isEmpty() ? placement : component.apply(placement);
+        if (component != null && !component.isEmpty()) {
+            return component.apply(placement);
+        }
+        final Integer meta = variantOf(stack);
+        if (meta == null) {
+            return placement;
+        }
+        return new BlockItemStateProperties(Map.of(VARIANT_PROPERTY, Integer.toString(meta)))
+                .apply(placement);
     }
 
     private VariantStateItems() {

@@ -61,7 +61,7 @@ public class VariantBlockItem extends BlockItem {
         return super.getDescriptionId(stack);
     }
 
-    /** Apply the stack's {@code block_state} component when placing (variant round-trip). */
+    /** Apply the stack's variant when placing: {@code block_state} first, {@code item_meta} fallback. */
     @Nullable
     @Override
     protected BlockState getPlacementState(final BlockPlaceContext context) {
