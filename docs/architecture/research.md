@@ -332,6 +332,46 @@ data compiled in from the ledger:
 
 Proven by `ThaumonomiconRecipePageGameTest` (3 probes) and `ThaumonomiconRecipePageTest` (9 tests).
 
+## Research-table bonus aspects (TC-M3-fu)
+
+The original's `TileResearchTable.recalculateBonus()` (reference decompiled
+`thaumcraft/common/tiles/TileResearchTable.java:188-303`) is the passive
+bonus-aspect generation that feeds the table's `bonusAspects` pool — the free
+aspects the table offers while you research. The pool, its NBT shape and the
+GUI display predate this card; nothing filled it until TC-M3-fu
+(`tiles/TileResearchTable#recalculateBonus`, called from `serverTick` at the
+original's cadence: every 602 server ticks the `nextRecalc` counter exceeds
+600).
+
+Branch-for-branch (21 branches, transcribed with the original's `world.rand`
+call order; every scan branch `getAmount`-guarded except the two ambient
+rollers):
+
+1. **ENTROPY ambient** (:189-194): night + block light < 4 above + no sky above
+   → 1/20 → ENTROPY +1. Stacks (no guard, no return).
+2. **altitude AIR** (:196-208): three 1/20 rolls above 0.5 / 0.66 / 0.75 × the
+   original world height (256) → AIR. Stacks.
+3. **±8 cube scan** (:210-302): each in-world cell (y clamped) reads Block +
+   meta + Material once and runs one if/else chain; the first matching branch
+   rolls once and on success merges + RETURNS from the whole method. Crystal
+   metas 0-5 → the six primals at 1/10 (0→AIR, 1→FIRE, 2→WATER, 3→EARTH,
+   4→ORDER, 5→ENTROPY); ore metas → 1/20 (1→AIR, 2→FIRE, 3→WATER, 4→EARTH,
+   5→ORDER, 6→ENTROPY); Material water → WATER 1/15, ground → EARTH 1/20;
+   circuits/piston-Material → ORDER fallback 1/20; fire/lava-Material or
+   ore md 2 → FIRE 1/20. The 1.7.10 `Material` categories have no 1.21.1
+   analogue — the closest block checks stand in (the `BlockTags.DIRT` family
+   for ground; the circuits half of the ORDER fallback matches nothing,
+   recorded in the javadoc, not invented).
+4. **bookshelf / jar** (:294-300): a bookshelf (1/300) or jar meta 1 (1/200)
+   merges ONE uniformly random registry aspect. This is the branch the
+   Getting Started video's "bookshelves nearby" claim maps to — present in the
+   full method, beyond the L186-260 window the card first measured.
+
+Pinned by `ResearchTableBonusTranscriptionTest` (regex into the decompiled
+reference + the ported source; the reference arm skips when the tree is absent)
+and probed by `ResearchTableBonusGameTest` (fire crystal cluster feeds FIRE +
+recalculation cadence).
+
 ## Testing
 
 - Unit (`src/test/.../research/`): `ResearchProgressionRulesTest` — starting

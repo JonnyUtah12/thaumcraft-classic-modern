@@ -41,6 +41,7 @@ Statuses (DONE only with test evidence):
 | Scribing Tools acquisition (TC-M3-04-s-vi) | `reference/decompiled/.../common/config/ConfigRecipes.java:3971-3982`, `registration/catalog/M3ResearchContent`, `items/ItemPhial` | TC-M3-04 (t_4ebb83af) -> TC-M3-04-s-v (t_23829136) -> split TC-M3-04-s-vi (t_28fe696f) | DONE (merged into this tree by … (full record in **Row Details** ↓) |
 | KnowFrag recipe — the note's acquisition path (TC-M3-04-s-iv) | `data/thaumcraft/recipe/recipe.256.crafting_shaped.json`, `gametest/KnowledgeFragmentRecipeGameTest`, `recipes/KnowFragRecipeDataTest` | TC-M3-04 (t_4ebb83af) → TC-M3-04-s (t_cce3e45d) → TC-M3-04-s-ii (t_67e8faf4) → split-out TC-M3-04-s-iv (t_175d2196) | MERGED INTO THIS TREE (by … (full record in **Row Details** ↓) |
 | Thaumonomicon recipe-page display — a research-linked vanilla crafting row drawn as its page body (TC-M3-04-s-iv-b) | `research/book/ResearchRecipeLinks`, … (full record in **Row Details** ↓) | TC-M3-04 (t_4ebb83af) → TC-M3-04-s (t_cce3e45d) → TC-M3-04-s-ii (t_67e8faf4) → TC-M3-04-s-iv (t_175d2196) → split-out TC-M3-04-s-iv-b (t_9eefdde6) | MERGED INTO THIS TREE (by … (full record in **Row Details** ↓) |
+| Research-table bonus aspects — passive generation (`recalculateBonus`) | `tiles/TileResearchTable` (serverTick cadence + recalculateBonus), `gametest/ResearchTableBonusGameTest`, `tiles/ResearchTableBonusTranscriptionTest` | TC-M3-fu (t_e483f1b3) | DONE (t_e483f1b3, this branch): the original's per-table ambient aspect generation ported branch-for-branch (original `TileResearchTable.java:188-303`, 21 branches) and filled at the original's cadence — every 602 server ticks the `nextRecalc` counter rolls the pool: dark-sky ENTROPY (night + light<4 + covered, 1/20, stacks), three altitude AIR rolls above 0.5/0.66/0.75 of the original world height (1/20 each, stacks), the ±8 cube scan (crystal metas 0-5 → the six primals at 1/10, ore metas + Material-category blocks at 1/20 / 1/15, first match merges + returns; the 1.7.10 `Material` tests mapped to the closest 1.21.1 block checks — the circuits half of the ORDER-fallback guard matches nothing, recorded not invented), and the bookshelf (1/300) / jar meta-1 (1/200) branch merging ONE uniformly random registry aspect — the video's "bookshelves nearby" claim, verified present in the full method beyond the card's L186-260 window (full record in **Row Details** ↓) |
 | Pech trade dice roll (`ContainerPech.generateContents` server arm of `thaumcraft:gui_pech`) | `entities/monster/PechTradeRoll` + `entities/monster/PechTradeInventory` + `menus/PechMenu.clickMenuButton` + `gametest/PechTradeRollGameTest` | TC-M7-04-m3-b-followup (t_2f4979f8) | DONE (this commit): the server arm … (full record in **Row Details** ↓) |
 | Aspects | api/aspects | TC-M4-01 (t_0cc0a0ca) | DONE (5ce3dee; docs/aspects.md) |
 | Registration id-contract unblock (aspect + research ledger rows) | registration/ModAspects, gametest/RegistrationGameTest, docs/architecture/registration.md, content-mapping.csv flips | t_f00b7e29 | DONE (code 21942a8 on … (full record in **Row Details** ↓) |
@@ -368,9 +369,13 @@ RED evidence, both exit codes quoted:
   `completednotefinishesresearchsiblingsandisconsumed`. Mutation reverted → exit 0,
   "All 218 required tests passed :)".
 
-Not done here, and on other cards: the research-table BLOCK open path and its
-`bonusAspects` pool (TC-M4-01), the `tc.aspect.*` names behind the tooltips (the
-localization card), the window's pixels (no client in CI, D-019).
+Not done here, and on other cards: the research-table BLOCK open path (TC-M4-01),
+the `tc.aspect.*` names behind the tooltips (the localization card), the window's
+pixels (no client in CI, D-019). The `bonusAspects` pool's GENERATION is off that
+list as of TC-M3-fu (t_e483f1b3): the original's `recalculateBonus()`
+(:188-303) is ported branch-for-branch into `tiles/TileResearchTable` and filled
+at the original's 602-tick cadence — see the Research-table bonus aspects row
+and its Row Details record.
 
 ## Row Details
 
@@ -741,6 +746,26 @@ Long table cells (and repaired orphan fragments) from the table above, verbatim.
 ### (repaired orphan fragment)
 
 318cdc54 (fix(commands): TC-M3-02 command-tree fix (t_26348bbc) - research/aspect/warp at the /thaumcraft root)
+
+### Research-table bonus aspects (passive generation, TC-M3-fu)
+
+**Status:** **DONE (t_e483f1b3, this branch)**: the original's passive bonus-aspect generation — `TileResearchTable.recalculateBonus()` (reference decompiled `thaumcraft/common/tiles/TileResearchTable.java:188-303`) — is ported branch-for-branch into `tiles/TileResearchTable` and wired at the original's cadence. The pool (`bonusAspects` AspectList, NBT save/load, GUI display) existed on main; nothing filled it — this card fills it.
+
+**Cadence:** the original's `func_145845_h()` (updateEntity, :98-105): every 602 server ticks the `nextRecalc` post-increment counter exceeds 600 → recalculate the pool, `sendBlockUpdated`, dirty. The port's `serverTick()` mirrors it; the original's `!world.isRemote` gate is the device ticker's (null client-side), so the recalculation is server-only.
+
+**Branch table (21 branches)** — pinned twice by `ResearchTableBonusTranscriptionTest`: once as a regex into the decompiled reference source (skips when `reference/decompiled` is absent, like `TaintRulesParityTest`), once into the ported source:
+- B1 (:189-194) **ENTROPY ambient**: night (`!isDaytime`) + light < 4 above + covered above (`!canBlockSeeTheSky`) → 1/20 → ENTROPY +1; no `getAmount` guard, no return — it stacks.
+- B2-B4 (:196-208) **altitude AIR**: three separate 1/20 rolls above 0.5 / 0.66 / 0.75 × the original world height (256) → AIR; no guard, no return.
+- B5 (:210-302) **±8 cube scan** (y clamped inside the world): each in-world cell reads its Block, metadata and Material once, then runs one if/else chain; the first matching branch rolls once and, on success, merges and RETURNS from the whole method. Crystal metas 0-5 map 1:1 to the six primals at 1/10 (0→AIR, 1→FIRE, 2→WATER, 3→EARTH, 4→ORDER, 5→ENTROPY); ore metas at 1/20 (1→AIR, 2→FIRE, 3→WATER, 4→EARTH, 5→ORDER, 6→ENTROPY); Material water → WATER 1/15, Material ground → EARTH 1/20; the ORDER fallback for circuits/piston-Material blocks at 1/20 and the fire/lava-Material or ore-md-2 → FIRE 1/20 fallback close the chain. Every scan branch is `getAmount(aspect) < 1`-guarded.
+- B6 (:294-300) **bookshelf / jar**: a bookshelf (1/300) or a jar of meta 1 (1/200) merges ONE uniformly random aspect from the whole registry (`rand.nextInt(aspects.size())`).
+
+**Bookshelf question (card scope):** the card's measured window (L186-260) stopped before B6; the FULL original method does carry the bookshelf branch (:294-300), so the video's "bookshelves nearby" claim maps to a real ported branch — not a video artifact. The transcription test pins it.
+
+**1.7.10 → 1.21.1 Material mapping:** the 1.7.10 `Material` categories have no 1.21.1 analogue, so the original's `getMaterial()` tests are the closest block checks: fire/lava/water are the fire/lava/water blocks, `ground` is the `BlockTags.DIRT` family, and `circuits`/`piston` have no shipped analogue beyond the piston blocks — the circuits half of the ORDER-fallback guard therefore matches nothing (recorded in the javadoc, not invented).
+
+**Probes:** `gametest/ResearchTableBonusGameTest` — a fire crystal cluster (md 1) within the ±8 scan feeds FIRE into the pool + the recalculation cadence; `tiles/ResearchTableBonusTranscriptionTest` — the 21-branch table with a ≥21 assertion, every primal (AIR/FIRE/WATER/EARTH/ORDER/ENTROPY) and every probability bound (1/20, 1/10, 1/15, 1/300, 1/200) present.
+
+**Gates (re-run on the final tree, 2026-12-27):** `scripts/bd_ledger.py check` exit 0; `gradlew build` BUILD SUCCESSFUL — unit suite 1821 tests / 0 failures / 2 pre-existing skips (StructureParityTest, TaintRulesParityTest reference-tree arms), `ResearchTableBonusTranscriptionTest` 3/3 incl. the reference arm (reference tree present — all 21 branches matched the decompiled original); `runGameTestServer` 729/729 (both new probes registered — runtime @GameTest annotations verified — fire-crystal FIRE feed + cadence); `runGameTestServer -Ptc.noCurios` 729/729; branch CI green on every commit. Landing receipts in the card closeout.
 
 
 
