@@ -147,7 +147,7 @@ Thaumcraft:TilePedestal,thaumcraft:tilepedestal,tile_entity,TilePedestal,done,te
 Thaumcraft:TileWandPedestal,thaumcraft:tilewandpedestal,tile_entity,TileWandPedestal,done,tested,,class=TileWandPedestal
 Thaumcraft:TileInfusionStone,thaumcraft:tileinfusionstone,tile_entity,TileInfusionMatrix,done,tested,,class=TileInfusionMatrix
 Thaumcraft:TileInfusionPillar,thaumcraft:tileinfusionpillar,tile_entity,TileInfusionPillar,done,tested,,class=TileInfusionPillar
-Thaumcraft:TileAlchemyFurnace,thaumcraft:tilealchemyfurnace,tile_entity,TileAlchemyFurnace,not_started,not_tested,,class=TileAlchemyFurnace
+Thaumcraft:TileAlchemyFurnace,thaumcraft:tilealchemyfurnace,tile_entity,TileAlchemyFurnace,done,tested,,class=TileAlchemyFurnace t_b60333c9: producer tile of blockstonedevice v0 (smelt cycle + fuel + vis tank + bellows); lit states published as the burning/filled block-state properties (BD-58); alembic distribution deferred with TileAlembic
 Thaumcraft:TileAlchemyFurnaceAdvanced,thaumcraft:tilealchemyfurnaceadvanced,tile_entity,TileAlchemyFurnaceAdvanced,not_started,not_tested,,class=TileAlchemyFurnaceAdvanced
 Thaumcraft:TileAlchemyFurnaceAdvancedNozzle,thaumcraft:tilealchemyfurnaceadvancednozzle,tile_entity,TileAlchemyFurnaceAdvancedNozzle,not_started,not_tested,,class=TileAlchemyFurnaceAdvancedNozzle
 Thaumcraft:TileDeconstructionTable,thaumcraft:tiledeconstructiontable,tile_entity,TileDeconstructionTable,done,tested,,class=TileDeconstructionTable

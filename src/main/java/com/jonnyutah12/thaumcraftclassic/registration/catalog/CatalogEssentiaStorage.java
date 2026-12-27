@@ -7,6 +7,7 @@ import com.jonnyutah12.thaumcraftclassic.blocks.VariantBlockItem;
 import com.jonnyutah12.thaumcraftclassic.items.ItemJarFilled;
 import com.jonnyutah12.thaumcraftclassic.items.ItemPhial;
 import com.jonnyutah12.thaumcraftclassic.menus.AlchemyFurnaceMenu;
+import com.jonnyutah12.thaumcraftclassic.menus.AlchemyFurnaceView;
 import com.jonnyutah12.thaumcraftclassic.recipes.SmeltingBonuses;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnace;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneFurnaceNozzle;
@@ -74,10 +75,18 @@ public final class CatalogEssentiaStorage {
             DeferredRegister.create(Registries.MENU, ThaumcraftClassic.MOD_ID);
     public static final DeferredHolder<MenuType<?>, MenuType<AlchemyFurnaceMenu>> MENU_ALCHEMY_FURNACE =
             MENUS.register("gui_alchemy_furnace", () -> IMenuTypeExtension.create(
-                    (windowId, inventory, buf) -> new AlchemyFurnaceMenu(
-                            windowId, inventory,
-                            (TileArcaneFurnace) inventory.player.level()
-                                    .getBlockEntity(buf.readBlockPos()))));
+                    (windowId, inventory, buf) -> {
+                        // The window rides both furnace tiles (the original's
+                        // duck-typed container): the stone alchemical furnace
+                        // (blockstonedevice v0) and the arcane furnace plate.
+                        final BlockEntity be = inventory.player.level()
+                                .getBlockEntity(buf.readBlockPos());
+                        if (!(be instanceof AlchemyFurnaceView view)) {
+                            throw new IllegalStateException(
+                                    "gui_alchemy_furnace opened on " + be);
+                        }
+                        return new AlchemyFurnaceMenu(windowId, inventory, view);
+                    }));
 
     // --- blocks ------------------------------------------------------------
 
