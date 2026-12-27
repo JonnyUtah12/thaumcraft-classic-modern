@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "thaumcraft:iteminkwell"
+    },
+    {
+      "tag": "thaumcraft:oredict.dyeblack"
+    }
+  ],
+  "result": {
+    "id": "thaumcraft:iteminkwell",
+    "count": 1
+  },
+  "_source": "decompiled thaumcraft/common/config/ConfigRecipes.java:3977-3981 (Thaumcraft 4.2.3.5): ConfigResearch.recipes.put(\"Scribe3\", shapelessOreDictRecipe(new ItemStack(ConfigItems.itemInkwell), new Object[]{new ItemStack(ConfigItems.itemInkwell, 1, 32767), \"dyeBlack\"})); the shapelessOreDictRecipe helper (ConfigRecipes.java:4091-4095) registers the row into the CraftingManager at mod load, so the original never research-gates it - the ConfigResearch key only names the Thaumonomicon display page (ConfigResearch.java:2647). The input's damage 32767 is the wildcard: the ore-dict ingredient accepts the inkwell at ANY damage, and the output new ItemStack(ConfigItems.itemInkwell) is a fresh stack - so the row is the original's DURABILITY REPAIR (the inkwell spends ink as durability: ResearchManager.java:204-217 damageItem(1) per note), not a colour change. The CHANGELOG/BD-66 '16-colour recolor' premise does not survive the decompile: the original's ItemInkwell declares no subtypes (ItemInkwell.java:28 func_77627_a(false) = setHasSubtypes(false)) and draws ONE icon for every meta (ItemInkwell.java:31-39, thaumcraft:inkwell - the reference assets carry exactly one inkwell sprite), so no colour family is invented here (D-004). The 1.21.1 transcription: a vanilla item ingredient matches by item and ignores data components, so the bare thaumcraft:iteminkwell ingredient IS the meta-32767 wildcard (any damage crafts - fresh or used), and the component-free result is the original's fresh full-durability output (the port's inkwell is durability(100), M3ResearchContent). Ported by t_8ebbf21d, closing BD-66's Scribe3 deferral.",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "thaumcraft:iteminkwell"
+    }
+  ]
+}
