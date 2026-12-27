@@ -40,9 +40,13 @@ import net.minecraft.resources.ResourceLocation;
 public final class TableWorldArt {
 
     /** The cloth's sheet: the original's table texture
-     * ({@code TileTableRenderer.java:24}), published as the models/table row. */
+     * ({@code TileTableRenderer.java:24}), published at
+     * {@code textures/block/table.png} by the build-time atlas copy
+     * ({@code copyOriginalAtlasSprites}, t_d340ad1d) so the block atlas bakes
+     * the original texels; the code-only jar ships no bytes and the blockstate
+     * model draws the documented flat stand-in there (D-004). */
     public static final ResourceLocation CLOTH_SPRITE =
-            ResourceLocation.fromNamespaceAndPath("thaumcraft", "models/table");
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/table");
 
     /** The original draws the cloth for metadata 0..5 only ({@code :22}). */
     public static final int CLOTH_LAST_VARIANT = 5;

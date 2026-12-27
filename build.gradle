@@ -584,10 +584,85 @@ def sliceOriginalParticleSprites = tasks.register("sliceOriginalParticleSprites"
     }
 }
 
+// BD-58 slice-4 atlas follow-up (t_d340ad1d): three sprites the port draws from
+// the BLOCK ATLAS live in the original tree OUTSIDE textures/block/, and 1.21.1
+// only bakes sprites from the atlas source folders — so the cloth sheet
+// (blocktable_cloth.json) and the mirror's portal pair (MirrorWorldArt
+// TUNNEL/FIELD, TileMirrorRenderer.java:27-28) drew missingno in the overlay
+// build. The whole-file copy precedent is the beam/model-frame pass above:
+// copy the original file byte-for-byte into textures/block/ at build time so
+// the overlay build bakes the ORIGINAL texels (D-004: nothing is committed,
+// the code-only jar keeps the documented flat stand-ins and the BER's
+// isMissing guard keeps skipping the portal there). The copies are addressed
+// as thaumcraft:block/table, thaumcraft:block/tunnel and
+// thaumcraft:block/particlefield; docs/asset-mapping.csv declares the three
+// published targets, so checkAssetPathsCodeOnlyJar accepts the absent refs in
+// code-only mode and checkAssetPathsOverlayJar gate 5 demands them in the
+// overlay jar — a stale or missing copy cannot survive either gate.
+def originalAtlasSpriteCopies = [
+        // The cloth sheet: ModelTable.java binds textures/models/table.png
+        // (64x32) and blocktable_cloth.json addresses its pixel rectangles.
+        'table'        : 'models/table.png',
+        // The mirror portal's two layers (TileMirrorRenderer.java:27-28).
+        'tunnel'       : 'misc/tunnel.png',
+        'particlefield': 'misc/particlefield.png',
+]
+def originalAtlasSpritesDir = layout.buildDirectory.dir('generated/resources/original-atlas-sprites')
+
+def copyOriginalAtlasSprites = tasks.register("copyOriginalAtlasSprites") {
+    onlyIf { originalAssetsDir.exists() }
+    originalAtlasSpriteCopies.values().each { source ->
+        inputs.file(file("${originalAssetsDir}/thaumcraft/textures/${source}"))
+    }
+    inputs.property('copies', originalAtlasSpriteCopies)
+    outputs.dir(originalAtlasSpritesDir)
+    doLast {
+        def out = new File(originalAtlasSpritesDir.get().asFile, 'assets/thaumcraft/textures/block')
+        out.mkdirs()
+        originalAtlasSpriteCopies.each { name, source ->
+            def src = new File("${originalAssetsDir}/thaumcraft/textures", source)
+            if (!src.exists()) {
+                throw new GradleException("missing atlas copy source ${src}: the overlay tree — and the " +
+                        "CI fixture (scripts/make_asset_overlay_fixture.py, built from " +
+                        "docs/asset-mapping.csv) — must carry the row this copy is declared from.")
+            }
+            def image = javax.imageio.ImageIO.read(src)
+            if (image == null) { throw new GradleException("cannot decode ${src}") }
+            if (name == 'table' && (image.width < 64 || image.height < 32)) {
+                // State the cell/UV contract in words: blocktable_cloth.json
+                // addresses the sheet in the original's PIXEL rectangles
+                // divided into the baker's 16-unit grid (FaceBakery divides
+                // model UVs by 16 and maps [0,16] onto the whole sprite cell),
+                // i.e. x/4 and y/2 of a 64x32 sheet — the ModelTable boxes'
+                // canonical ModelRenderer rectangles reach (64, 32) exactly.
+                // A placeholder smaller than the sheet makes those rectangles
+                // sample outside the sprite, which is the very defect this
+                // card fixes.
+                throw new GradleException("${src} is ${image.width}x${image.height}, too small for " +
+                        "the cloth-sheet contract: blocktable_cloth.json addresses the original " +
+                        "models/table.png pixel rectangles (the ModelTable boxes reach (64, 32) on " +
+                        "the 64x32 sheet), so the source must be at least 64x32. The original is " +
+                        "exactly 64x32, and the CI fixture must carry a sheet of that size — a 1x1 " +
+                        "placeholder is not a valid fixture here.")
+            }
+            // Byte-for-byte: no re-encode, so the baked texels are the
+            // original's bytes (AtlasSpriteCopyTest pins the equality).
+            new File(out, "${name}.png").bytes = src.bytes
+            def mcmeta = new File(src.absolutePath + '.mcmeta')
+            if (mcmeta.exists()) {
+                new File(out, "${name}.png.mcmeta").bytes = mcmeta.bytes
+            }
+        }
+        logger.lifecycle("copied ${originalAtlasSpriteCopies.size()} atlas sprites " +
+                "(${originalAtlasSpriteCopies.keySet().join(', ')}) into textures/block/")
+    }
+}
+
 sourceSets.main.resources {
     srcDir(layout.buildDirectory.dir('generated/resources/original-assets'))
     srcDir(layout.buildDirectory.dir('generated/resources/original-sounds'))
     srcDir(originalParticleSpritesDir)
+    srcDir(originalAtlasSpritesDir)
     // D-016 option 2 (BOOK-3a): the generated research lang. Added the same way
     // as the two generated asset dirs above (an empty directory is harmless),
     // because the CI fixture is itself generated by makeAssetOverlayFixture in
@@ -605,7 +680,7 @@ def processedTexturesDir = layout.buildDirectory.dir('resources/main/assets/thau
 def processedResourcesDir = layout.buildDirectory.dir('resources/main')
 tasks.named('processResources') {
     dependsOn overlayOriginalAssets, transformOriginalSoundsJson, sliceOriginalParticleSprites,
-            generateOriginalResearchLang
+            copyOriginalAtlasSprites, generateOriginalResearchLang
     doLast {
         def textures = processedTexturesDir.get().asFile
         textureDirectoryRenames.keySet().each { legacyDir ->
@@ -716,6 +791,7 @@ if (assetOverlayIsFixture) {
     transformOriginalSoundsJson.configure { dependsOn makeAssetOverlayFixture }
     overlayAssetJar.configure { dependsOn makeAssetOverlayFixture }
     sliceOriginalParticleSprites.configure { dependsOn makeAssetOverlayFixture }
+    copyOriginalAtlasSprites.configure { dependsOn makeAssetOverlayFixture }
     generateOriginalResearchLang.configure { dependsOn makeAssetOverlayFixture }
 }
 
@@ -791,7 +867,8 @@ neoForge.ideSyncTask generateModMetadata
 // gradle.properties stays the single source of truth (docs/release-process.md).
 tasks.named('test', Test).configure {
     useJUnitPlatform()
-    dependsOn generateModMetadata, overlayOriginalAssets, transformOriginalSoundsJson, sliceOriginalParticleSprites
+    dependsOn generateModMetadata, overlayOriginalAssets, transformOriginalSoundsJson, sliceOriginalParticleSprites,
+            copyOriginalAtlasSprites
     systemProperty 'tc.modId', mod_id
     // The BD-ledger contract (t_9a2c9f91) reads docs/BEHAVIORAL_DEVIATIONS.md and
     // walks docs/, src/, scripts/ for BD id citations; :test's working dir is not
@@ -828,6 +905,10 @@ tasks.named('test', Test).configure {
             file('src/main/resources/assets/thaumcraft/particles').absolutePath
     systemProperty 'tc.originalParticleSpritesDir',
             layout.buildDirectory.dir('generated/resources/original-particles').get().asFile.absolutePath
+    // BD-58 slice-4 atlas follow-up: AtlasSpriteCopyTest pins each published
+    // block/ sprite byte-for-byte to its source in the overlay tree.
+    systemProperty 'tc.originalAtlasSpritesDir',
+            originalAtlasSpritesDir.get().asFile.absolutePath
     systemProperty 'tc.configReferenceFile',
             file('docs/config-reference.md').absolutePath
     systemProperty 'tc.contentMappingFile',
