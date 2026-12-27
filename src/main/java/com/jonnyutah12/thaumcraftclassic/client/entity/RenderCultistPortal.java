@@ -4,7 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.entities.monster.boss.EntityCultistPort
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
+import com.jonnyutah12.thaumcraftclassic.client.render.BeaconQuadVertex;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -171,9 +171,8 @@ public class RenderCultistPortal extends EntityRenderer<EntityCultistPortal> {
             final float sx, final float sy, final PortalFigures f, final float centreY,
             final float u, final float v, final int alpha) {
         final Vector3f off = camera.transform(new Vector3f(sx * f.scale(), sy * f.scaleY(), 0.0F));
-        buffer.addVertex(matrix, off.x(), off.y() + centreY, off.z())
-                .setColor(255, 255, 255, alpha) // :62 glColor4f(1,1,1,alpha)
-                .setUv(u, v)
-                .setLight(LightTexture.FULL_BRIGHT); // the tessellator drew unlit
+        // The shared beacon-beam chain — including the Normal the BLOCK format
+        // requires (crash-2026-12-28_10.14.31); see BeaconQuadVertex.
+        BeaconQuadVertex.write(buffer, matrix, off.x(), off.y() + centreY, off.z(), u, v, alpha);
     }
 }

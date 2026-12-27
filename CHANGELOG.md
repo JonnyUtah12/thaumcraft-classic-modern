@@ -5,6 +5,43 @@ Format: Keep a Changelog; versioning: Semantic Versioning (see
 `docs/release-process.md`). Project versions are independent of the pinned
 Minecraft 1.21.1 / NeoForge 21.1.259 targets.
 
+## [0.1.0-alpha.9] - 2026-12-28
+
+### Release summary — 0.1.0-alpha.9
+
+Hotfix release on top of alpha.8: fixes the client crash when placing the
+cultist portal spawn egg (crash-2026-12-28_10.14.31), reported from
+playtesting. The invisible altar/obelisk/cap eldritch variants reported in the
+same playtest bundle are a missing-art gap, not a crash: the tile-driven shell
+renderers were never ported, and a dedicated card (TC-M7-01-r9, t_4b74e109)
+now owns that port.
+
+### Fixed
+
+- **Cultist portal / eldritch portal render crash.** `RenderType.beaconBeam`
+  on MC 1.21.1 / NeoForge 21.1.259 is created with `DefaultVertexFormat.BLOCK`
+  (Position, Color, UV0, UV2, Normal + padding — bytecode-verified), and
+  `BufferBuilder` rejects a vertex missing the Normal
+  (`IllegalStateException: Missing elements in vertex: Normal`). Vanilla's own
+  beacon-beam writer (`BeaconRenderer.addVertex`) sets position, color, uv,
+  light and `setNormal(pose, 0, 1, 0)`; the port's two beacon-beam renderers
+  (`RenderCultistPortal` entity — the reported crash — and
+  `EldritchPortalBlockEntityRenderer`, the same latent crash) omitted it.
+  New shared `BeaconQuadVertex.write` carries the vanilla chain verbatim (the
+  beacon-beam shader is unlit and never reads the normal). Headless game tests
+  cannot see client render passes — which is why both reached the playtest
+  jars. Regression pin: `BeaconQuadVertexTest` drives the chain against a real
+  BLOCK-format `BufferBuilder`; mutation proof: dropping the `setNormal` line
+  reddened the test with the crash report's own exception.
+
+### Known issues (tracked)
+
+- Eldritch variants 0-3 (altar/obelisk/cap) render invisible: faithful to the
+  original's ISMR (which draws nothing for those metas — the blockstate air is
+  r4's recorded decision), but the original's tile-driven shell art
+  (`TileEldritchCapRenderer` ×2 textures, `TileEldritchObeliskRenderer`,
+  `TileEldritchCrabSpawnerRenderer`) was never ported. Card TC-M7-01-r9
+  (t_4b74e109) owns the port.
 ## [0.1.0-alpha.8] - 2026-12-28
 
 ### Release summary — 0.1.0-alpha.8
