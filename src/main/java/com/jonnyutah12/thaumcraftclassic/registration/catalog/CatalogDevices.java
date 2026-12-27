@@ -20,6 +20,7 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileArcaneLampGrowth;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileArcanePressurePlate;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileBellows;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileNitor;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileNode;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileOwned;
 import com.jonnyutah12.thaumcraftclassic.tiles.TileSensor;
 import net.minecraft.core.registries.Registries;
@@ -176,6 +177,13 @@ public final class CatalogDevices {
                     () -> BlockEntityType.Builder.of(TileNitor::new,
                             BLOCK_AIRY.get()).build(null));
 
+    // --- vis node host (blockAiry 0, TC-M5-02-fu) ---------------------------
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileNode>> TILE_NODE =
+            BLOCK_ENTITY_TYPES.register("tilenode",
+                    () -> BlockEntityType.Builder.of(TileNode::new,
+                            BLOCK_AIRY.get()).build(null));
+
     // --- stone alchemical furnace (blockStoneDevice 0) ----------------------
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileAlchemyFurnace>>
@@ -227,6 +235,9 @@ public final class CatalogDevices {
         DeviceTileFactory.register(BLOCK_WOODEN_DEVICE.get(), 5, TileArcaneBore::new);
 
         DeviceTileFactory.register(BLOCK_AIRY.get(), BlockAiry.VARIANT_NITOR, TileNitor::new);
+        // TC-M5-02-fu: the vis node host (blockairy 0) — the original's TileNode
+        // block, materialised at node-record positions by NodeBlockBridge.
+        DeviceTileFactory.register(BLOCK_AIRY.get(), BlockAiry.VARIANT_NODE, TileNode::new);
 
         DeviceTileFactory.register(BLOCK_STONE_DEVICE.get(),
                 BlockStoneDevice.VARIANT_ALCHEMY_FURNACE, TileAlchemyFurnace::new);

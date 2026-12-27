@@ -2,6 +2,7 @@ package com.jonnyutah12.thaumcraftclassic.world;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
+import com.jonnyutah12.thaumcraftclassic.nodes.NodeLookup;
 import com.jonnyutah12.thaumcraftclassic.nodes.NodeRuntime;
 import com.jonnyutah12.thaumcraftclassic.worldgen.BiomeAura;
 import com.jonnyutah12.thaumcraftclassic.worldgen.NodeGeneration;
@@ -104,6 +105,36 @@ public final class NodeTickDriver {
         return nodes == null ? null : nodes.get(pos);
     }
 
+    /**
+     * The live runtime at a position, materialising it from the stored record
+     * when the driver has not reached it yet (TC-M5-02-fu: the wand tap can
+     * land the same tick the record was added). Returns null when no record
+     * exists at the position.
+     */
+    public static NodeRuntime materializeAt(final ServerLevel level, final BlockPos pos) {
+        final NodeRuntime existing = runtime(level, pos);
+        if (existing != null) {
+            return existing;
+        }
+        return NodeLookup.findNodeAt(level, pos).map(record -> {
+            final NodeRuntime runtime = NodeRuntime.fromRecord(record,
+                    com.jonnyutah12.thaumcraftclassic.aspect.Aspect::getAspect,
+                    System::currentTimeMillis);
+            RUNTIMES.computeIfAbsent(level.dimension(), d -> new ConcurrentHashMap<>())
+                    .put(pos, runtime);
+            return runtime;
+        }).orElse(null);
+    }
+
+    /**
+     * The level's shared RNG bridged to {@link java.util.Random} — the same
+     * bridge the tick pass uses for the original's {@code world.rand} draws
+     * (TC-M5-02-fu: the wand tap draws through it, TileNode L403).
+     */
+    public static java.util.Random levelRandom(final ServerLevel level) {
+        return new LevelRandomBridge(level.getRandom());
+    }
+
     /** Drop all per-level state (level unload; TC4 worldUnload parity). */
     public static void clear(final ResourceKey<Level> dimension) {
         TRACKED.remove(dimension);
@@ -144,8 +175,19 @@ public final class NodeTickDriver {
             for (final WorldMagicData.Node record : data.getNodes(chunk)) {
                 final BlockPos pos = new BlockPos(record.x(), record.y(), record.z());
                 live.add(pos);
-                nodes.computeIfAbsent(pos, p -> NodeRuntime.fromRecord(record, Aspect::getAspect,
-                        System::currentTimeMillis));
+                final boolean[] fresh = {false};
+                nodes.computeIfAbsent(pos, p -> {
+                    fresh[0] = true;
+                    return NodeRuntime.fromRecord(record, Aspect::getAspect,
+                            System::currentTimeMillis);
+                });
+                if (fresh[0]) {
+                    // TC-M5-02-fu: the original's node was a blockairy block +
+                    // tile; materialise the block when the runtime first
+                    // materialises (self-heals records generated before the
+                    // block bridge landed, and records probes add directly).
+                    NodeBlockBridge.place(level, pos);
+                }
             }
         }
         nodes.keySet().retainAll(live);
@@ -159,6 +201,7 @@ public final class NodeTickDriver {
                 // Original removed the tile and its block (TileNode L749-758).
                 data.removeNode(chunk, node.x(), node.y(), node.z());
                 nodes.remove(new BlockPos(node.x(), node.y(), node.z()));
+                NodeBlockBridge.removeIfNode(level, new BlockPos(node.x(), node.y(), node.z()));
             } else if (node.isDirty()) {
                 data.replaceNode(chunk, node.x(), node.y(), node.z(), node.toRecord());
                 node.clearDirty();

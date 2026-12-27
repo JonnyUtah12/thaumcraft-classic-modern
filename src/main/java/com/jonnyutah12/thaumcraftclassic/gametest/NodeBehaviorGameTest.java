@@ -166,9 +166,9 @@ public final class NodeBehaviorGameTest {
 
     @GameTest(template = "empty")
     public static void revealGateFollowsTheOriginalSlots(final GameTestHelper helper) {
+        final ItemStack probe = new ItemStack(TestProbeContent.PROBE_ITEM.get());
+        final ItemStack empty = ItemStack.EMPTY;
         try {
-            final ItemStack probe = new ItemStack(TestProbeContent.PROBE_ITEM.get());
-            final ItemStack empty = ItemStack.EMPTY;
 
             // Nothing registered: no reveal (TileNodeRenderer L187-197 default).
             helper.assertTrue(!NodeReveal.canSeeNodes(probe, empty, null),
@@ -189,7 +189,11 @@ public final class NodeBehaviorGameTest {
             helper.assertTrue(!NodeReveal.canSeeNodes(empty, probe, null),
                     "showNodes=false must not reveal nodes");
         } finally {
-            NodeReveal.clear();
+            // Remove only the probe's own registrations — a blanket clear()
+            // would also drop the production thaumometer registration the
+            // catalog wiring installed (TC-M5-02-fu).
+            NodeReveal.unregisterRevealer(probe.getItem());
+            NodeReveal.unregisterThaumometer(probe.getItem());
         }
         helper.succeed();
     }

@@ -19,11 +19,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * a helmet-slot {@code IRevealer} whose {@code showNodes} agrees (goggles, void
  * and fortress helmets), or a held {@code ItemThaumometer}.
  *
- * <p>The port has no node renderer yet (no node block), so this is the reveal
- * predicate plus the consumer hook: whoever renders or highlights nodes
- * (M6 visuals, the wand HUD) asks {@link #canSeeNodes(Entity)}. Items opt in by
- * registering here — the same role the original's {@code IRevealer} interface
- * played, kept as a registry so item classes need no marker interface.</p>
+ * <p>The port's consumer is the reveal-gated node renderer
+ * ({@code client/render/NodeBlockEntityRenderer}, TC-M5-02-fu) plus anything
+ * else that highlights nodes (the wand HUD). Items opt in by registering here —
+ * the same role the original's {@code IRevealer} interface played, kept as a
+ * registry so item classes need no marker interface.</p>
  */
 public final class NodeReveal {
 
@@ -62,6 +62,16 @@ public final class NodeReveal {
      * a revealing helmet wins without the line-of-sight branch.
      */
     public static boolean canSeeNodes(final ItemStack held, final ItemStack helmet, final LivingEntity viewer) {
+        return revealsViaHelmet(helmet, viewer) || isThaumometer(held);
+    }
+
+    /**
+     * The helmet branch alone (TC-M5-02-fu): the renderer needs to tell the
+     * helmet reveal (view distance 64) from the thaumometer reveal (48) the
+     * way the original's else-if chain did, so the branch is exposed rather
+     * than duplicated.
+     */
+    public static boolean revealsViaHelmet(final ItemStack helmet, final LivingEntity viewer) {
         if (!helmet.isEmpty()) {
             // The original's own rule: the head-slot stack's item IS an
             // IRevealer (TileNodeRenderer 187-192). The interface branch comes
@@ -76,7 +86,7 @@ public final class NodeReveal {
                 return true;
             }
         }
-        return isThaumometer(held);
+        return false;
     }
 
     /** Consumer hook: main-hand item + head slot of a living viewer. */
@@ -101,5 +111,21 @@ public final class NodeReveal {
     public static void clear() {
         REVEALERS.clear();
         THAUMOMETERS.clear();
+    }
+
+    /**
+     * Drop one revealer registration (TC-M5-02-fu): probes that register a
+     * throwaway item must not wipe the production registrations the catalog
+     * wiring installed ({@code CatalogTrinketsLoot} registers the real
+     * thaumometer at registry flush; a blanket {@link #clear()} in a probe's
+     * finally would erase it for every later probe).
+     */
+    public static void unregisterRevealer(final Item item) {
+        REVEALERS.remove(item);
+    }
+
+    /** Drop one thaumometer registration (see {@link #unregisterRevealer}). */
+    public static void unregisterThaumometer(final Item item) {
+        THAUMOMETERS.remove(item);
     }
 }

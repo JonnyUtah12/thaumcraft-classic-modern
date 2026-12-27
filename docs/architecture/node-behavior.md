@@ -1,12 +1,14 @@
-# Aura node behavior (TC-M5-02)
+# Aura node behavior (TC-M5-02 / TC-M5-02-fu)
 
 The live half of the node system: the TileNode tick loop (production,
 offline catch-up, stability/orbs, discharge, taint/dark/pure/hungry
 behaviour, death spiral), the wand-tap draw + vis payment, the reveal
 predicate, and the stabilizer lock — run as a data-driven runtime over the
-TC-M5-01 node records, with no node block or tile entity. TC-M5-01
-(`docs/architecture/aura-nodes.md`) generates and stores the records; this
-card makes them behave.
+TC-M5-01 node records. TC-M5-01 (`docs/architecture/aura-nodes.md`)
+generates and stores the records; TC-M5-02 makes them behave; TC-M5-02-fu
+adds the physical presence the original had — the blockairy meta-0 block +
+`TileNode` tile at record positions, the wand right-click tap, and the
+reveal-gated renderer.
 
 ## Source of truth
 
@@ -41,13 +43,13 @@ card makes them behave.
 
 | Original | Port |
 |---|---|
-| `TileNode` (block entity at the node block) | `nodes/NodeRuntime` — plain object over the `WorldMagicData.Node` record; no block, no BE. The blockairy host is implicit (record identity) |
+| `TileNode` (block entity at the node block) | `nodes/NodeRuntime` — plain object over the `WorldMagicData.Node` record (simulation), plus `tiles/TileNode` — the blockairy variant-0 block entity materialised at record positions by `world/NodeBlockBridge` (TC-M5-02-fu): the right-click surface and render anchor, storing no node state of its own |
 | BE ticker driving `updateEntity` | `world/NodeTickDriver` — `ServerTickEvent.Post` hook (same pattern as `FluxTickHandler`/`AuraNodeChunkGen`): every loaded chunk is tracked (`ChunkEvent.Load/Unload`), records are reconciled into runtimes each pass, changed state writes back through `WorldMagicData.replaceNode`, dead nodes drop their record |
 | `world.rand` | `LevelRandomBridge(level.getRandom())` — the level's shared RNG bridged to `java.util.Random` (the two methods the engine consumes) |
 | `world.getTotalWorldTime()` | `System.currentTimeMillis()` supplier — the 75 ms catch-up math runs in wall-clock ms exactly as the original's |
 | `aspectsBase` / `lastActive` NBT keys | `WorldMagicData.Node.aspectsBase()` / `.lastActive()` persisted by the store codec; null `aspectsBase` = "same as aspects" at read time (L171-174), which is what generation writes — generation stays untouched |
-| `onWandRightClick` tap | `nodes/NodeWandTap.tap` — research keys `NODETAPPER1/2` + `NODEPRESERVE` read through `ResearchManager`; room filter intersects the node's own primals with pool capacity instead of enumerating the primal registry (same candidate set, registry-free — mirrors the `world/AmbientVis` seam); payment through the TC-M4-02 `WandVis` seam (tap in whole vis, `maxVis` in centi-vis, drain only the amount actually stored) |
-| `IRevealer` / `ItemThaumometer` renderer check | `nodes/NodeReveal` — item-keyed registry (`registerRevealer`/`registerThaumometer`) + `canSeeNodes(held, helmet, viewer)` mirroring the original's else-if order; no marker interface needed |
+| `onWandRightClick` tap | `tiles/TileNode.useWithItem` → `nodes/NodeWandTap.tap` — one draw per right-click (the original's hold-to-channel taps every 5 ticks; 1.21.1 fires block item-use once per click — BD-180); research keys `NODETAPPER1/2` + `NODEPRESERVE` read through `ResearchManager`; room filter intersects the node's own primals with pool capacity instead of enumerating the primal registry (same candidate set, registry-free — mirrors the `world/AmbientVis` seam); payment through the TC-M4-02 `WandVis` seam (tap in whole vis, `maxVis` in centi-vis, drain only the amount actually stored), written through the store immediately |
+| `IRevealer` / `ItemThaumometer` renderer check | `nodes/NodeReveal` — item-keyed registry (`registerRevealer`/`registerThaumometer`) + `canSeeNodes(held, helmet, viewer)` mirroring the original's else-if order; no marker interface needed. Consumer: `client/render/NodeBlockEntityRenderer` (reveal-gated strips, `render/art/NodeWorldArt` plan); the real thaumometer registers itself through `CatalogTrinketsLoot` at item-registry flush |
 | `blockStoneDevice` meta 9/10 below node | `thaumcraft:node_stabilizer_basic` / `node_stabilizer_advanced` block tags (M6 device blocks opt in; absent tags read as no stabilizer) |
 | `isMagicalLog` block-name list | `thaumcraft:magical_log` block tag |
 | `BiomeHandler` taint/eerie/magical-forest lookups | taint through the `BiomeAura` registry seam (TC-M5-01); eerie/magical-forest as `NodeTickDriver.registerEerieBiome/registerMagicalForestBiome` sets the biome cards (TC-M5-04+) fill |
@@ -67,9 +69,15 @@ card makes them behave.
   2/1/3 ticks (default / bright+hungry / pale, PALE skips 50%); hungry
   reach squared-distance 256 with surface clamp + ray trace, breakable
   hardness [0, 5).
-- **No node block**: blockairy host, `isWarded` short-circuit, and render
-  hooks have no port-side counterpart; `isWarded` reads as false until a
-  ward card lands.
+- **Node block presence is materialised, not authoritative** (TC-M5-02-fu):
+  `world/NodeBlockBridge.place` puts blockairy variant 0 at the record
+  position from `NodeGeneration.createNodeAt` (generation) and from the tick
+  driver's reconcile (self-heal for records predating the bridge); the death
+  path clears it. Placement guards on air/replaceable cells (the original
+  overwrote unconditionally at chunk-gen timing — BD-181), and the record
+  stays the source of truth: breaking the block never removes the record, and
+  the next driver pass re-places the block. `isWarded` still reads as false
+  until a ward card lands.
 - **Entity/device seams are hooks, not no-op stubs**: `spawnAspectOrb`
   (unstable-node primal, L812-818), `breakBlock`/`rayTraceHit`/
   `blockHardness` (hungry), and biome painting are `Context` methods —
