@@ -21,10 +21,23 @@ import java.util.List;
  *
  * <p>Original: {@code thaumcraft.common.tiles.TileEldritchObelisk}. Every 20
  * ticks it scans a 6-cell radius for living entities that implement
- * {@link IEldritchMob} and, on any that do not already carry slowness, applies
- * slowness and weakness for 40 ticks at amplifier 0 (the original's
- * "ambient" flag has no 1.21.1 constructor equivalent, so the port uses the
- * plain instance — a cosmetic particle/icon difference). The obelisk is the
+ * {@link IEldritchMob} and, on any that do not already carry regeneration,
+ * applies <b>damage boost (Strength)</b> and <b>regeneration</b> for 40 ticks
+ * at amplifier 0, ambient ({@code TileEldritchObelisk.java:41-44}:
+ * {@code Potion.field_76420_g} and {@code Potion.field_76428_l}, each
+ * {@code new PotionEffect(id, 40, 0, true)}). SRG decode
+ * ({@code reference/mcp-mappings/fields_1.7.10_mcp_stable_11.csv}):
+ * {@code :3644 field_76420_g,damageBoost} and {@code :3651
+ * field_76428_l,regeneration}. An earlier javadoc on this lane decoded the two
+ * fields as slowness and weakness and the port followed the mis-decode —
+ * t_8b84dcbf flipped the pair back to the original's buffs and pinned them in
+ * {@code EldritchObeliskGameTest}. 1.21.1's five-argument
+ * {@link MobEffectInstance} constructor carries the ambient flag verbatim
+ * ({@code ambient=true, visible=true} — {@code visible} at the shorter
+ * constructor's default). Cadence note: the original's {@code counter} is
+ * never incremented, so its check runs every tick; the port's 20-tick period
+ * is behaviourally equivalent because the 40-tick refresh never lets the
+ * regeneration lapse while the mob stands in range. The obelisk is the
  * Outer Lands' defence against its own monsters: the census is
  * {@code IEldritchMob}, never players.</p>
  *
@@ -56,13 +69,17 @@ public class TileEldritchObelisk extends BlockEntity implements BlockDeviceBase.
         }
         counter++;
         for (final LivingEntity entity : eldritchMobsInRange()) {
-            if (entity.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+            if (entity.hasEffect(MobEffects.REGENERATION)) {
                 continue;
             }
-            entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    EldritchRealmValues.OBELISK_EFFECT_TICKS, EldritchRealmValues.OBELISK_EFFECT_AMPLIFIER));
-            entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
-                    EldritchRealmValues.OBELISK_EFFECT_TICKS, EldritchRealmValues.OBELISK_EFFECT_AMPLIFIER));
+            // The original's new PotionEffect(id, 40, 0, true) at :43-44 — the
+            // five-argument constructor carries the ambient flag verbatim.
+            entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,
+                    EldritchRealmValues.OBELISK_EFFECT_TICKS,
+                    EldritchRealmValues.OBELISK_EFFECT_AMPLIFIER, true, true));
+            entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION,
+                    EldritchRealmValues.OBELISK_EFFECT_TICKS,
+                    EldritchRealmValues.OBELISK_EFFECT_AMPLIFIER, true, true));
         }
     }
 
