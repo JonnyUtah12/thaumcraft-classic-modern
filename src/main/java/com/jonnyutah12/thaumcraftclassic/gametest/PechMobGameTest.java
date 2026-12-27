@@ -483,22 +483,38 @@ public final class PechMobGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void pechSpawnGateRejectsThePadBiome(final GameTestHelper helper) {
         // :776-806 — the pech spawns only in the overworld, only in a biome that
         // carries the isMagical flag, and only while 4 pechs are not already in
         // the 16-inflated box. The gametest pad sits in PLAINS (no isMagical
         // flag), so a natural spawn attempt must be REJECTED — the probe proves
         // the gate is live rather than vacuously true.
+        //
+        // t_57f26295 FIX (claim+poll shape, docs/testing.md#fixture-add-lands-only-in-
+        // an-accessible-section): the scan walks the entity-section accessibility gate
+        // (Level#getEntitiesOfClass -> EntitySectionStorage#forEachAccessibleNonEmptySection;
+        // Visibility#fromFullChunkStatus answers HIDDEN below FullChunkStatus.FULL), so a
+        // pech added while its chunk is not FULL sits in the level's lists and is INVISIBLE
+        // to the scan — the documented ~6.7% flake family (fu2 receipt t_0051331d). Claim
+        // the fixture's chunk (the harness's own lever) and poll the outcome in the probe's
+        // single final clause; the 300-tick watchdog is margin, not the contract.
         final EntityPech pech = pech(helper);
-        final int pechs = helper.getLevel().getEntitiesOfClass(EntityPech.class,
-                pech.getBoundingBox().inflate(PechAiLogic.SPAWN_BOX_INFLATE)).size();
-        helper.assertTrue(pechs == 1,
-                "the probe expects exactly its own pech in the box, found " + pechs);
-        helper.assertTrue(!pech.checkSpawnRules(helper.getLevel(), MobSpawnType.NATURAL),
-                "a pech passed the natural spawn gate in the gametest pad biome — the "
-                        + "isMagical tag gate (:804-806) is not live");
-        helper.succeed();
+        final ServerLevel level = helper.getLevel();
+        MobChunkClaim.claim(level, pech.blockPosition());
+        final java.util.concurrent.atomic.AtomicInteger polls =
+                new java.util.concurrent.atomic.AtomicInteger();
+        helper.succeedWhen(() -> {
+            final int n = polls.incrementAndGet();
+            final int pechs = level.getEntitiesOfClass(EntityPech.class,
+                    pech.getBoundingBox().inflate(PechAiLogic.SPAWN_BOX_INFLATE)).size();
+            helper.assertTrue(pechs == 1,
+                    "the probe expects exactly its own pech in the box, found " + pechs
+                            + " (polls=" + n + ")");
+            helper.assertTrue(!pech.checkSpawnRules(level, MobSpawnType.NATURAL),
+                    "a pech passed the natural spawn gate in the gametest pad biome — the "
+                            + "isMagical tag gate (:804-806) is not live");
+        });
     }
 
     // -------------------------------------------------------- the blast
@@ -894,12 +910,13 @@ public final class PechMobGameTest {
      * pechs in the 16-inflated box (:193-200, :207), and the weight-100 spawn
      * placement roll (:206). The probe measures the parts that are live in this
      * tree AND answers the question the card asks: it counts the shipped biomes
-     * that carry the flag. A pech spawns only where a biome is flagged magical —
-     * the shipped tree flags NONE (the biome rows 961-963 and the family's shared
-     * mob_spawn row 347 are `not_started`, owned by the biome cards and by
-     * TC-M6-06-s-c6), so in a shipped world today NO pech spawns, while the gate
-     * itself is live code. Both halves are asserted, so the day a biome carries
-     * the flag this probe says so.
+     * that carry the flag. TC-M5-05c-fu2 landed the magical forest
+     * (thaumcraft:biome.biomegenmagicalforest) into neoforge:is_magical, so the
+     * census names EXACTLY that one biome — the pech spawn entry selects it and
+     * nothing else. Note the gate's own :201-205 exclusion still refuses the
+     * magical forest for the natural roll (the original's quirk, pinned above),
+     * so the flag census — not a spawn location — is this probe's live
+     * statement. If the flagged set changes, re-measure and re-write this probe.
      */
     @GameTest(template = "empty")
     public static void theNaturalSpawnGateIsLiveAndIsMeasuredAgainstTheShippedBiomes(
@@ -940,10 +957,12 @@ public final class PechMobGameTest {
                 named.append(' ').append(id);
             }
         }
-        helper.assertTrue(magical == 0,
-                "the shipped data now flags " + magical + " biomes magical (" + named
-                        + ") — this probe's plain statement (no pech spawns in a shipped world"
-                        + " today) is stale and must be re-measured and re-written");
+        helper.assertTrue(magical == 1
+                        && named.toString().equals(" thaumcraft:biome.biomegenmagicalforest"),
+                "the shipped data flags " + magical + " biomes magical (" + named
+                        + ") — expected EXACTLY thaumcraft:biome.biomegenmagicalforest"
+                        + " (TC-M5-05c-fu2); the pech entry must select that biome and no other —"
+                        + " re-measure and re-write this probe if the set changes");
         pech.discard();
         helper.succeed();
     }
