@@ -57,9 +57,13 @@ public class TileEtherealBloom extends BlockEntity {
 
     /**
      * Original public field {@code growthCounter}; drives the one-shot client
-     * roots cue. The original's growth pass for the bloom's 3×3×3 leaf shell
-     * is not in this tile (it lives in the block's growth path), so here the
-     * counter carries its documented client-side meaning only.
+     * roots cue and, since TC-M7-01-r7d (t_8e43612a), the growth art —
+     * {@code EtherealBloomBlockEntityRenderer} reads it (plus the frame's
+     * partial tick) every frame to scale the wisp strip, capacitor, leaf rings
+     * and stalk, exactly as the original's TER read the field. The original's
+     * growth pass for the bloom's 3×3×3 leaf shell is not in this tile (it
+     * lives in the block's growth path), so here the counter carries its
+     * documented client-side meaning only.
      */
     private int growthCounter = 0;
 

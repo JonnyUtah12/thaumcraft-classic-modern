@@ -60,8 +60,8 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileEtherealBloom;
  * the world generates there (see {@code TaintManager.etherealBloomCleanse}).
  * The bloom's 3×3×3 stalk-and-leaves shell is drawn from the tile by
  * {@code TileEtherealBloomRenderer} in the original and never places blocks,
- * so there is no world shape of it to port; drawing it is the TC-M5-07 asset
- * row.</p>
+ * so there is no world shape of it to port; it landed on TC-M7-01-r7d
+ * (t_8e43612a) as {@code EtherealBloomBlockEntityRenderer}.</p>
  *
  * <p>Deferred to the rows that own them: the sapling growth of metas 0/1
  * ({@code growGreatTree} / {@code growSilverTree}, gated on {@code light >= 9}
@@ -89,11 +89,12 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileEtherealBloom;
  * ({@code BlockCustomPlant.java:59-60}) because the bloom's in-world art is the
  * growth-driven {@code TileEtherealBloomRenderer} — the wisp strip, the
  * crystal-capacitor shell and the four stalk + eight leaf quads, all scaled by
- * the tile's {@code growthCounter}. That art is tile-driven (BD-62) and rides
- * t_b53c8766; the static model ships the seed sprite (the original's
+ * the tile's {@code growthCounter}. That art is tile-driven (BD-62) and landed
+ * on TC-M7-01-r7d (t_8e43612a) as {@code EtherealBloomBlockEntityRenderer};
+ * the static model ships the seed sprite (the original's
  * {@code icon[4]}, the item-side icon for that meta) as the block's stand-in,
- * and the {@code purifier_stalk}/{@code purifier_leaves} sprites stay
- * renderer-owned until that card lands.</p>
+ * and the {@code purifier_stalk}/{@code purifier_leaves} sprites are drawn by
+ * that renderer.</p>
  */
 public class BlockCustomPlant extends Block implements net.minecraft.world.level.block.EntityBlock {
 

@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.client.render;
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaTransport;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTaint;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -50,6 +51,11 @@ public final class MachineBlockEntityRenderers {
         // creak and the tint lerp.
         event.registerBlockEntityRenderer(CatalogEssentiaTransport.TILE_RESERVOIR.get(),
                 ReservoirBlockEntityRenderer::new);
+        // TC-M7-01-r7d (t_8e43612a): the ethereal bloom's growth art — wisp
+        // strip, crystal capacitor and the stalk/leaf quads, all scaled by the
+        // tile's growthCounter (the r3 block-side seed cross stays the stand-in).
+        event.registerBlockEntityRenderer(CatalogTaint.BLOOM.get(),
+                EtherealBloomBlockEntityRenderer::new);
     }
 
     private MachineBlockEntityRenderers() {
