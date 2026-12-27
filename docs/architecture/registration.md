@@ -158,6 +158,22 @@ Reference-only kinds (never standalone registered objects): `config_option`,
 `worldgen_feature`, `wand_trigger`, `tile_entity` (keyed by block),
 `recipe` (instances; serializers are registered by their features).
 
+The `oredict` → item-tag translation (`data/thaumcraft/tags/item/oredict.*.json`
+under the row's `new_id`) is faithful only when **every meta of the carrier
+item falls under the oredict name's meaning** — the shard/nugget/cluster
+families ship the item-level tag and carry meta precision at use sites as
+`neoforge:components` ingredients keyed on `thaumcraft:item_meta`. When the
+carrier also ships metas outside that meaning, **no tag is minted**: modern
+tags cannot discriminate on the variant component, and a wrong-membership tag
+is worse than none. Ruled for `treeSapling` on `blockCustomPlant` (one item,
+6 metas; metas 2..5 are shimmerleaf/cinderpearl/ethereal bloom/vishroom, so a
+`thaumcraft:oredict.treesapling` tag would sweep the flowers into a saplings
+tag): content-mapping rows 1069/1070 stay `not_started` with the ruling in
+their `known_differences` cell, the original's aspect consumer ships as exact
+per-meta entries in `data/thaumcraft/essentia/tags.json`, and any future
+consumer addresses the metas directly with component ingredients
+(t_e5baf8fc; pinned by `EssentiaTagsDataTest.treeSaplingRowsCarryThePerMetaRuling`).
+
 ## The harness
 
 - **Unit** (`ContentMappingIdContractTest`, `./gradlew test`): parses the
