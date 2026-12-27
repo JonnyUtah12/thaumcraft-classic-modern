@@ -101,11 +101,14 @@ import java.util.List;
  *       arm must be re-pointed.</li>
  * </ul>
  *
- * <p><b>What is NOT proved here: pixels.</b> The atlas-publication gap (cloth
- * sheet + portal sprites are not block-atlas materials in 1.21.1 until
- * t_f8616fa1's build-time copy lands) means the rendered output is missingno
- * today; per the sibling card's flag, these probes pin the <b>data plans</b>,
- * not the pixels. Every probe owns a padded cell
+ * <p><b>What is NOT proved here: pixels.</b> The dedicated-server harness
+ * never bakes the block atlas, so these probes pin the <b>data plans</b> and
+ * the <b>published bytes</b>, not the rendered output. The atlas-publication
+ * gap the slice-4 landing flagged (cloth sheet + portal sprites were not
+ * block-atlas materials) closed with t_d340ad1d's build-time copy;
+ * {@code atlasSpritesShipRealBytesWhenTheOverlayIsInstalled} pins that the
+ * three copied sprites ship as real PNG bytes in an overlay build and stay
+ * absent in the code-only jar (the D-004 flat-stand-in posture). Every probe owns a padded cell
  * ({@code template = "gametest_pad_32"}) so no neighbour's {@code setBlock} or
  * fluid can land on its fixtures (docs/testing.md#pad-template-owned-cell), and
  * world reads go through {@code helper.absolutePos} / {@code helper.getBlockEntity}
@@ -688,7 +691,62 @@ public final class WorldArtFollowsTileDataGameTest {
         helper.succeed();
     }
 
+    // ------------------------------------------------ atlas publication (t_d340ad1d)
+
+    /**
+     * The BD-58 slice-4 atlas copy (t_d340ad1d): the cloth sheet and the
+     * mirror portal pair are block-atlas sprites in the port, so the overlay
+     * build must ship them under {@code textures/block/} as real PNG bytes —
+     * bytes the atlas can bake instead of the missing-texture stand-in. The
+     * mirror pane ({@code textures/block/mirrorpane.png}, an overlay-only
+     * texture the slice-4 BER already draws) detects the mode, exactly like
+     * {@code BlockStateCoverageGameTest}'s overlay probes: with an overlay
+     * installed every copied sprite must resolve to a non-empty PNG; in the
+     * code-only jar (CI, D-004) none of the three may be present, so the
+     * documented flat stand-ins and the BER's isMissing skip stay the shipped
+     * behaviour. This pins the bytes that go in, not the pixels that come out
+     * — the dedicated-server harness bakes no atlas.
+     */
+    @GameTest(template = "empty")
+    public static void atlasSpritesShipRealBytesWhenTheOverlayIsInstalled(final GameTestHelper helper) {
+        final boolean overlayInstalled = classResourcePresent("textures/block/mirrorpane.png");
+        final List<String> copiedSprites = List.of(
+                "textures/block/table.png",          // cloth sheet (blocktable_cloth.json)
+                "textures/block/tunnel.png",         // portal layer 1 (MirrorWorldArt.TUNNEL_SPRITE)
+                "textures/block/particlefield.png"); // portal layer 2 (MirrorWorldArt.FIELD_SPRITE)
+        for (final String sprite : copiedSprites) {
+            if (!overlayInstalled) {
+                helper.assertTrue(!classResourcePresent(sprite),
+                        "the code-only jar must ship no original bytes (D-004): " + sprite
+                                + " leaked into a build with no overlay installed");
+                continue;
+            }
+            try (InputStream in = WorldArtFollowsTileDataGameTest.class
+                    .getResourceAsStream("/assets/" + ThaumcraftClassic.MOD_ID + "/" + sprite)) {
+                helper.assertTrue(in != null,
+                        "the overlay build must publish the copied sprite at " + sprite
+                                + " — the block atlas only bakes textures/block/, and the cloth/portal"
+                                + " surfaces draw missingno without it (copyOriginalAtlasSprites, t_d340ad1d)");
+                final byte[] bytes = in.readAllBytes();
+                helper.assertTrue(bytes.length > 8
+                                && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G',
+                        sprite + " is not a PNG (" + bytes.length + " bytes) — the atlas would fall back"
+                                + " to the missing-texture sprite, which is the defect this probe names");
+            } catch (IOException e) {
+                throw new IllegalStateException(sprite + " unreadable", e);
+            }
+        }
+        ThaumcraftClassic.LOGGER.info("[BD-58s4] atlas copy publication: overlay={} sprites={}",
+                overlayInstalled, copiedSprites.size());
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private static boolean classResourcePresent(final String relativePath) {
+        return WorldArtFollowsTileDataGameTest.class
+                .getResource("/assets/" + ThaumcraftClassic.MOD_ID + "/" + relativePath) != null;
+    }
 
     private static TileSpa spaAt(final GameTestHelper helper, final BlockPos pos, final String label) {
         final BlockEntity be = helper.getBlockEntity(pos);
