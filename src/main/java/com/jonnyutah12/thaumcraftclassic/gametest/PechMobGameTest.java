@@ -491,8 +491,8 @@ public final class PechMobGameTest {
         // flag), so a natural spawn attempt must be REJECTED — the probe proves
         // the gate is live rather than vacuously true.
         //
-        // t_57f26295 FIX (claim+poll shape, docs/testing.md#fixture-add-lands-only-in-
-        // an-accessible-section): the scan walks the entity-section accessibility gate
+        // t_57f26295 FIX (claim+poll shape,
+        // docs/testing.md#fixture-add-lands-only-in-an-accessible-section): the scan walks the entity-section accessibility gate
         // (Level#getEntitiesOfClass -> EntitySectionStorage#forEachAccessibleNonEmptySection;
         // Visibility#fromFullChunkStatus answers HIDDEN below FullChunkStatus.FULL), so a
         // pech added while its chunk is not FULL sits in the level's lists and is INVISIBLE
