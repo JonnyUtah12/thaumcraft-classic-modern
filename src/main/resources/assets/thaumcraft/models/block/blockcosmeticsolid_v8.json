@@ -1,11 +1,13 @@
 {
-  "parent": "minecraft:block/cube",
+  "loader": "thaumcraft:totem_stages",
+  "ambientocclusion": true,
   "textures": {
-    "down": "thaumcraft:block/obsidiantile",
-    "up": "thaumcraft:block/obsidiantile",
-    "north": "thaumcraft:block/obsidiantotembase",
-    "south": "thaumcraft:block/obsidiantotembase",
-    "west": "thaumcraft:block/obsidiantotembase",
-    "east": "thaumcraft:block/obsidiantotembase"
+    "tile": "thaumcraft:block/obsidiantile",
+    "base": "thaumcraft:block/obsidiantotembase",
+    "shaded": "thaumcraft:block/obsidiantotembaseshaded",
+    "stage1": "thaumcraft:block/obsidiantotem1",
+    "stage2": "thaumcraft:block/obsidiantotem2",
+    "stage3": "thaumcraft:block/obsidiantotem3",
+    "stage4": "thaumcraft:block/obsidiantotem4"
   }
 }

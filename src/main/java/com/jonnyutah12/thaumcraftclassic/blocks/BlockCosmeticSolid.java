@@ -54,11 +54,17 @@ import net.minecraft.world.level.LevelReader;
  * rides with the TC-M5-01 TileNode row and is not implemented here.</p>
  *
  * <p>Client-side scope notes (TC-M7-01): the 27-icon atlas with per-meta
- * connected-texture selection ({@code getIcon}/{@code getBlockIcon}, the
- * ancient-stone random-tile and totem stacking logic), the meta-8 destroy
- * burst/sound and the paving sparkle are model/render territory. The
- * warding-stone rune particles ({@code randomDisplayTick} meta 3) landed with
- * the rune family (TC-M7-02-c-s-f3) in {@link #animateTick}.</p>
+ * connected-texture selection ({@code getIcon}/{@code getBlockIcon}) is model
+ * territory. The totem stacking branch (metas 0/8: shaded base with a piece
+ * above, the position-hashed {@code obsidiantotem1..4} stage sprite with a
+ * piece below, plain base alone) landed in TC-M7-01-r8 (t_c30969c2) as the
+ * {@code thaumcraft:totem_stages} loader model on
+ * {@code blockcosmeticsolid_v0/v8} ({@code client/model/TotemStagesModel} over
+ * the pure plan {@code render/art/TotemStagesWorldArt}); the ancient-stone
+ * random-tile selection, the meta-8 destroy burst/sound and the paving sparkle
+ * are model/render territory. The warding-stone rune particles
+ * ({@code randomDisplayTick} meta 3) landed with the rune family
+ * (TC-M7-02-c-s-f3) in {@link #animateTick}.</p>
  */
 public class BlockCosmeticSolid extends Block implements VariantDevice, EntityBlock {
 

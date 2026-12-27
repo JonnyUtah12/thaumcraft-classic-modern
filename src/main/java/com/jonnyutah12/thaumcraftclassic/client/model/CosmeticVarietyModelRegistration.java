@@ -25,5 +25,7 @@ public final class CosmeticVarietyModelRegistration {
     public static void onRegisterGeometryLoaders(final ModelEvent.RegisterGeometryLoaders event) {
         event.register(ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "warded_glass"),
                 new WardedGlassGlyphModel());
+        event.register(ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "totem_stages"),
+                new TotemStagesModel());
     }
 }
