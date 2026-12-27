@@ -5,6 +5,50 @@ Format: Keep a Changelog; versioning: Semantic Versioning (see
 `docs/release-process.md`). Project versions are independent of the pinned
 Minecraft 1.21.1 / NeoForge 21.1.259 targets.
 
+## [0.1.0-alpha.8] - 2026-12-28
+
+### Release summary — 0.1.0-alpha.8
+
+Hotfix release on top of alpha.7: fixes the client crash when placing a
+bucket of liquid death (or pure fluid), reported from playtesting
+(`crash-2026-12-28_09.15.07-client.txt`). The two earlier Dec-27 crash
+reports in the same bundle (`entityrenderer is null`) were an alpha.6-era
+gap — that session ran alpha.6 (released 2026-12-07), whose entity-renderer
+roster predated the renderer lanes; main now covers all 35 registered
+entity types, and the alpha.7 session showed no recurrence.
+
+### Fixed
+
+- **Fluid rendering crash (liquid death / pure fluid).** On NeoForge
+  21.1.259 the default `IClientFluidTypeExtensions` answers
+  `getStillTexture()`/`getFlowingTexture()` with a NULL identifier, and
+  `FluidSpriteCache.getFluidSprites` feeds those straight into the block
+  atlas lookup — any fluid block whose type never registered client
+  extensions crashed the client while building chunk meshes (Sodium's
+  fluid renderer is the usual reach path; headless tests cannot see it).
+  Vanilla fluid types override `FluidType.initializeClient`; the port's
+  `fluidpure`/`fluiddeath` types were bare `FluidType` instances and
+  silently inherited the null-returning default. New `ThaumcraftFluidType`
+  registers the vanilla-pattern extension, resolving both sprites to the
+  original's single animated texture per fluid (`thaumcraft:block/fluiddeath`,
+  `thaumcraft:block/fluidpure` — D-004 overlay-only; code-only jars resolve
+  to the missing-texture placeholder per established policy, still and
+  flowing are the same sprite exactly as 4.2.3.5 rendered one texture).
+  Regression pins: `FluidTypeClientExtensionsTest` (unit — captured
+  extension non-null, exact ids) and
+  `RegistrationGameTest.fluidTypesRegisterClientTextureExtensions` (live
+  registry — both types are `ThaumcraftFluidType` and pass the same
+  contract `ClientExtensionsManager.earlyInit` runs).
+
+### Verification at this tag
+
+- Branch CI (run 52122806404) at `cc777111`: build, runServer,
+  game-test-no-curios — all success; landed --no-ff as `ab729f07`
+  (tree(merge)==tree(branch), empty diff, ancestry verified).
+- Unit suite: 1817 tests, 0 failures (1814 prior + 3 new in
+  FluidTypeClientExtensionsTest).
+- Game-test battery (runGameTestServer) green at the branch tip, including
+  the new RegistrationGameTest.fluidTypesRegisterClientTextureExtensions.
 ## [0.1.0-alpha.7] - 2026-12-27
 
 ### Release summary — 0.1.0-alpha.7
