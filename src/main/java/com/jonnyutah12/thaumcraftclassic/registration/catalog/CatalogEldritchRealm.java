@@ -11,6 +11,7 @@ import com.jonnyutah12.thaumcraftclassic.fluids.BlockFluidDeath;
 import com.jonnyutah12.thaumcraftclassic.fluids.BlockFluidPure;
 import com.jonnyutah12.thaumcraftclassic.fluids.FluidDeath;
 import com.jonnyutah12.thaumcraftclassic.fluids.FluidPure;
+import com.jonnyutah12.thaumcraftclassic.fluids.ThaumcraftFluidType;
 import com.jonnyutah12.thaumcraftclassic.items.ItemEldritchObject;
 import com.jonnyutah12.thaumcraftclassic.registration.ModBlockEntities;
 import com.jonnyutah12.thaumcraftclassic.registration.ModBlocks;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -105,7 +107,7 @@ public final class CatalogEldritchRealm {
     // ------------------------------------------------------------------
 
     public static final DeferredHolder<FluidType, FluidType> FLUID_TYPE_PURE =
-            FLUID_TYPES.register("fluidpure", () -> new FluidType(
+            FLUID_TYPES.register("fluidpure", () -> new ThaumcraftFluidType(
                     FluidType.Properties.create()
                             .descriptionId("fluid.thaumcraft.fluidpure")
                             .motionScale(1.0)
@@ -115,10 +117,18 @@ public final class CatalogEldritchRealm {
                             .canDrown(false)
                             .density(1000)
                             .viscosity(1000)
-                            .temperature(20)));
+                            .temperature(20),
+                    // Still and flowing are the same sprite: the original's
+                    // BlockFluidPure rendered one animated texture (D-004
+                    // overlay), and the client extension must never answer a
+                    // null identifier — NeoForge 21.1.259's default does, and
+                    // FluidSpriteCache feeds it to the atlas lookup (crash
+                    // 2026-12-28; see ThaumcraftFluidType).
+                    ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "block/fluidpure"),
+                    ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "block/fluidpure")));
 
     public static final DeferredHolder<FluidType, FluidType> FLUID_TYPE_DEATH =
-            FLUID_TYPES.register("fluiddeath", () -> new FluidType(
+            FLUID_TYPES.register("fluiddeath", () -> new ThaumcraftFluidType(
                     FluidType.Properties.create()
                             .descriptionId("fluid.thaumcraft.fluiddeath")
                             .motionScale(0.5)
@@ -128,7 +138,12 @@ public final class CatalogEldritchRealm {
                             .canDrown(false)
                             .density(3000)
                             .viscosity(6000)
-                            .temperature(0)));
+                            .temperature(0),
+                    // Same single-animated-texture rule as fluidpure: the
+                    // original's BlockFluidDeath rendered fluiddeath.png for
+                    // every level (asset-mapping.csv, D-004 overlay).
+                    ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "block/fluiddeath"),
+                    ResourceLocation.fromNamespaceAndPath(ThaumcraftClassic.MOD_ID, "block/fluiddeath")));
 
     // The fluid quartets are mutually referencing (fluid <-> type, block,
     // bucket); javac rejects simple-name forward/self references inside a
