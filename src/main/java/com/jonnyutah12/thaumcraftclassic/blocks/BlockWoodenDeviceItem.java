@@ -77,6 +77,12 @@ public class BlockWoodenDeviceItem extends VariantBlockItem implements PerMetaTa
 
     @Override
     public InteractionResult useOn(final UseOnContext context) {
+        // :118-126 — the stack's colour lands on the tile (the original's NBT
+        // "color" byte; the port's component twin). The read must happen
+        // BEFORE super.useOn: placement consumes the stack, and ItemStack#get
+        // answers null for a consumed count-0 stack (getComponents is EMPTY
+        // when isEmpty), so a single-count banner would place colourless.
+        final Integer colour = context.getItemInHand().get(ModDataComponents.BANNER_COLOR.get());
         final InteractionResult result = super.useOn(context);
         final Level level = context.getLevel();
         final Direction face = context.getClickedFace();
@@ -97,9 +103,6 @@ public class BlockWoodenDeviceItem extends VariantBlockItem implements PerMetaTa
             tile.setWall(true);
             tile.setFacing((byte) BannerWorldArt.wallFacingFor(face));
         }
-        // :118-126 — the stack's colour lands on the tile (the original's NBT
-        // "color" byte; the port's component twin).
-        final Integer colour = context.getItemInHand().get(ModDataComponents.BANNER_COLOR.get());
         if (colour != null) {
             tile.setColor(colour.byteValue());
         }
