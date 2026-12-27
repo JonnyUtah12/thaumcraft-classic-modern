@@ -57,6 +57,12 @@ public final class MachineBlockEntityRenderers {
         // tile's growthCounter (the r3 block-side seed cross stays the stand-in).
         event.registerBlockEntityRenderer(CatalogTaint.BLOOM.get(),
                 EtherealBloomBlockEntityRenderer::new);
+        // TC-M7-01-r7e (t_11f1443a): the hanging banner — pole/beam/tabs/cloth
+        // with the position-seeded sway, colour tint and the aspect emblem
+        // (the r7 banner half; the r7 note that the 16 colours "ride the banner
+        // item" was a misread — the original appended them to this block item).
+        event.registerBlockEntityRenderer(CatalogFurniture.TILE_BANNER.get(),
+                BannerBlockEntityRenderer::new);
         // TC-M7-01-r7e (t_11f1443a): the research table's scribe-kit half of the
         // original TER — inkwell + the tablequill 3D-item quad, gated on slot 0
         // holding an IScribeTools (the r6 ride named by BD-58/BD-62).

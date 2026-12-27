@@ -78,8 +78,10 @@ class MegaFamilyTabMetasTest {
 
     @Test
     void woodenDeviceListsTheOriginalSubBlocks() {
-        // BlockWoodenDevice.java: 0,1,2,4,5,6,7,8 (meta 3 unlisted; the 16
-        // banner colours ride the banner item, not this family).
+        // BlockWoodenDevice.java: 0,1,2,4,5,6,7,8 (meta 3 unlisted). The same
+        // getSubBlocks also appended 16 meta-8 banner-colour stacks — those are
+        // extra tab STACKS, not extra metas, and ship as
+        // BlockWoodenDeviceItem.extraTabStacks (TC-M7-01-r7e, t_11f1443a).
         assertEquals(List.of(0, 1, 2, 4, 5, 6, 7, 8),
                 orderOf(BlockWoodenDeviceItem.TAB_METAS));
     }
