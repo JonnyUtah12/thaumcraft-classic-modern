@@ -110,11 +110,12 @@ class TableMirrorWorldArtTest {
     @Test
     void tablePlanCarriesTheClothSpriteAndGate() {
         // The plan is the formula the blockstate encodes (D-024 scene 3: a
-        // published block state, no TER). The cloth sheet is the published
-        // models/table row (TileTableRenderer.java:24).
+        // published block state, no TER). The cloth sheet is the build-time
+        // atlas copy of models/table.png at block/table (TileTableRenderer.java:24,
+        // copyOriginalAtlasSprites t_d340ad1d).
         final var cloth = TableWorldArt.plan(0);
         assertTrue(cloth.cloth(), "variant 0 carries the cloth");
-        assertEquals(TableWorldArt.CLOTH_SPRITE, cloth.sprite(), "the cloth binds models/table (:24)");
+        assertEquals(TableWorldArt.CLOTH_SPRITE, cloth.sprite(), "the cloth binds the copied block/table sheet (:24)");
         assertEquals(0, cloth.yawDeg(), "variant 0 has no extra yaw");
         final var paired = TableWorldArt.plan(1);
         assertEquals(90, paired.yawDeg(), "variant 1 (pair-placed) carries the 90° yaw");
@@ -123,10 +124,11 @@ class TableMirrorWorldArtTest {
     }
 
     @Test
-    void tableClothSpriteIsThePublishedModelsTableRow() {
+    void tableClothSpriteIsThePublishedAtlasCopyRow() {
         assertEquals("thaumcraft", TableWorldArt.CLOTH_SPRITE.getNamespace());
-        assertEquals("models/table", TableWorldArt.CLOTH_SPRITE.getPath(),
-                "the cloth sheet is the published textures/models/table.png row (TileTableRenderer.java:24)");
+        assertEquals("block/table", TableWorldArt.CLOTH_SPRITE.getPath(),
+                "the cloth sheet is published at textures/block/table.png by the "
+                        + "build-time atlas copy of the textures/models/table.png row (t_d340ad1d)");
     }
 
     // -------------------------------------------------- published sprites

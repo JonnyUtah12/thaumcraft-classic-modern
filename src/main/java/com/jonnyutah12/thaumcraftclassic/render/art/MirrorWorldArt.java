@@ -51,15 +51,17 @@ public final class MirrorWorldArt {
     public static final ResourceLocation PANE_TRANSPARENT_SPRITE =
             ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/mirrorpanetrans");
 
-    /** Portal layer 1, published {@code textures/misc/tunnel.png}
-     * ({@code TileMirrorRenderer.java:27}). */
+    /** Portal layer 1, published {@code textures/block/tunnel.png} by the
+     * build-time atlas copy ({@code copyOriginalAtlasSprites}, t_d340ad1d) of
+     * the original {@code textures/misc/tunnel.png} ({@code TileMirrorRenderer.java:27}). */
     public static final ResourceLocation TUNNEL_SPRITE =
-            ResourceLocation.fromNamespaceAndPath("thaumcraft", "misc/tunnel");
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/tunnel");
 
-    /** Portal layer 2, published {@code textures/misc/particlefield.png}
+    /** Portal layer 2, published {@code textures/block/particlefield.png} by
+     * the build-time atlas copy of the original {@code textures/misc/particlefield.png}
      * ({@code TileMirrorRenderer.java:28}). */
     public static final ResourceLocation FIELD_SPRITE =
-            ResourceLocation.fromNamespaceAndPath("thaumcraft", "misc/particlefield");
+            ResourceLocation.fromNamespaceAndPath("thaumcraft", "block/particlefield");
 
     /** The pane quad's standoff from the cell face, {@code :620, :628}. */
     public static final float PANE_OFFSET = 0.02F;

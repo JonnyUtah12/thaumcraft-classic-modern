@@ -64,6 +64,14 @@ def png_rgba(width, height):
 PARTICLE_SHEET = "textures/misc/particles.png"
 PARTICLE_SHEET_PX = 256
 
+# BD-58 slice-4 atlas follow-up (t_d340ad1d): the cloth sheet. The build-time
+# copy (copyOriginalAtlasSprites) rejects a source smaller than the original
+# 64x32 sheet because blocktable_cloth.json addresses its pixel rectangles —
+# the same trap the 1x1 particle sheet once sprang on the slicer. The fixture
+# carries the real sheet size so the copy path is exercised for real.
+CLOTH_SHEET = "textures/models/table.png"
+CLOTH_SHEET_PX = (64, 32)
+
 # The sound transform reads this file; the fixture gives it the two camelCase
 # ids the build normalizes so the rename path is exercised too.
 SOUNDS_JSON = {
@@ -142,6 +150,8 @@ def main():
                 data = (json.dumps({}) + "\n").encode()
             elif source == PARTICLE_SHEET:
                 data = png_rgba(PARTICLE_SHEET_PX, PARTICLE_SHEET_PX)
+            elif source == CLOTH_SHEET:
+                data = png_rgba(*CLOTH_SHEET_PX)
             else:
                 data = PNG_1X1
             with open(path, "wb") as out:

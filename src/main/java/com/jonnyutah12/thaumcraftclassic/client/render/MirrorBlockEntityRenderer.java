@@ -47,13 +47,16 @@ import org.joml.Matrix4f;
  *
  * <p><b>Sprite publication (D-004 / the block atlas).</b> The pane sprites are
  * under {@code textures/block/}, so 1.21.1's block-atlas directory source
- * publishes them automatically and they resolve here. The portal sprites
- * ({@code misc/tunnel}, {@code misc/particlefield}) are <b>not</b> under
- * {@code textures/block/} and are therefore not block-atlas materials; until a
- * publication step lands them (see the flagged cross-cutting prerequisite on
- * t_9a611ffb), {@link #isMissing} keeps the portal from drawing the
- * missing-texture sprite. The pane always draws; the portal draws only when
- * both of its sprites resolve.</p>
+ * publishes them automatically and they resolve here. The portal sprites live
+ * in the original tree under {@code textures/misc/} — not a block-atlas source
+ * folder — so the build-time copy {@code copyOriginalAtlasSprites}
+ * (t_d340ad1d) publishes them byte-for-byte as {@code textures/block/tunnel}
+ * and {@code textures/block/particlefield} in the overlay build, where they
+ * resolve and the portal draws the original texels. In the code-only jar no
+ * bytes ship (D-004), {@link #isMissing} keeps the portal from drawing the
+ * missing-texture sprite, and the documented flat stand-in posture is
+ * unchanged. The pane always draws; the portal draws only when both of its
+ * sprites resolve.</p>
  *
  * <p>Light: the panes and portal ride {@link LightTexture#FULL_BRIGHT}, the
  * 1.21.1 form of the original's fullbright overlay pass. Double-sided emission
@@ -102,9 +105,10 @@ public final class MirrorBlockEntityRenderer implements BlockEntityRenderer<Bloc
         if (linked) {
             // The portal box, centred, inset p = 0.1875; tunnel on the four
             // sides, particlefield top + bottom, fullbright
-            // (TileMirrorRenderer.java:41-60). The portal sprites are misc/
-            // textures, not block-atlas materials yet — skip rather than draw
-            // missingno until publication lands (flagged on t_9a611ffb).
+            // (TileMirrorRenderer.java:41-60). The portal sprites are the
+            // build-time atlas copies (t_d340ad1d) — published in the overlay
+            // build, absent in the code-only jar, where the isMissing guard
+            // below keeps the portal skipped rather than drawing missingno.
             final TextureAtlasSprite tunnel = sprite(plan.tunnelSprite());
             final TextureAtlasSprite field = sprite(plan.fieldSprite());
             if (!isMissing(tunnel) && !isMissing(field)) {

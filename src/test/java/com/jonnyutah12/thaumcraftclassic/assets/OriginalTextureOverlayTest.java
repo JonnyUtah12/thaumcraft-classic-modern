@@ -83,6 +83,25 @@ class OriginalTextureOverlayTest {
             "textures/models/moneychanger.png", "textures/entity/villager/profession/banker.png");
 
     /**
+     * Build-time atlas copies (BD-58 slice-4 follow-up t_d340ad1d,
+     * build.gradle copyOriginalAtlasSprites): three originals the port draws
+     * as BLOCK-ATLAS sprites get a second published target under
+     * {@code textures/block/} because 1.21.1 only bakes sprites from the
+     * atlas source folders and the originals live in {@code models/} /
+     * {@code misc/}. These CSV rows are copies, not renames: the original
+     * keeps its own kept-dir row, and the copy row adds the block/ target —
+     * so they are validated against this map instead of the rename invariant,
+     * and they do not count toward the reference-tree file census.
+     */
+    private static final Map<String, String> ATLAS_COPY_TARGETS = Map.of(
+            "textures/models/table.png", "textures/block/table.png",
+            "textures/misc/tunnel.png", "textures/block/tunnel.png",
+            "textures/misc/particlefield.png", "textures/block/particlefield.png");
+
+    /** Marks an atlas-copy row in the notes column (docs/asset-mapping.csv). */
+    private static final String ATLAS_COPY_MARKER = "atlas copy (t_d340ad1d)";
+
+    /**
      * Files per 1.7.10 texture directory in the reference tree
      * (docs/original-asset-inventory.md, "Inventory by category").
      */
@@ -131,6 +150,16 @@ class OriginalTextureOverlayTest {
             }
             String original = row[0];
             String newAsset = row[1];
+
+            // Atlas-copy rows (t_d340ad1d) are second targets for files that
+            // already have their own row: validate the copy target, then skip
+            // the census so the file counts keep counting files, not rows.
+            if (row.length >= 5 && row[4].contains(ATLAS_COPY_MARKER)) {
+                assertEquals(ATLAS_COPY_TARGETS.get(original), newAsset,
+                        "an atlas-copy row must target the published block-atlas path of its "
+                                + "source (copyOriginalAtlasSprites): " + original);
+                continue;
+            }
             textureRows++;
 
             String legacyDir = original.split("/")[1];
@@ -319,9 +348,13 @@ class OriginalTextureOverlayTest {
                     }
                     spriteRefs++;
                     // `thaumcraft:block/amberore` -> <overlay>/thaumcraft/textures/block/amberore.png
-                    Path spriteTexture = textures.resolve(
-                            value.substring(value.indexOf(':') + 1) + ".png");
-                    if (!Files.isRegularFile(spriteTexture)) {
+                    // The BD-58 slice-4 atlas copies (t_d340ad1d) publish a
+                    // second textures/block/ tree through their own generated
+                    // srcDir, so a sprite may also resolve there.
+                    String spriteRel = value.substring(value.indexOf(':') + 1) + ".png";
+                    Path spriteTexture = textures.resolve(spriteRel);
+                    Path atlasCopyTexture = atlasSpritesTexturesDir().resolve(spriteRel);
+                    if (!Files.isRegularFile(spriteTexture) && !Files.isRegularFile(atlasCopyTexture)) {
                         unresolved.add(models.getParent().relativize(model) + " ["
                                 + sprite.getKey() + " = " + value + "] -> " + spriteTexture);
                     }
@@ -439,6 +472,18 @@ class OriginalTextureOverlayTest {
                 "original-asset overlay not generated (no ../reference tree) — "
                         + "CI asserts the CSV mapping only");
         return textures;
+    }
+
+    /**
+     * The BD-58 slice-4 atlas-copy output (copyOriginalAtlasSprites,
+     * t_d340ad1d): a second generated textures/ tree whose block/ sprites
+     * satisfy model references next to the overlay's own. Not
+     * assumption-guarded — a missing directory simply resolves nothing, and
+     * the overlay-output tests above already gate whether this runs at all.
+     */
+    private static Path atlasSpritesTexturesDir() {
+        return Path.of(System.getProperty("tc.originalAtlasSpritesDir", ""))
+                .resolve("assets/thaumcraft/textures");
     }
 
     private static String newAssetFor(String csvContent, String originalAsset) {

@@ -1,54 +1,55 @@
 {
+  "__comment": "BD-58 slice-4 cloth table (D-024 scene 3). Boxes transcribed from ModelTable.java (Top 16x4x16 @0,0; Leg1/Leg2 4x8x4 @0,20; Crossbar 16x4x8 @16,20 on a 64x32 sheet). UVs are the canonical 1.7.10 ModelRenderer box rectangles (top (i+l,j+l,w,l), bottom (i+l+w+l,j+l,w,l), west (i,j+l,l,h), east (i+l+w,j+l,l,h), north (i+l,j+l+l,w,h), south (i+l+w+l,j+l+l,w,h)) divided into the baker's 16-unit grid: x/4, y/2 of the 64x32 sheet (FaceBakery maps model UV [0,16] onto the whole sprite cell). The sprite is thaumcraft:block/table - the build-time copyOriginalAtlasSprites publishes the original models/table.png byte-for-byte at that path (t_d340ad1d). Faces whose canonical rectangle leaves the sheet record the original's GL_REPEAT read: Top north/south wrap to v 0..4 (north lands on art - the artist relied on the wrap; south lands on empty, as in the original); the leg N/S and crossbar top/bottom straddle the edge mid-face and pin the box's west cell / the in-sheet part of the read; crossbar N/S land at v 4..8. The earlier landed UVs were raw pixel numbers in baker space and sampled empty sheet regions - fixed by this card.",
   "textures": {
-    "cloth": "thaumcraft:models/table"
+    "cloth": "thaumcraft:block/table"
   },
   "elements": [
     {
       "from": [0.0, 12.0, 0.0],
       "to": [16.0, 16.0, 16.0],
       "faces": {
-        "down": { "uv": [0.0, 8.0, 16.0, 24.0], "texture": "#cloth" },
-        "up": { "uv": [0.0, 0.0, 16.0, 16.0], "texture": "#cloth" },
-        "north": { "uv": [0.0, 0.0, 16.0, 4.0], "texture": "#cloth" },
-        "south": { "uv": [0.0, 0.0, 16.0, 4.0], "texture": "#cloth" },
-        "west": { "uv": [0.0, 0.0, 16.0, 4.0], "texture": "#cloth" },
-        "east": { "uv": [0.0, 0.0, 16.0, 4.0], "texture": "#cloth" }
+        "down": { "uv": [12.0, 8.0, 16.0, 16.0], "texture": "#cloth" },
+        "up": { "uv": [4.0, 8.0, 8.0, 16.0], "texture": "#cloth" },
+        "north": { "uv": [4.0, 0.0, 8.0, 2.0], "texture": "#cloth" },
+        "south": { "uv": [12.0, 0.0, 16.0, 2.0], "texture": "#cloth" },
+        "west": { "uv": [0.0, 8.0, 4.0, 10.0], "texture": "#cloth" },
+        "east": { "uv": [8.0, 8.0, 12.0, 10.0], "texture": "#cloth" }
       }
     },
     {
       "from": [10.0, 4.0, 6.0],
       "to": [14.0, 12.0, 10.0],
       "faces": {
-        "down": { "uv": [10.0, 26.0, 14.0, 30.0], "texture": "#cloth" },
-        "up": { "uv": [10.0, 26.0, 14.0, 30.0], "texture": "#cloth" },
-        "north": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" },
-        "south": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" },
-        "west": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" },
-        "east": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" }
+        "down": { "uv": [3.0, 12.0, 4.0, 14.0], "texture": "#cloth" },
+        "up": { "uv": [1.0, 12.0, 2.0, 14.0], "texture": "#cloth" },
+        "north": { "uv": [0.0, 12.0, 1.0, 16.0], "texture": "#cloth" },
+        "south": { "uv": [0.0, 12.0, 1.0, 16.0], "texture": "#cloth" },
+        "west": { "uv": [0.0, 12.0, 1.0, 16.0], "texture": "#cloth" },
+        "east": { "uv": [2.0, 12.0, 3.0, 16.0], "texture": "#cloth" }
       }
     },
     {
       "from": [2.0, 4.0, 6.0],
       "to": [6.0, 12.0, 10.0],
       "faces": {
-        "down": { "uv": [2.0, 26.0, 6.0, 30.0], "texture": "#cloth" },
-        "up": { "uv": [2.0, 26.0, 6.0, 30.0], "texture": "#cloth" },
-        "north": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" },
-        "south": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" },
-        "west": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" },
-        "east": { "uv": [0.0, 20.0, 4.0, 28.0], "texture": "#cloth" }
+        "down": { "uv": [3.0, 12.0, 4.0, 14.0], "texture": "#cloth" },
+        "up": { "uv": [1.0, 12.0, 2.0, 14.0], "texture": "#cloth" },
+        "north": { "uv": [0.0, 12.0, 1.0, 16.0], "texture": "#cloth" },
+        "south": { "uv": [0.0, 12.0, 1.0, 16.0], "texture": "#cloth" },
+        "west": { "uv": [0.0, 12.0, 1.0, 16.0], "texture": "#cloth" },
+        "east": { "uv": [2.0, 12.0, 3.0, 16.0], "texture": "#cloth" }
       }
     },
     {
       "from": [0.0, 0.0, 4.0],
       "to": [16.0, 4.0, 12.0],
       "faces": {
-        "down": { "uv": [16.0, 20.0, 32.0, 28.0], "texture": "#cloth" },
-        "up": { "uv": [16.0, 20.0, 32.0, 28.0], "texture": "#cloth" },
-        "north": { "uv": [16.0, 20.0, 32.0, 24.0], "texture": "#cloth" },
-        "south": { "uv": [16.0, 20.0, 32.0, 24.0], "texture": "#cloth" },
-        "west": { "uv": [20.0, 20.0, 28.0, 24.0], "texture": "#cloth" },
-        "east": { "uv": [20.0, 20.0, 28.0, 24.0], "texture": "#cloth" }
+        "down": { "uv": [6.0, 14.0, 10.0, 16.0], "texture": "#cloth" },
+        "up": { "uv": [6.0, 14.0, 10.0, 16.0], "texture": "#cloth" },
+        "north": { "uv": [6.0, 2.0, 10.0, 4.0], "texture": "#cloth" },
+        "south": { "uv": [10.0, 2.0, 14.0, 4.0], "texture": "#cloth" },
+        "west": { "uv": [4.0, 14.0, 6.0, 16.0], "texture": "#cloth" },
+        "east": { "uv": [10.0, 14.0, 12.0, 16.0], "texture": "#cloth" }
       }
     }
   ]
