@@ -5,7 +5,6 @@ import com.jonnyutah12.thaumcraftclassic.tiles.TileEldritchPortal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -90,10 +89,10 @@ public final class EldritchPortalBlockEntityRenderer implements BlockEntityRende
     private static void corner(final VertexConsumer consumer, final Matrix4f matrix,
             final Quaternionf camera, final float sx, final float sy, final float u, final float v) {
         final Vector3f off = camera.transform(new Vector3f(sx, sy, 0.0F));
-        consumer.addVertex(matrix, off.x(), off.y(), off.z())
-                .setColor(255, 255, 255, EldritchWorldArt.PORTAL_ALPHA)
-                .setUv(u, v)
-                .setLight(LightTexture.FULL_BRIGHT);
+        // The shared beacon-beam chain — including the Normal the BLOCK format
+        // requires (crash-2026-12-28_10.14.31); see BeaconQuadVertex.
+        BeaconQuadVertex.write(consumer, matrix, off.x(), off.y(), off.z(), u, v,
+                EldritchWorldArt.PORTAL_ALPHA);
     }
 
     /** The original's render box: the cell inflated 1 ({@code TileEldritchPortal.java:26-30}). */
