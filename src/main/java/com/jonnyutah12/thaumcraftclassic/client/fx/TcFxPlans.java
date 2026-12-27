@@ -196,13 +196,24 @@ public final class TcFxPlans {
      */
     public static List<ParticleSpawn> blockSparkle(final BlockPos pos, final int color,
             final RandomSource rand, final int particleSetting) {
+        return blockSparkle(pos, color, SPARKLE_BASE_COUNT, rand, particleSetting);
+    }
+
+    /**
+     * The same loop with the original's explicit {@code count} argument —
+     * {@code ClientProxy.blockSparkle} takes the count (ClientProxy.java:577)
+     * and most callers pass 7, but the paving stone of travel passes 5
+     * (BlockCosmeticSolid.java:227).
+     */
+    public static List<ParticleSpawn> blockSparkle(final BlockPos pos, final int color,
+            final int count, final RandomSource rand, final int particleSetting) {
         final List<ParticleSpawn> plan = new ArrayList<>();
         // Color(c).getRed()/255F — the packet colour is a signed java.awt RGB int.
         float r = ((color >> 16) & 0xFF) / 255.0F;
         float g = ((color >> 8) & 0xFF) / 255.0F;
         float b = (color & 0xFF) / 255.0F;
 
-        for (int a = 0; a < FxParticleCounts.particleCount(SPARKLE_BASE_COUNT, particleSetting); a++) {
+        for (int a = 0; a < FxParticleCounts.particleCount(count, particleSetting); a++) {
             if (color == RAINBOW_COLOR) {
                 // The original reassigns the running r/g/b inside the loop, so a
                 // rainbow burst's later particles jitter off the previous roll.
@@ -1087,6 +1098,17 @@ public final class TcFxPlans {
     public static List<ParticleSpawn> vent(final double x, final double y, final double z,
             final double nx, final double ny, final double nz, final double spread,
             final RandomSource rand) {
+        return vent(x, y, z, nx, ny, nz, spread, 0xFFFFFF, rand);
+    }
+
+    /**
+     * The same puff with the sender's colour — the tube's vent mote rides the
+     * aspect colour the fizz event carried ({@code TileTube.java:359-364},
+     * {@code ventColor}), the crystallizer's stays white.
+     */
+    public static List<ParticleSpawn> vent(final double x, final double y, final double z,
+            final double nx, final double ny, final double nz, final double spread,
+            final int color, final RandomSource rand) {
         // FXVent.java:35: the ctor's scale roll.
         final double scale = rand.nextDouble() * 0.1 + 0.05;
         // FXVent.java:55-57: the throw direction is normalised.
@@ -1114,7 +1136,7 @@ public final class TcFxPlans {
         vx += (rand.nextDouble() - rand.nextDouble()) * 0.1;
         vy += (rand.nextDouble() - rand.nextDouble()) * 0.1;
         return List.of(new ParticleSpawn(ModParticles.VENT.get(),
-                new TcVentOptions(0xFFFFFF, (float) scale,
+                new TcVentOptions(color, (float) scale,
                         (float) (rand.nextDouble() * 0.2 + 0.8), 1.0F),
                 x, y, z, vx, vy, vz));
     }

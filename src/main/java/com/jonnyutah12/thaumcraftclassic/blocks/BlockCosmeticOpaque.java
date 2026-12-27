@@ -38,10 +38,17 @@ import net.minecraft.world.level.LevelReader;
  *
  * <p>Client-side scope notes (TC-M7-01): the 47-frame connected-texture
  * warded-glass icon selection ({@code getIcon} bit-matrix +
- * {@code BlockCosmeticOpaqueRenderer}) and the ward hit-effect particles have
- * no 1.21.1 equivalent yet. The original's per-meta light opacity (3 for the
- * amber variants) is not state-addressable in 1.21.1 and is left to the
- * blockstate models.</p>
+ * {@code UtilsFX.connectedTextureRefByID}) landed in TC-M7-01-r8 (t_c30969c2)
+ * as the {@code thaumcraft:warded_glass} loader model
+ * ({@code client/model/WardedGlassGlyphModel} over the pure plan
+ * {@code render/art/WardedGlassWorldArt}) — the blockstate pairing is
+ * unchanged, the model file {@code blockcosmeticopaque_v2} names the 47
+ * published glyph frames and picks the face frame from the transcribed mask
+ * law. The ward hit-effect particles still have no 1.21.1 equivalent (FX lane
+ * territory). The original's per-meta light opacity (3 for the amber variants)
+ * is not state-addressable in 1.21.1 and is left to the blockstate models;
+ * the block keeps its opaque occlusion flags, so a face against a solid full
+ * cube culls as the shipped static model did.</p>
  */
 public class BlockCosmeticOpaque extends Block implements VariantDevice, EntityBlock {
 

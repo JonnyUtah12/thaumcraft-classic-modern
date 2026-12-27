@@ -54,11 +54,17 @@ import net.minecraft.world.level.LevelReader;
  * rides with the TC-M5-01 TileNode row and is not implemented here.</p>
  *
  * <p>Client-side scope notes (TC-M7-01): the 27-icon atlas with per-meta
- * connected-texture selection ({@code getIcon}/{@code getBlockIcon}, the
- * ancient-stone random-tile and totem stacking logic), the meta-8 destroy
- * burst/sound and the paving sparkle are model/render territory. The
- * warding-stone rune particles ({@code randomDisplayTick} meta 3) landed with
- * the rune family (TC-M7-02-c-s-f3) in {@link #animateTick}.</p>
+ * connected-texture selection ({@code getIcon}/{@code getBlockIcon}) is model
+ * territory. The totem stacking branch (metas 0/8: shaded base with a piece
+ * above, the position-hashed {@code obsidiantotem1..4} stage sprite with a
+ * piece below, plain base alone) landed in TC-M7-01-r8 (t_c30969c2) as the
+ * {@code thaumcraft:totem_stages} loader model on
+ * {@code blockcosmeticsolid_v0/v8} ({@code client/model/TotemStagesModel} over
+ * the pure plan {@code render/art/TotemStagesWorldArt}); the ancient-stone
+ * random-tile selection, the meta-8 destroy burst/sound and the paving sparkle
+ * are model/render territory. The warding-stone rune particles
+ * ({@code randomDisplayTick} meta 3) landed with the rune family
+ * (TC-M7-02-c-s-f3) in {@link #animateTick}.</p>
  */
 public class BlockCosmeticSolid extends Block implements VariantDevice, EntityBlock {
 
@@ -68,6 +74,10 @@ public class BlockCosmeticSolid extends Block implements VariantDevice, EntityBl
     public static final int VARIANT_OBSIDIAN_TOTEM = 0;
     public static final int VARIANT_OBSIDIAN_TILE = 1;
     public static final int VARIANT_PAVING_TRAVEL = 2;
+
+    /** The original's paving-of-travel sparkle: colour 32768, count 5 (:227). */
+    public static final int PAVING_TRAVEL_SPARKLE_COLOR = 32768;
+    public static final int PAVING_TRAVEL_SPARKLE_COUNT = 5;
     public static final int VARIANT_PAVING_WARDING = 3;
     public static final int VARIANT_THAUMIUM_BLOCK = 4;
     public static final int VARIANT_TALLOW_BLOCK = 5;
@@ -134,8 +144,10 @@ public class BlockCosmeticSolid extends Block implements VariantDevice, EntityBl
      */
     /**
      * Original {@code onEntityWalk}: walking the paving stone of travel grants
-     * Speed II + Jump I for 2 s (amplifiers 1/0 verbatim; the client-side
-     * sparkle is TC-M7-01).
+     * Speed II + Jump I for 2 s (amplifiers 1/0 verbatim) and, on the client,
+     * throws the original's {@code blockSparkle(world, x, y, z, 32768, 5)}
+     * burst (BlockCosmeticSolid.java:227 — the green 5-count sparkle,
+     * TC-M7-01-r7 / t_b53c8766).
      */
     @Override
     public void stepOn(final Level level, final BlockPos pos, final BlockState state, final Entity entity) {
@@ -143,6 +155,10 @@ public class BlockCosmeticSolid extends Block implements VariantDevice, EntityBl
             if (!level.isClientSide) {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1));
                 living.addEffect(new MobEffectInstance(MobEffects.JUMP, 40, 0));
+            } else {
+                TcEffects.blockSparkle(level, pos, PAVING_TRAVEL_SPARKLE_COLOR,
+                        PAVING_TRAVEL_SPARKLE_COUNT, FxClientSettings.particleSetting(),
+                        level.getRandom());
             }
         }
         super.stepOn(level, pos, state, entity);

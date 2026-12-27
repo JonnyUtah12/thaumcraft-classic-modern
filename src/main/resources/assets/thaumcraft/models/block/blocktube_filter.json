@@ -1,8 +1,7 @@
 {
   "textures": {
     "pipe": "thaumcraft:block/pipe_1",
-    "shell": "thaumcraft:block/pipe_filter",
-    "core": "thaumcraft:block/pipe_filter_core"
+    "shell": "thaumcraft:block/pipe_filter"
   },
   "elements": [
     {
@@ -122,36 +121,6 @@
         "east": {
           "uv": [5.5, 5.5, 10.5, 10.5],
           "texture": "#shell"
-        }
-      }
-    },
-    {
-      "from": [5.5, 5.5, 5.5],
-      "to": [10.5, 10.5, 10.5],
-      "faces": {
-        "down": {
-          "uv": [5.5, 5.5, 10.5, 10.5],
-          "texture": "#core"
-        },
-        "up": {
-          "uv": [5.5, 5.5, 10.5, 10.5],
-          "texture": "#core"
-        },
-        "north": {
-          "uv": [5.5, 5.5, 10.5, 10.5],
-          "texture": "#core"
-        },
-        "south": {
-          "uv": [5.5, 5.5, 10.5, 10.5],
-          "texture": "#core"
-        },
-        "west": {
-          "uv": [5.5, 5.5, 10.5, 10.5],
-          "texture": "#core"
-        },
-        "east": {
-          "uv": [5.5, 5.5, 10.5, 10.5],
-          "texture": "#core"
         }
       }
     }

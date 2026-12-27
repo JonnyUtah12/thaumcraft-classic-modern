@@ -1,6 +1,7 @@
 package com.jonnyutah12.thaumcraftclassic.registration;
 
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.items.ExtraTabStacks;
 import com.jonnyutah12.thaumcraftclassic.items.PerMetaTabContent;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogResources;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -96,6 +97,15 @@ public final class ModCreativeTabs {
                                 }
                             } else {
                                 output.accept(item);
+                            }
+                            if (item instanceof ExtraTabStacks extra) {
+                                // TC-M7-01-r7e (t_11f1443a): the original's
+                                // getSubBlocks loop bodies that appended
+                                // component-carrying variants (the 16 banner
+                                // colours) after the plain meta entries.
+                                for (final ItemStack stack : extra.extraTabStacks()) {
+                                    output.accept(stack);
+                                }
                             }
                         }
                     })

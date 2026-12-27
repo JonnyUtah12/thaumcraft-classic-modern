@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.tiles;
 import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.aspect.EssentiaTransportHelper;
 import com.jonnyutah12.thaumcraftclassic.aspect.IEssentiaTransport;
+import com.jonnyutah12.thaumcraftclassic.render.art.TubeFamilyWorldArt;
 import com.jonnyutah12.thaumcraftclassic.wands.IWandable;
 import com.jonnyutah12.thaumcraftclassic.wands.WandInteractionFeedback;
 import com.jonnyutah12.thaumcraftclassic.wands.WandRayTracer;
@@ -88,6 +89,17 @@ public class TileTube extends BlockEntity implements IEssentiaTransport, IWandab
     /** Original {@code venting}: ticks left on a vent, during which suction is frozen. */
     public int venting;
 
+    /**
+     * Original {@code ventColor} (TileTube.java:36): the aspect colour the
+     * fizz event carried, which the client vent mote draws with. The original
+     * armed it client-side from the block event's aspect index
+     * ({@code func_145842_c} i==1, TileTube.java:359-364); 1.21.1 has no int
+     * block events, so {@link #checkVenting()} resolves the colour server-side
+     * and rides it to the client through {@link #getUpdateTag} together with
+     * the client countdown ({@link com.jonnyutah12.thaumcraftclassic.render.art.TubeFamilyWorldArt#CLIENT_VENT_TICKS}).
+     */
+    public int ventColor;
+
     /** Original {@code count}: the tick counter driving the 2- and 5-tick cadences. */
     protected int count;
 
@@ -140,6 +152,22 @@ public class TileTube extends BlockEntity implements IEssentiaTransport, IWandab
     }
 
     /**
+     * Original {@code TileTube.updateEntity}'s client half, top line: the vent
+     * countdown runs on both sides (the client's counter is armed by the vent
+     * block event, not by the transport pass). 1.21.1 has no client BE ticker,
+     * so {@link com.jonnyutah12.thaumcraftclassic.client.render.TubeFamilyBlockEntityRenderer}
+     * drives this at the original's 20 Hz cadence (the crystallizer precedent);
+     * the mote draw reads the post-decrement counter exactly like the
+     * original's {@code else if (venting > 0)} client branch
+     * (TileTube.java:89-92, :112).
+     */
+    public void clientTick() {
+        if (venting > 0) {
+            venting--;
+        }
+    }
+
+    /**
      * Original {@code calculateSuction(Aspect filter, boolean restrict, boolean directional)}:
      * reset, then let each face raise the figure through {@link #setSuction}.
      * The loop is stateful in the original (it re-reads {@code this.suction}),
@@ -174,10 +202,15 @@ public class TileTube extends BlockEntity implements IEssentiaTransport, IWandab
             if (te instanceof IEssentiaTransport ic
                     && TubeTransportLogic.ventConflict(suction, suctionType,
                     ic.getSuctionAmount(side.getOpposite()), ic.getSuctionType(side.getOpposite()))) {
-                // The original also fires a block event here (the fizz sound and
-                // the vent particle colour). Both are client effects: TC-M7-01
-                // (particles) and TC-M7-05 (sounds).
+                // The original also fires a block event here (the fizz sound
+                // and the vent particle colour). The fizz sound stays
+                // TC-M7-05; the colour + client countdown ride the BE update
+                // tag (see {@link #ventColor}).
                 this.venting = TubeTransportLogic.VENT_TICKS;
+                this.ventColor = this.suctionType == null
+                        ? TubeFamilyWorldArt.VENT_COLOR_NONE
+                        : this.suctionType.getColor();
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
     }
@@ -465,6 +498,29 @@ public class TileTube extends BlockEntity implements IEssentiaTransport, IWandab
         readCustomNBT(tag);
         this.suctionType = aspectOrNull(tag.getString("stype"));
         this.suction = tag.getInt("samount");
+        if (tag.contains("vent")) {
+            // The client arm from {@link #getUpdateTag} — the block-event
+            // replacement (see {@link #ventColor}); disk NBT never carries it.
+            this.venting = tag.getInt("vent");
+            this.ventColor = tag.getInt("vcolor");
+        }
+    }
+
+    /**
+     * The client sync: while a vent is live, arm the client countdown with the
+     * event's 50 ticks and carry the mote colour — the 1.21.1 stand-in for the
+     * original's {@code func_145842_c(1, aspectIndex)} block event
+     * (TileTube.java:343-365), fired by {@link #checkVenting()} through
+     * {@code sendBlockUpdated}.
+     */
+    @Override
+    public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+        final CompoundTag tag = super.getUpdateTag(registries);
+        if (this.venting > 0) {
+            tag.putInt("vent", TubeFamilyWorldArt.CLIENT_VENT_TICKS);
+            tag.putInt("vcolor", this.ventColor);
+        }
+        return tag;
     }
 
     /** Original {@code readCustomNBT}: the tube's content, facing and open faces. */

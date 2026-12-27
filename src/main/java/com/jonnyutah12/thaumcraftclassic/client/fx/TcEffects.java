@@ -33,6 +33,12 @@ public final class TcEffects {
         return spawn(level, TcFxPlans.blockSparkle(pos, color, rand, particleSetting));
     }
 
+    /** The same burst with the original's explicit count (the paving stone passes 5). */
+    public static int blockSparkle(final Level level, final BlockPos pos, final int color,
+            final int count, final int particleSetting, final RandomSource rand) {
+        return spawn(level, TcFxPlans.blockSparkle(pos, color, count, rand, particleSetting));
+    }
+
     /**
      * The original's {@code PacketFXBlockBubble} client handler: plan the
      * crucible bubble burst and spawn it.

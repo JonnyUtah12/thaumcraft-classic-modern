@@ -61,11 +61,13 @@ import javax.annotation.Nullable;
  * <p>The block art landed on TC-M7-01-r1 (t_3ddab480): the blockstate draws
  * the original's block-driven box — W2..W14 with the block's registered
  * {@code essentiareservoir} sprite
- * ({@code BlockEssentiaReservoirRenderer.renderWorldBlock:23-31}). Out of
- * scope with cards: the special renderer's OBJ shell + fill height + stress
- * particles and the block's {@code getRenderBlockPass} 1 alpha-pass
- * ({@code :31-41}, {@code :55-57}) ride the tile-renderer card
- * (TC-M7-01-r7 / t_b53c8766, BD-62).
+ * ({@code BlockEssentiaReservoirRenderer.renderWorldBlock:23-31}). The
+ * tile-driven art (the OBJ shell, the fill liquid and the creak/tint stress
+ * cue) landed on TC-M7-01-r7c (t_2868091e) as the reservoir BER, and the
+ * block's {@code getRenderBlockPass} 1 alpha-pass ({@code :31-41},
+ * {@code :55-57}) rides the model's NeoForge {@code render_type:
+ * "translucent"} hint — the answer the warded glass ships (BD-62 closed for
+ * this block).
  * The original's {@code breakBlock} record cue ({@code playRecord(null, …)},
  * {@code :91}) is a no-op and is not ported.</p>
  */

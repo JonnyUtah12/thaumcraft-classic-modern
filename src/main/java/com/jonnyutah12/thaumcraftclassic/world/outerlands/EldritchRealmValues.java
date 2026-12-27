@@ -184,6 +184,9 @@ public final class EldritchRealmValues {
     /** Original lock sound every 5 ticks while the fuse runs. */
     public static final int LOCK_SOUND_PERIOD_TICKS = 5;
 
+    /** Original {@code TileEldritchPortal}: the client open counter tops out at 30. */
+    public static final int PORTAL_OPEN_CAP = 30;
+
     /** Original {@code TileEldritchCrabSpawner}: counts, cap and cadence. */
     public static final int CRAB_START_COUNT = 150;
     public static final int CRAB_FIZZ_COUNT = 15;

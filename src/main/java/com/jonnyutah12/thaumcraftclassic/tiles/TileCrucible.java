@@ -80,6 +80,23 @@ import javax.annotation.Nullable;
  * provided), and the block-instance-wide burn delay of
  * {@code BlockMetalDevice.onEntityCollidedWithBlock} becomes per-tile.</p>
  *
+ * <p>Measured correction (TC-M7-01-r7e): the r6 deferral note called the
+ * original's aspect-driven basin brightness a "full-bright". It is not. The
+ * original {@code BlockMetalDeviceRenderer} meta-0 branch calls
+ * {@code setBrightness(world, x, y, z, block)} on the six inset basin faces
+ * when {@code aspects.size() > 0}, and {@code BlockRenderer.setBrightness}
+ * packs {@code block.getBlockBrightness(world,x,y,z)} — the crucible's own
+ * cell's packed lightmap (the same call's result is split into
+ * {@code % 65536} block / {@code / 65536} sky channels by
+ * {@code TileNodeStabilizerRenderer.java:34-36}) — not a forced 240. The
+ * port's shipped static basin model (r6's {@code blockmetaldevice_v0}: four
+ * crucible5 walls inset 1.968px + crucible6 floor at y=4) already lights
+ * those faces from the block position, which is exactly the original's
+ * with-aspects brightness; the original's aspects==0 state merely inherits
+ * the tessellator brightness of the last outer face — a 1.7.10
+ * tessellator-state artifact the 1.21.1 model pipeline neither reproduces nor
+ * needs. No render hook is required for this item.</p>
+ *
  * <p>Deliberately not an {@link com.jonnyutah12.thaumcraftclassic.aspect.IAspectSource}:
  * the original's crucible is an {@code IAspectContainer} whose drain surface
  * is stubbed out ({@code takeFromContainer} returns false,

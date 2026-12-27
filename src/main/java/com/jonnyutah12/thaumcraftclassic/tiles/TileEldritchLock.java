@@ -37,8 +37,11 @@ import net.minecraft.world.phys.AABB;
  * icon.</p>
  *
  * <p>The room build itself is handed to {@link EldritchBossRoomHost} — see the
- * provenance note there. The 3.25-cell render box, the client-side sparkles and
- * the per-face icon selection are TC-M7-01/02.</p>
+ * provenance note there. The 3.25-cell render box and the per-face icon
+ * selection landed with TC-M7-01-r7b (t_990609a0): the tunnel-cube column,
+ * the armed tablet, the facing-side {@code deco_2} icon and the tunnel
+ * window draw on the lock's BER, and the client-side fuse copy rides
+ * {@link #clientTick()} driven off that render hook.</p>
  */
 public class TileEldritchLock extends BlockEntity
         implements BlockDeviceBase.TickingDeviceTile, BlockDeviceBase.DeviceItemUseTile {
@@ -98,6 +101,22 @@ public class TileEldritchLock extends BlockEntity
         }
         if (count > EldritchRealmValues.LOCK_BOSS_DELAY_TICKS) {
             doBossSpawn();
+        }
+    }
+
+    /**
+     * The original's client branch of {@code updateTick}
+     * ({@code TileEldritchLock.java:40-48}): the fuse counter ran on both
+     * sides, so the client kept its own {@code count} copy — the renderer's
+     * column depth shrinks with it ({@code a < 5 - (count + u*5)/20}).
+     * 1.21.1 has no client BE ticker, so the BER's render hook drives this at
+     * the original's 20 Hz cadence (the crystallizer/tube-family precedent).
+     * The pump sound stays the server ticker's: the original's client-side
+     * {@code playSound} was the same audio the server broadcast.
+     */
+    public void clientTick() {
+        if (count != -1) {
+            count++;
         }
     }
 

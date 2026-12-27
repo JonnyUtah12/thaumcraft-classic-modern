@@ -10,12 +10,16 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Hanging banner (content-mapping.csv {@code thaumcraft:tilebanner}, hosted on
- * blockWoodenDevice variants 6/7 — TC-M6-04c's block).
+ * blockWoodenDevice variant 8 — the original's metadata 8).
  *
  * <p>Original: {@code thaumcraft.common.tiles.TileBanner}. Purely decorative
  * state: facing, dye colour, an optional aspect emblem and a wall-mounted
  * flag; the original never ticks. The aspect is drawn by the renderer
- * (TC-M7-01); the fields are the data contract it reads.</p>
+ * (TC-M7-01-r7e: {@code BannerBlockEntityRenderer}, the r7 banner half);
+ * the fields are the data contract it reads. The fields sync to clients
+ * through {@link #getUpdateTag} (the chunk-load twin of the original's
+ * chunk-packet NBT) and {@link #getUpdatePacket} (the placement/interaction
+ * push the original got free from 1.7.10's both-sides item use).</p>
  */
 public class TileBanner extends BlockEntity {
 
@@ -26,6 +30,16 @@ public class TileBanner extends BlockEntity {
 
     public TileBanner(final BlockPos pos, final BlockState state) {
         super(CatalogFurniture.TILE_BANNER.get(), pos, state);
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     public byte getFacing() {

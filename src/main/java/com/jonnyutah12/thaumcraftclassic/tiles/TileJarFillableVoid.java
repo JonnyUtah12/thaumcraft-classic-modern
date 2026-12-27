@@ -19,14 +19,16 @@ import javax.annotation.Nullable;
  * never drops to 0, which is why a void jar on a tube run drains the line
  * instead of stalling it.</p>
  *
- * <p>The original's {@code onEntityCollision} — living, non-flying entities
- * walking on a void jar have their inventory dumped into it, essentia
- * destroyed and items absorbed, with a 100-tick eat delay — is not ported
- * here: it is a 30-line entity loop whose interesting half (essentia
- * destruction) has nothing to destroy in a jar that already clips. Land it
- * with the void-jar effects card (TC-M7-01) if the behaviour is wanted; the
- * row on docs/content-mapping.csv names the tile as DONE for its
- * container/storage behaviour, which is what TC-M4-06-s ships.</p>
+ * <p>Measured correction (TC-M7-01-r7e): an earlier note here claimed the
+ * original had an {@code onEntityCollision} that dumps walkers' inventories
+ * into the jar with a 100-tick eat delay. It does not. The original
+ * {@code TileJarFillableVoid.java} is 49 lines and overrides only
+ * {@code addToContainer}, the two suction hooks and the update tick
+ * ({@code func_145845_h} → {@code fillJar()} every 5 ticks); a grep for
+ * {@code onEntityCollision} across the whole decompiled tree returns zero
+ * hits — the described behaviour is Thaumcraft 6's, not 4.2.3.5's. There is
+ * no void-jar entity-collision FX to port; the r6 deferral list's
+ * "void-jar FX" item closes as a no-op with this correction.</p>
  */
 public class TileJarFillableVoid extends TileJarFillable {
 

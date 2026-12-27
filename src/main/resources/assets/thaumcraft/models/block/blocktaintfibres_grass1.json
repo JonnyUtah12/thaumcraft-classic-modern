@@ -1,6 +1,9 @@
 {
-  "parent": "minecraft:block/cross",
+  "loader": "thaumcraft:taint_fibres",
+  "variant": 1,
+  "ambientocclusion": false,
   "textures": {
+    "fibres": "thaumcraft:block/taint_fibres",
     "cross": "thaumcraft:block/taintgrass1"
   }
 }
