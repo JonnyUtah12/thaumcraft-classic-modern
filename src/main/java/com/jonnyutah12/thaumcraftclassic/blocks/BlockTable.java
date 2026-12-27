@@ -77,6 +77,12 @@ public class BlockTable extends BlockDeviceBase {
         builder.add(VARIANT);
     }
 
+    /** The state's {@code variant} value — the surface the scribe-kit BER reads
+     * for the original's meta switch (TC-M7-01-r7e). */
+    public static int variantOf(final BlockState state) {
+        return state.getValue(VARIANT);
+    }
+
     /** Original onBlockPlaced: plain tables get orientation 0/1 from yaw. */
     @Override
     public BlockState getStateForPlacement(final net.minecraft.world.item.context.BlockPlaceContext ctx) {

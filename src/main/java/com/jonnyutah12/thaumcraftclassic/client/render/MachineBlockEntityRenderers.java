@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.client.render;
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogEssentiaTransport;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogFurniture;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogTaint;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -56,6 +57,11 @@ public final class MachineBlockEntityRenderers {
         // tile's growthCounter (the r3 block-side seed cross stays the stand-in).
         event.registerBlockEntityRenderer(CatalogTaint.BLOOM.get(),
                 EtherealBloomBlockEntityRenderer::new);
+        // TC-M7-01-r7e (t_11f1443a): the research table's scribe-kit half of the
+        // original TER — inkwell + the tablequill 3D-item quad, gated on slot 0
+        // holding an IScribeTools (the r6 ride named by BD-58/BD-62).
+        event.registerBlockEntityRenderer(CatalogFurniture.TILE_RESEARCH_TABLE.get(),
+                ResearchTableBlockEntityRenderer::new);
     }
 
     private MachineBlockEntityRenderers() {
