@@ -32,8 +32,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>Deferred: the crab itself is TC-M6-06 and its summon runs through
  * {@link EldritchMobHost} (nothing is registered today, so the count, the
  * sounds, the vent bookkeeping and the census all run exactly as the original
- * and the crab appears when its card lands); the vent particles and the 2-cell
- * render box are TC-M7-02.</p>
+ * and the crab appears when its card lands); the vent particles are
+ * TC-M7-02. The vent shell and its inflated render box landed with
+ * TC-M7-01-r9 on the block-entity-renderer side.</p>
  */
 public class TileEldritchCrabSpawner extends BlockEntity
         implements BlockDeviceBase.TickingDeviceTile, BlockDeviceBase.DeviceNeighborTile {

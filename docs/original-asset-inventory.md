@@ -134,18 +134,18 @@ OBJ is recorded here; none may be silently dropped.
 | `adv_alch_furnace.obj` | `TileAlchemyFurnaceAdvancedRenderer` | Base, Tank | `alch_furnace(_on).png`, `alch_furnace_tank(_on).png` | keep OBJ; BlockEntityRenderer (animated tank) |
 | `alembic.obj` | `TileAlembicRenderer` | Pot, Legs, TubeMain, TubeSmall, Panel | `alembic.png`, `label.png`, `Bore.png` | keep OBJ; BER |
 | `bucket.obj` | `RenderGolemBase` (golem tool) | Bucket, Bucket_Liquid | `bucket.png` + golem skins | keep OBJ; entity renderer |
-| `crabvent.obj` | `TileEldritchCrabSpawnerRenderer` | Vent | `crabvent.png` | keep OBJ; BER |
+| `crabvent.obj` | `TileEldritchCrabSpawnerRenderer` | Vent | `crabvent.png` | keep OBJ; BER — LANDED `EldritchCrabSpawnerBlockEntityRenderer` (TC-M7-01-r9, t_4b74e109) |
 | `crystalizer.obj` | `TileEssentiaCrystalizerRenderer` | top, base | `crystalizer.png`, `vis_relay.png` | keep OBJ; BER |
 | `hemis.obj` | `FXBlockWard`, `FXShieldRunes`, `FXSonic` | GeoSphere001 | `hemis0-15.png`, `ripple1-15.png` (animated frames) | keep OBJ; effect renderer |
 | `hoverharness.obj` | `ModelHoverHarness` | Cylinder001 | `hoverharness2.png` | keep OBJ; item/armor renderer |
 | `node_stabilizer.obj` | `TileNodeStabilizerRenderer`, `TileNodeConverterRenderer` | lock, piston | `node_stabilizer(_over).png`, `node_converter(_over).png`, `node_bubble.png` | keep OBJ; BER |
-| `obelisk_cap.obj` | `TileEldritchCapRenderer`, `TileEldritchObeliskRenderer`, `TileFluxScrubberRenderer` | Cap, Tip | `obelisk_cap(_2).png`, `obelisk_side(_2).png`, `fluxscrubber.png`, `particlefield*.png`, `tunnel.png` | keep OBJ; BER |
+| `obelisk_cap.obj` | `TileEldritchCapRenderer`, `TileEldritchObeliskRenderer`, `TileFluxScrubberRenderer` | Cap, Tip | `obelisk_cap(_2).png`, `obelisk_side(_2).png`, `fluxscrubber.png`, `particlefield*.png`, `tunnel.png` | keep OBJ; BER — LANDED `EldritchCapBlockEntityRenderer` + `EldritchObeliskBlockEntityRenderer` (TC-M7-01-r9, t_4b74e109); the flux-scrubber half rides its own lane |
 | `orb.obj` | `RenderFrostShard` | orb | `blocks/frostshard.png` | keep OBJ; entity renderer |
 | `pillar.obj` | `TileInfusionPillarRenderer` | Box001 | `pillar.png` | keep OBJ; BER |
 | `reservoir.obj` | `TileEssentiaReservoirRenderer` | Cylinder001 | `reservoir.png` | keep OBJ; BER |
 | `scanner.obj` | `ItemThaumometerRenderer` | scanner | `scanner.png`, `scanscreen.png` | keep OBJ; item renderer |
 | `thaumatorium.obj` | `TileThaumatoriumRenderer` | Thaumatorium | `thaumatorium.png` | keep OBJ; BER |
-| `vcrystal.obj` | `TileEldritchCrystalRenderer` | Crystal, Base | `vcrystal.png`, `blocks/crust.png` | keep OBJ; BER |
+| `vcrystal.obj` | `TileEldritchCrystalRenderer` | Crystal, Base | `vcrystal.png`, `blocks/crust.png` | keep OBJ; BER — AUDITED, no host: the port registers no `TileEldritchCrystal` (blockcrystal variant 7 hosts no tile), so the renderer has nothing to port to (TC-M7-01-r9, t_4b74e109) |
 | `vis_relay.obj` | `TileVisRelayRenderer`, `TileMagicWorkbenchChargerRenderer`, `TileEssentiaCrystalizerRenderer` | Crystal, RingFloat, RingBase, Support | `vis_relay.png`, `crystalizer.png` | keep OBJ; BER |
 
 Decision: keep the OBJ files as the model source (NeoForge 21.1 still
