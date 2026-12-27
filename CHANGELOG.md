@@ -5,6 +5,56 @@ Format: Keep a Changelog; versioning: Semantic Versioning (see
 `docs/release-process.md`). Project versions are independent of the pinned
 Minecraft 1.21.1 / NeoForge 21.1.259 targets.
 
+## [0.1.0-alpha.7] - 2026-12-27
+
+### Release summary — 0.1.0-alpha.7
+
+The backlog-drain release. Since alpha.6 (2026-12-06, tree `1f60851`) the
+campaign landed the entire remaining parity backlog — focal manipulators,
+the model/texture residual lanes, the worldgen families, the villager
+professions, and the measured defect fixes — under the 2-worker custody
+discipline (383 board cards done; every landing tree-equality + ancestry +
+CI verified before the receipt was believed).
+
+- **The focal manipulator stack is complete**: the tile + 37-slot container
+  contract, the full 494-line GUI port (sparkle streams, upgrade minigame,
+  confirm-bar gating), the device FX halves, and the renderer model pass
+  (ModelArcaneWorkbench table + spinning slot-0 focus).
+- **The model/texture campaign closed**: 580 authored model docs; the r1–r8
+  slice lanes shipped the tube/taint/custom-plant/eldritch/fluid blockstate
+  families, the BD-58 dynamic/lit states, armor-layer wiring, the cosmetic
+  variety backlog (the 46 warded-glass glyphs closed BD-17), reservoir
+  shell/fill/stress tile art, the eldritch-trio and tube-family BERs,
+  taint-fibre overlays, worktable quill + crucible full-bright, banner
+  emblem + tab listing, void-jar FX, and the build-time atlas copy so the
+  cloth sheet and mirror portal draw the original texels.
+- **The worldgen lane closed**: structure-generator scope, essentia
+  reservoir + golem `findJarWithRoom` transport arms, the magical-forest/
+  taint biome decoration lane (big-magic tree, mana pods), the magical-wood
+  generators, and the village wizard-tower + banker-house via the ROUTE A
+  same-id houses-pool override (original literal weights 15/25, all ten
+  pools incl. zombie variants, procedural-replay templates, the
+  towerChestContents loot table, BD row for the semantic shift).
+- **Villager professions shipped**: `thaumcraft:wizard` + `thaumcraft:banker`
+  registered as built-in professions (the workstation-less NITWIT shape),
+  the original's 15 wizard + 12 banker trade lists transcribed row-for-row
+  onto `VillagerTradesEvent`, skins at the profession-layer paths + lang.
+- **Measured defect fixes**: creative-tab `item_meta` placement fallback
+  (mega-family stacks place their own variant; coloured banners no longer
+  place as meta-0 Arcane Bellows), the banner colour read moved before
+  placement (single-count stacks keep their colour), the Scribe3 inkwell
+  row proven to be the original's wildcard durability repair (the 16-colour
+  inkwell family disproven, BD-66 closed), the `taintDecorationFibresAndPaint`
+  flake root-caused (pad-relative vs chunk-corner coordinate space), and the
+  stone alchemical furnace producer tile + lit-state wiring (the BD-58/BD-62
+  lit pair is now consumed).
+- Gates on the release tree: `build --rerun-tasks` **1814 units / 0
+  failures**, `runGameTestServer` **721 required tests** on both arms (with
+  Curios and `-Ptc.noCurios`), docs checks green (0 stale cites, bd_ledger
+  0 FAIL), main CI all-3-jobs green on the tagged commit.
+
+- **The stone alchemical furnace producer tile + lit-state wiring lands** (`t_b60333c9`, branch `wt/t_b60333c9`, base main `d84e5d4e`): the r6-fu deferral's re-filed card ships the `TileAlchemyFurnace` on blockstonedevice v0 — the smelt cycle with fuel slot 1 and bellows-accelerated `smeltTime = vs*10*(1-0.125*bellows)`, the TWO independent lit gates from `BlockStoneDevice.java:152-176` (top face answers `al_furnace_top_filled` on `vis > 0`, horizontal faces answer `al_furnace_front_on` on `isBurning()`), light 12 while burning, and the burn smoke+flame display tick (`:195-226`). `AlchemyFurnaceGameTest` (293 lines) + the BlockStateCoverage/CatalogDevices updates pin the wiring and the BURNING/FILLED blockstate props; the lit model variants ride `al_furnace_front_on`/`al_furnace_top_filled`. Gates on the landing tree: 1814 units / 0 failures / 0 errors / 2 skipped, `runGameTestServer` All 721 required tests passed ×2 (the same 721 on `-Ptc.noCurios`); BD-58/BD-62 clauses flipped, the two asset-mapping notes resolved, FEATURE_MATRIX/feature-tracking rows flipped. Closes the r6-fu deferral.
+
 - **The stone alchemical furnace deferral is measured and re-filed** (`t_c1f27ce2`, branch `wt/t_c1f27ce2`, base main `9c87b348`): the r6 follow-up for the lit stone-furnace pair (`al_furnace_front_on`/`al_furnace_top_filled`) took the documented-deferred exit after measurement: the board's open set held no card owning the `TileAlchemyFurnace` producer tile, `CatalogDevices` registers no `DeviceTileFactory` supplier for `BLOCK_STONE_DEVICE` (any variant), `BlockStateCoverageGameTest` still expects no tile at v0, and `content-mapping.csv` records `thaumcraft:tilealchemyfurnace` as `not_started,not_tested` — there is no burn state to publish, so the lit pair stays published-but-unconsumed. The producer tile + lit wiring are re-filed as card `t_b60333c9`, whose body carries the re-verified original lines: `BlockStoneDevice.java:74-78` (the `iconFurnace` array), `:152-176` — **two independent gates**: the top face answers `al_furnace_top_filled` on `TileAlchemyFurnace.vis > 0` and the horizontal faces answer `al_furnace_front_on` on `isBurning()`, so the port must publish two booleans, not one ACTIVE bit — `:195-212` (burn smoke+flame), `:214-226` (light 12 while burning), and `TileAlchemyFurnace.java` (smelt cycle, fuel slot 1, bellows-accelerated `smeltTime = vs*10*(1-0.125*bellows)`). The BD-58/BD-62 clauses, the two `asset-mapping.csv` notes, the FEATURE_MATRIX/feature-tracking cells and the regenerated `feature-matrix.csv` now name the new card. Docs-only flip: no product change, no new BD id, no lang keys, no content-mapping flip. Gates on this tree: `build --rerun-tasks` exit 0 — **1810 unit tests / 0 failures / 0 errors / 2 skipped** over 197 XMLs (main parity; the card adds no unit) with both asset-path contracts green — and `runGameTestServer` **All 714 required tests passed** with the same 714 on `-Ptc.noCurios` (built-in-fallback marker 0/1 per leg). Docs: `check_docs_cites` 159 cites / 0 stale / 0 legacy, `bd_ledger check` 179 rows / 179 ids / 0 FAIL, probe census unchanged (714 = main's).
 
 - **The atlas build-time copy lands: the cloth sheet and the mirror portal draw the original texels in the overlay build** (`t_d340ad1d`, branch `wt/t_atlas-slice4`, base main `fe7af485`): BD-58 slice-4's open pixel gap closes. The cloth sheet (`models/table`) and the portal pair (`misc/tunnel`, `misc/particlefield`) are block-atlas sprites in the port, but 1.21.1 bakes sprites only from the atlas source folders, so the overlay build drew missingno there (the mirror BER skipped the portal behind its `isMissing` guard). The new build step `copyOriginalAtlasSprites` (build.gradle) publishes the three originals byte-for-byte under `textures/block/` (+ the paired `.mcmeta`) — the whole-file copy precedent of the beam/model-frame slicers, deterministic, fixture-input, and the failure message states the UV contract (the CI fixture now carries the cloth sheet at its real 64x32 size, the same trap the 1x1 particle sheet once sprang on the slicer). `docs/asset-mapping.csv` gains three copy rows (the code-only gate accepts the absent refs, the overlay gate demands the published targets; `OriginalTextureOverlayTest` validates copy rows against a dedicated map so the file census keeps counting files, not rows). Measured correction: the landed `blocktable_cloth.json` UVs were raw pixel numbers in the baker's 16-unit grid and sampled empty sheet regions (the cloth top read a fully transparent 16x16); re-derived from the ModelTable boxes' canonical 1.7.10 ModelRenderer rectangles divided into baker space (x/4, y/2 of the 64x32 sheet, FaceBakery maps model UV [0,16] onto the whole sprite cell), validated against the sheet's own art, with the wrapped reads documented in the model's `__comment`. `MirrorWorldArt`/`TableWorldArt` now address the published `block/` ids; the code-only jar ships no bytes and keeps the documented flat stand-ins (D-004) and the BER's `isMissing` skip is unchanged. Evidence: `AtlasSpriteCopyTest` 3 units (the committed model names the copied sprite and every face UV stays inside [0,16]; the published copies are byte-identical to their sources; the sheet meets the 64x32 contract — the last two assumption-skip without the overlay tree) + `WorldArtFollowsTileDataGameTest` 6 -> 7 (`atlasSpritesShipRealBytesWhenTheOverlayIsInstalled`: overlay mode demands the three sprites as real PNG bytes, code-only mode demands none present). Gates on this tree: `build --rerun-tasks` exit 0 — **1810 unit tests / 0 failures / 0 errors / 2 skipped** over 197 XMLs (main's 1807 + the 3 new units) — and `runGameTestServer` **All 714 required tests passed** with the same 714 on `-Ptc.noCurios`. No new BD id, no lang keys, no content-mapping flip; the BD-58 narrowed clause + the FEATURE_MATRIX/compatibility-matrix missingno clauses flipped in this commit.
