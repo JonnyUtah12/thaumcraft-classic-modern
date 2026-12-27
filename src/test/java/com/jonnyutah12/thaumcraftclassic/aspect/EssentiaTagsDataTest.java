@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -115,6 +116,36 @@ class EssentiaTagsDataTest {
         assertEquals(Map.of("aer", 3, "praecantatio", 1), wisp.aspects());
         assertEquals("string", wisp.condition().type());
         assertEquals("aer", wisp.condition().value());
+    }
+
+    @Test
+    void treeSaplingRowsCarryThePerMetaRuling() {
+        // t_e5baf8fc ruling (content-mapping rows 1069/1070 stay not_started):
+        // the original registered the greatwood/silverwood sapling metas into
+        // the treeSapling oredict per-meta (ConfigItems.java:285-286) and
+        // keyed an aspect tag on the name (ConfigAspects.java:148: TREE 1 +
+        // PLANT 2). The port ships blockCustomPlant as ONE item with 6 metas
+        // (slice-A ruling: one item per block), and modern item tags cannot
+        // discriminate on the variant component - a
+        // thaumcraft:oredict.treesapling tag would sweep metas 2..5
+        // (shimmerleaf/cinderpearl/ethereal bloom/vishroom) into a saplings
+        // tag. The aspect consumer is ported as data instead: the exact
+        // per-meta item tags (ConfigAspects.java:598-603: PLANT 2 + TREE 1 +
+        // MAGIC 1) win the original's own lookup chain, and the oredict-keyed
+        // record ships alongside them.
+        final EssentiaTagDataLoader.Tables tables = loadShipped();
+        assertEquals(Map.of("arbor", 1, "herba", 2),
+                oredict(tables, "treeSapling").aspects());
+        assertEquals(Map.of("herba", 2, "arbor", 1, "praecantatio", 1),
+                item(tables, "thaumcraft:blockcustomplant", 0).aspects());
+        assertEquals(Map.of("herba", 2, "arbor", 1, "praecantatio", 1),
+                item(tables, "thaumcraft:blockcustomplant", 1).aspects());
+        // The ruling's tooth: no oredict.treesapling item tag may ever ship.
+        assertNull(EssentiaTagsDataTest.class.getResource(
+                        "/data/thaumcraft/tags/item/oredict.treesapling.json"),
+                "t_e5baf8fc ruled that no oredict.treesapling item tag ships -"
+                        + " a one-item-six-metas carrier cannot express per-meta"
+                        + " membership (docs/architecture/registration.md)");
     }
 
     @Test
