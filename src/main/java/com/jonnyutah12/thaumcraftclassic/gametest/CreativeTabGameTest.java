@@ -2,16 +2,34 @@ package com.jonnyutah12.thaumcraftclassic.gametest;
 
 import com.google.gson.JsonObject;
 import com.jonnyutah12.thaumcraftclassic.ThaumcraftClassic;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockDeviceBase;
+import com.jonnyutah12.thaumcraftclassic.blocks.BlockWoodenDevice;
 import com.jonnyutah12.thaumcraftclassic.registration.ModCreativeTabs;
+import com.jonnyutah12.thaumcraftclassic.registration.ModDataComponents;
 import com.jonnyutah12.thaumcraftclassic.registration.ModRegistration;
+import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileBanner;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -66,6 +84,79 @@ public final class CreativeTabGameTest {
     }
 
     // ------------------------------------------------------------------ probes
+
+    /**
+     * t_c177123a: a creative-tab stack of a mega family places its OWN
+     * variant. The tab enumeration ships ITEM_META-only stacks (the
+     * {@code tabMetas} loop and {@code BlockWoodenDeviceItem.extraTabStacks})
+     * — the 1.21.1 form of the original's damage=meta tab stacks, which
+     * placed their own meta. Placement resolves the variant through
+     * {@code VariantStateItems.applyVariant}, so that read must fall back to
+     * the {@code thaumcraft:item_meta} component when the stack carries no
+     * {@code minecraft:block_state} (drops, pick-block and recipe results
+     * carry block_state, and that carrier keeps winning). A bare stack with
+     * no component at all still places variant 0 — the original's damage-0
+     * default.
+     */
+    @GameTest(template = "empty_24")
+    public static void creativeTabStacksPlaceTheirOwnVariant(final GameTestHelper helper) {
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        // The shipped tab contents — the exact stacks a player picks up.
+        final List<ItemStack> contents =
+                new ArrayList<>(displayItemsOf(helper, ModCreativeTabs.TAB_THAUMCRAFT.get()));
+
+        // Arm 1: the tab's blockWoodenDevice meta-5 stack (the original's
+        // tile.blockWoodenDevice.5.name, Arcane Bore) places variant 5, not 0.
+        final ItemStack bore =
+                tabStackWithMeta(helper, contents, CatalogDevices.ITEM_WOODEN_DEVICE.get(), 5);
+        helper.setBlock(2, 1, 2, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(place(helper, player, bore, new BlockPos(2, 1, 2), Direction.UP)
+                        .consumesAction(),
+                "placing the tab's Arcane Bore stack consumes the interaction");
+        assertPlacedVariant(helper, new BlockPos(2, 2, 2), 5, "the meta-5 Arcane Bore tab stack");
+
+        // Arm 2: a second family — the lever is the shared placement read,
+        // not a family-specific branch.
+        final ItemStack stone =
+                tabStackWithMeta(helper, contents, CatalogDevices.ITEM_STONE_DEVICE.get(), 1);
+        helper.setBlock(4, 1, 2, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(place(helper, player, stone, new BlockPos(4, 1, 2), Direction.UP)
+                        .consumesAction(),
+                "placing the tab's blockStoneDevice meta-1 stack consumes the interaction");
+        assertPlacedVariant(helper, new BlockPos(4, 2, 2), 1, "the blockStoneDevice meta-1 tab stack");
+
+        // Arm 3: the coloured banner tab stack (meta 8 + thaumcraft:banner_color,
+        // BlockWoodenDeviceItem.extraTabStacks) places variant 8 AND lands the
+        // colour on the tile — the user-visible symptom this card closes: the
+        // 16 coloured tab entries placed as the meta-0 Arcane Bellows and
+        // silently dropped the colour.
+        final ItemStack banner = tabBannerStackWithColour(helper, contents);
+        final int colour = banner.get(ModDataComponents.BANNER_COLOR.get());
+        helper.setBlock(6, 1, 6, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(place(helper, player, banner, new BlockPos(6, 1, 6), Direction.NORTH)
+                        .consumesAction(),
+                "placing the coloured banner tab stack consumes the interaction");
+        assertPlacedVariant(helper, new BlockPos(6, 1, 5), BlockWoodenDevice.VARIANT_BANNER,
+                "the coloured banner tab stack");
+        final BlockEntity tile = helper.getBlockEntity(new BlockPos(6, 1, 5));
+        helper.assertTrue(tile instanceof TileBanner,
+                "the placed meta-8 block produces the banner tile, got " + tile);
+        helper.assertTrue(((TileBanner) tile).getColor() == colour,
+                "the tab stack's thaumcraft:banner_color lands on the tile at placement, got "
+                        + ((TileBanner) tile).getColor() + " expected " + colour);
+
+        // Arm 4: a bare stack with no components places variant 0 — the
+        // original's damage-0 default. The fallback must not invent a variant
+        // out of nothing.
+        final ItemStack bare = new ItemStack(CatalogDevices.ITEM_WOODEN_DEVICE.get());
+        helper.setBlock(8, 1, 2, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(place(helper, player, bare, new BlockPos(8, 1, 2), Direction.UP)
+                        .consumesAction(),
+                "placing the bare no-component stack consumes the interaction");
+        assertPlacedVariant(helper, new BlockPos(8, 2, 2), 0, "the bare no-component stack");
+
+        helper.succeed();
+    }
 
     /**
      * Every production item in the live registry appears in the
@@ -235,6 +326,63 @@ public final class CreativeTabGameTest {
                 .toList();
         final int shown = Math.min(ids.size(), 25);
         return ids.subList(0, shown) + (ids.size() > shown ? " …(+" + (ids.size() - shown) + " more)" : "");
+    }
+
+    /** The server's {@code useOn} call for this stack clicked against this face. */
+    private static InteractionResult place(final GameTestHelper helper, final Player player,
+            final ItemStack stack, final BlockPos clicked, final Direction face) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        final BlockPos abs = helper.absolutePos(clicked);
+        return stack.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND,
+                stack, new BlockHitResult(Vec3.atCenterOf(abs), face, abs, false)));
+    }
+
+    /**
+     * The tab's stack for this item carrying exactly this {@code thaumcraft:item_meta}
+     * — the {@code tabMetas} enumeration's shipped shape. Copied so the placement
+     * consumes the copy, never the tab's own display entry.
+     */
+    private static ItemStack tabStackWithMeta(final GameTestHelper helper,
+            final List<ItemStack> contents, final Item item, final int meta) {
+        final var itemMeta = ModDataComponents.ITEM_META.get();
+        for (final ItemStack stack : contents) {
+            if (stack.getItem() == item && Integer.valueOf(meta).equals(stack.get(itemMeta))) {
+                return stack.copy();
+            }
+        }
+        helper.assertTrue(false, "the thaumcraft tab carries no "
+                + BuiltInRegistries.ITEM.getKey(item) + " stack with thaumcraft:item_meta=" + meta);
+        return ItemStack.EMPTY;
+    }
+
+    /** The tab's coloured banner stack: meta 8 carrying {@code thaumcraft:banner_color}. */
+    private static ItemStack tabBannerStackWithColour(final GameTestHelper helper,
+            final List<ItemStack> contents) {
+        final var itemMeta = ModDataComponents.ITEM_META.get();
+        final var bannerColour = ModDataComponents.BANNER_COLOR.get();
+        for (final ItemStack stack : contents) {
+            if (stack.getItem() == CatalogDevices.ITEM_WOODEN_DEVICE.get()
+                    && Integer.valueOf(BlockWoodenDevice.VARIANT_BANNER).equals(stack.get(itemMeta))
+                    && stack.get(bannerColour) != null) {
+                return stack.copy();
+            }
+        }
+        helper.assertTrue(false, "the thaumcraft tab carries no coloured banner stack "
+                + "(BlockWoodenDeviceItem.extraTabStacks)");
+        return ItemStack.EMPTY;
+    }
+
+    /** The placed cell must be the mega-family block carrying this exact variant. */
+    private static void assertPlacedVariant(final GameTestHelper helper, final BlockPos placed,
+            final int expected, final String what) {
+        final BlockState state = helper.getBlockState(placed);
+        final Block block = state.getBlock();
+        helper.assertTrue(block instanceof BlockDeviceBase,
+                what + " must place the mega-family block, got " + state);
+        final int variant = ((BlockDeviceBase) block).variant(state);
+        helper.assertTrue(variant == expected,
+                what + " must place its own variant (the original's damage=meta placement), got "
+                        + "variant " + variant + " at " + placed + " (" + state + ")");
     }
 
     private static JsonObject loadLang() {
