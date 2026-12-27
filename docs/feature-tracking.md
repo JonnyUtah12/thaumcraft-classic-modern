@@ -765,7 +765,7 @@ Long table cells (and repaired orphan fragments) from the table above, verbatim.
 
 **Probes:** `gametest/ResearchTableBonusGameTest` — a fire crystal cluster (md 1) within the ±8 scan feeds FIRE into the pool + the recalculation cadence; `tiles/ResearchTableBonusTranscriptionTest` — the 21-branch table with a ≥21 assertion, every primal (AIR/FIRE/WATER/EARTH/ORDER/ENTROPY) and every probability bound (1/20, 1/10, 1/15, 1/300, 1/200) present.
 
-**Gates:** PENDING — build + full unit suite + runGameTestServer + `-Ptc.noCurios` leg re-run on the final tree (prior runs' output is not evidence); branch CI green; landing receipts in the card closeout.
+**Gates (re-run on the final tree, 2026-12-27):** `scripts/bd_ledger.py check` exit 0; `gradlew build` BUILD SUCCESSFUL — unit suite 1821 tests / 0 failures / 2 pre-existing skips (StructureParityTest, TaintRulesParityTest reference-tree arms), `ResearchTableBonusTranscriptionTest` 3/3 incl. the reference arm (reference tree present — all 21 branches matched the decompiled original); `runGameTestServer` 729/729 (both new probes registered — runtime @GameTest annotations verified — fire-crystal FIRE feed + cadence); `runGameTestServer -Ptc.noCurios` 729/729; branch CI green on every commit. Landing receipts in the card closeout.
 
 
 
