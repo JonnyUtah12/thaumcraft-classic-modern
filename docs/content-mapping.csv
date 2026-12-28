@@ -175,7 +175,7 @@ Thaumcraft:TileMagicWorkbenchCharger,thaumcraft:tilemagicworkbenchcharger,tile_e
 Thaumcraft:TileManaPod,thaumcraft:tilemanapod,tile_entity,TileManaPod,done,tested,,class=TileManaPod
 Thaumcraft:TileSpa,thaumcraft:tilespa,tile_entity,TileSpa,done,tested,,class=TileSpa
 Thaumcraft:TileEldritchAltar,thaumcraft:tileeldritchaltar,tile_entity,TileEldritchAltar,done,tested,,class=TileEldritchAltar
-Thaumcraft:TileEldritchObelisk,thaumcraft:tileeldritchobelisk,tile_entity,TileEldritchObelisk,done,tested,,class=TileEldritchObelisk
+Thaumcraft:TileEldritchObelisk,thaumcraft:tileeldritchobelisk,tile_entity,TileEldritchObelisk,done,tested,,class=TileEldritchObelisk; t_8b84dcbf SRG-decoded the buff pair back to the original's damageBoost+regeneration 40t amp0 ambient per fields_1.7.10_mcp_stable_11.csv:3644 field_76420_g=damageBoost and :3651 field_76428_l=regeneration; pinned by EldritchObeliskGameTest
 Thaumcraft:TileEldritchCap,thaumcraft:tileeldritchcap,tile_entity,TileEldritchCap,done,tested,,class=TileEldritchCap
 Thaumcraft:TileBanner,thaumcraft:tilebanner,tile_entity,TileBanner,done,tested,,class=TileBanner
 Thaumcraft:TileEldritchPortal,thaumcraft:tileeldritchportal,tile_entity,TileEldritchPortal,done,tested,,class=TileEldritchPortal
