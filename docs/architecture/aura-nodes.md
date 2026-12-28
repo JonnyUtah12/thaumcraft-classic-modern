@@ -36,7 +36,7 @@ build on.
 | `BiomeHandler.getBiomeAura/getRandomBiomeTag` | `BiomeAura.getBiomeAura/randomBiomeTag` + pure `averageAura/pickRandomTag` halves for unit tests |
 | `ThaumcraftWorldGenerator.createRandomNodeAt` | `worldgen/NodeGeneration.planNode` (pure, seeded) + `createRandomNodeAt` (world side); randomness consumed in the original's exact order |
 | `generateWildNodes` | `NodeGeneration.generateWildNodes` — same rarity gate, surface scan (`firstUncoveredY` from y=5), +0..3 jitter with replaceability check, height cap |
-| `createNodeAt` (blockairy + TileNode) | `NodeGeneration.createNodeAt` stores a `WorldMagicData.Node` record (type + modifier + intensity + aspects); blockairy/TileNode materialisation is TC-M5-02 |
+| `createNodeAt` (blockairy + TileNode) | `NodeGeneration.createNodeAt` stores a `WorldMagicData.Node` record (type + modifier + intensity + aspects) and materialises the blockairy variant-0 block + `tiles/TileNode` at the record position via `world/NodeBlockBridge` (TC-M5-02-fu; air/replaceable guard) |
 | `IWorldGenerator` + `EventHandlerWorld` chunk queue | `worldgen/AuraNodeChunkGen` registered as a `MagicChunkHooks.MagicChunkGenHook` (TC-M2-02 pipeline), driven by `ServerTickEvent.Post` — the tick driver M2-02 deferred to M5 |
 | `world.getWorldInfo().getWorldType()...startsWith("flat")` | not needed: the original's flat check gates trees/structures, never aura nodes |
 | `Utils.getSurroundingVis` / loaded TileNode scans | `nodes/NodeLookup` (find-at / in-chunk / near) — the query hook TC-M7 visuals and TC-M5-02 consume |
@@ -76,8 +76,10 @@ and purity is the pristine baseline those systems lower.
    pipeline generates each chunk exactly once (`magicGenDone` marker), so there
    is no "old chunk" path to re-run (docs/architecture/worldgen.md note 7).
 7. **Node records, not block entities.** The store keeps type/modifier/intensity
-   + aspects; the blockairy block and TileNode (production, depletion,
-   regeneration rates per docs/balance-values.md §6.2) are TC-M5-02's job.
+   + aspects and is the simulation's source of truth; the blockairy block and
+   `tiles/TileNode` (TC-M5-02-fu) are a materialised presence at the record
+   position — production, depletion and regeneration rates per
+   docs/balance-values.md §6.2 stay record-driven.
 8. **Foliage stand-in.** The original's `isFoliage` matched leaves, grass/fern
    and flowers plus modded custom-foliage blocks; the port matches the vanilla
    half via block tags (`LEAVES`, `SMALL_FLOWERS`, `TALL_FLOWERS`, grass/fern

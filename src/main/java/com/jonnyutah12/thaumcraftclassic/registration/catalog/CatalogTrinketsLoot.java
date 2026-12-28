@@ -163,5 +163,17 @@ public final class CatalogTrinketsLoot {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         MENUS.register(bus);
+        // TC-M5-02-fu: the thaumometer is a reveal item — the original's
+        // TileNodeRenderer checked `stack.getItem() instanceof ItemThaumometer`
+        // directly; the port keeps NodeReveal registration-driven (test-probe
+        // seam) and registers the real item here when the item registry
+        // flushes, so holding it reveals nodes (goggles need no registration:
+        // ItemGoggles implements IRevealer).
+        bus.addListener((final net.neoforged.neoforge.registries.RegisterEvent event) -> {
+            if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) {
+                com.jonnyutah12.thaumcraftclassic.nodes.NodeReveal
+                        .registerThaumometer(ITEM_THAUMOMETER.get());
+            }
+        });
     }
 }

@@ -4,6 +4,7 @@ import com.jonnyutah12.thaumcraftclassic.aspect.Aspect;
 import com.jonnyutah12.thaumcraftclassic.nodes.NodeModifier;
 import com.jonnyutah12.thaumcraftclassic.nodes.NodeType;
 import com.jonnyutah12.thaumcraftclassic.taint.TaintRules;
+import com.jonnyutah12.thaumcraftclassic.world.NodeBlockBridge;
 import com.jonnyutah12.thaumcraftclassic.world.WorldMagicData;
 import java.util.ArrayList;
 import java.util.List;
@@ -390,7 +391,10 @@ public final class NodeGeneration {
 
     /**
      * Store a rolled node (the original's {@code createNodeAt}: blockairy
-     * placement + TileNode fields — the block entity half is TC-M5-02).
+     * placement + TileNode fields). TC-M5-02-fu: the block half now lands too —
+     * {@link NodeBlockBridge#place} materialises blockairy variant 0 at the
+     * record position (air/replaceable guard, see the bridge's parity note),
+     * and the tile arrives with the block through {@code DeviceTileFactory}.
      */
     public static void createNodeAt(final ServerLevel level, final int x, final int y, final int z, final PlannedNode plan) {
         final WorldMagicData data = WorldMagicData.get(level);
@@ -398,6 +402,7 @@ public final class NodeGeneration {
                 x, y, z, plan.type().id(),
                 plan.modifier() == null ? null : plan.modifier().id(),
                 plan.intensity(), plan.aspects()));
+        NodeBlockBridge.place(level, new BlockPos(x, y, z));
     }
 
     /**
