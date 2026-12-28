@@ -39,8 +39,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * spawned in 1.21.1, so until that card registers its spawners the counters,
  * flags, sounds, maze request and the {@code IEldritchMob} census behave
  * exactly as the original and the mob appears when the family lands. The
- * original's render bounding box (a 1-cell box) and the client-side sparkles
- * are TC-M7-02.</p>
+ * client-side sparkles are TC-M7-02; the original's render bounding box (a
+ * 1-cell box) is the block-entity renderer's default the cap shell draws in,
+ * landed by TC-M7-01-r9.</p>
  */
 public class TileEldritchAltar extends BlockEntity
         implements BlockDeviceBase.TickingDeviceTile, BlockDeviceBase.DeviceItemUseTile {

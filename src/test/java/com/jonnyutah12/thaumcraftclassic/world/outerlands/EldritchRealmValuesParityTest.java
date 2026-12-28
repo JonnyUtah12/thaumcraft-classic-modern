@@ -114,8 +114,11 @@ class EldritchRealmValuesParityTest {
         assertEquals(24, EldritchRealmValues.ALTAR_GUARD_BOX_XZ);
         assertEquals(16, EldritchRealmValues.ALTAR_GUARD_BOX_Y);
 
-        // TileEldritchObelisk: every 20 ticks, 6-cell radius, slowness +
-        // weakness 40 ticks amplifier 0.
+        // TileEldritchObelisk: every 20 ticks, 6-cell radius, damage boost +
+        // regeneration 40 ticks amplifier 0, ambient. SRG decode
+        // (fields_1.7.10_mcp_stable_11.csv): :3644 field_76420_g,damageBoost
+        // and :3651 field_76428_l,regeneration — an earlier lane javadoc
+        // mis-decoded these as slowness + weakness (fixed by t_8b84dcbf).
         assertEquals(20, EldritchRealmValues.OBELISK_TICK_PERIOD);
         assertEquals(6.0, EldritchRealmValues.OBELISK_RANGE, 0.0);
         assertEquals(40, EldritchRealmValues.OBELISK_EFFECT_TICKS);
