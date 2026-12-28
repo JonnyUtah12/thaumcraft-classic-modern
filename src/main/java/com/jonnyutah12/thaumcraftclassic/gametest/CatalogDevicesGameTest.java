@@ -239,12 +239,17 @@ public final class CatalogDevicesGameTest {
         expectTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_STONE_DEVICE.get(),
                 BlockStoneDevice.VARIANT_ALCHEMY_FURNACE, CatalogDevices.TILE_ALCHEMY_FURNACE.get(),
                 base.offset(0, step * 10, 0), "stone alchemical furnace");
-        // Metas with no supplier here: the metal crucible/alembic metas, and
-        // the airy node metas, which are record-driven (TC-M5-03).
+        // Metas with no supplier here: the metal crucible/alembic metas and
+        // the energized airy meta (still record-driven, TC-M5-03). The plain
+        // airy node meta is no longer hostless: TC-M5-02-fu registers TileNode
+        // through this same DeviceTileFactory seam (the original's meta-0 tile),
+        // so this flips from expectNoTile to a presence check (the banner and
+        // furnace precedents above).
+        expectTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_AIRY.get(),
+                BlockAiry.VARIANT_NODE, CatalogDevices.TILE_NODE.get(),
+                base.offset(0, step * 13, 0), "aura node");
         expectNoTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_METAL_DEVICE.get(), 1,
                 base.offset(0, step * 11, 0));
-        expectNoTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_AIRY.get(),
-                BlockAiry.VARIANT_NODE, base.offset(0, step * 13, 0));
         expectNoTile(helper, (BlockDeviceBase) CatalogDevices.BLOCK_AIRY.get(),
                 BlockAiry.VARIANT_NODE_ENERGIZED, base.offset(0, step * 14, 0));
         // blockWoodenDevice 8 (the hanging banner) is no longer hostless: TC-M6-04d

@@ -2,6 +2,7 @@ package com.jonnyutah12.thaumcraftclassic.world;
 
 import com.jonnyutah12.thaumcraftclassic.blocks.BlockAiry;
 import com.jonnyutah12.thaumcraftclassic.registration.catalog.CatalogDevices;
+import com.jonnyutah12.thaumcraftclassic.tiles.TileNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -47,7 +48,17 @@ public final class NodeBlockBridge {
         if (!level.isEmptyBlock(pos) && !current.canBeReplaced()) {
             return false;
         }
-        return level.setBlock(pos, nodeBlock(), 3);
+        if (!level.setBlock(pos, nodeBlock(), 3)) {
+            return false;
+        }
+        // Same-tick render state: Level.tickBlockEntities defers BlockEntity#onLoad
+        // to the NEXT tick, so a tile created here would otherwise show empty
+        // render state until the following tick (probes and any same-tick reader
+        // would race it). onLoad still covers chunk reloads; this covers placement.
+        if (level.getBlockEntity(pos) instanceof TileNode tile) {
+            tile.refreshFromRecord(level);
+        }
+        return true;
     }
 
     /** True when this cell holds the node block (blockairy variant 0). */

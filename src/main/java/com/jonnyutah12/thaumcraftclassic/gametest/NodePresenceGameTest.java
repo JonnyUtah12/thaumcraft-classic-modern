@@ -18,25 +18,36 @@ import com.jonnyutah12.thaumcraftclassic.wands.WandVis;
 import com.jonnyutah12.thaumcraftclassic.worldgen.NodeGeneration;
 import com.jonnyutah12.thaumcraftclassic.world.NodeTickDriver;
 import com.jonnyutah12.thaumcraftclassic.world.WorldMagicData;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.Channel;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
 /**
  * Node presence + wand-tap wiring (TC-M5-02-fu): the physical half the
@@ -61,9 +72,29 @@ public final class NodePresenceGameTest {
         return WandVis.poolOf(wand).centiVis().values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    /** A mock player whose knowledge has the listed research done. */
-    private static Player playerWithResearch(final GameTestHelper helper, final List<String> keys) {
-        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    /**
+     * A connected mock ServerPlayer whose knowledge has the listed research
+     * done. The tap seam (BlockDeviceBase.useItemOn -> DeviceItemUseTile)
+     * dispatches only for ServerPlayer, so the plain makeMockPlayer Player
+     * cannot drive it — the CrucibleGameTest thrower pattern (dummy
+     * EmbeddedChannel connection so attachment sync has a channel).
+     */
+    private static ServerPlayer playerWithResearch(final GameTestHelper helper, final List<String> keys) {
+        final MinecraftServer server = helper.getLevel().getServer();
+        final CommonListenerCookie cookie = CommonListenerCookie.createInitial(
+                new GameProfile(UUID.randomUUID(), "tc-node-tap"), false);
+        final ServerPlayer player = new ServerPlayer(
+                server, (ServerLevel) helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        final Channel nettyChannel = new EmbeddedChannel();
+        final Connection connection = new Connection(PacketFlow.SERVERBOUND) {
+            @Override
+            public Channel channel() {
+                return nettyChannel;
+            }
+        };
+        ChannelAttributes.setConnectionType(connection, ConnectionType.NEOFORGE);
+        ChannelAttributes.getOrCreateAdHocChannels(connection).add(SyncAttachmentsPayload.TYPE.id());
+        player.connection = new ServerGamePacketListenerImpl(server, connection, player, cookie);
         PlayerKnowledgeData knowledge = player.getData(ModAttachments.PLAYER_KNOWLEDGE);
         for (final String key : keys) {
             knowledge = knowledge.withResearchCompleted(key);
@@ -82,7 +113,7 @@ public final class NodePresenceGameTest {
 
     /** Drive the full block item-use path (BlockStateBase#useItemOn). */
     private static ItemInteractionResult clickNode(final ServerLevel level, final BlockPos pos,
-            final Player player, final ItemStack wand) {
+            final ServerPlayer player, final ItemStack wand) {
         player.setItemInHand(InteractionHand.MAIN_HAND, wand);
         final BlockHitResult hit = new BlockHitResult(
                 Vec3.atCenterOf(pos), Direction.UP, pos, false);
@@ -95,7 +126,9 @@ public final class NodePresenceGameTest {
     @GameTest(template = "empty")
     public static void generatedNodeMaterialisesBlockAiryNodeBlock(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        // (2,2,2): the framework's barrier frame sits at offset 1 around the 1x1x1
+        // template, and the bridge guard (BD-181) must not clobber it.
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
 
         NodeGeneration.createNodeAt(level, pos.getX(), pos.getY(), pos.getZ(),
                 new NodeGeneration.PlannedNode(NodeType.NORMAL, null, 10, Map.of("aer", 5)));
@@ -161,10 +194,10 @@ public final class NodePresenceGameTest {
     @GameTest(template = "empty")
     public static void wandRightClickTapsVisIntoTheWandPool(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         seedNode(level, pos, Map.of("aer", 10));
 
-        final Player player = playerWithResearch(helper, List.of());
+        final ServerPlayer player = playerWithResearch(helper, List.of());
         final ItemStack wand = ItemWandCasting.stack(
                 WandComponents.cap("iron"), WandComponents.rod("wood"));
 
@@ -192,11 +225,11 @@ public final class NodePresenceGameTest {
     @GameTest(template = "empty")
     public static void tapSizeFollowsTapperResearch(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         seedNode(level, pos, Map.of("aer", 10));
 
         // Base wand: tap 1.
-        final Player bare = playerWithResearch(helper, List.of());
+        final ServerPlayer bare = playerWithResearch(helper, List.of());
         final ItemStack wand1 = ItemWandCasting.stack(
                 WandComponents.cap("iron"), WandComponents.rod("wood"));
         clickNode(level, pos, bare, wand1);
@@ -204,7 +237,7 @@ public final class NodePresenceGameTest {
                 "unresearched tap must draw 1 vis, got " + poolCentiVis(wand1));
 
         // NODETAPPER1: tap 2.
-        final Player tapper1 = playerWithResearch(helper, List.of("NODETAPPER1"));
+        final ServerPlayer tapper1 = playerWithResearch(helper, List.of("NODETAPPER1"));
         final ItemStack wand2 = ItemWandCasting.stack(
                 WandComponents.cap("iron"), WandComponents.rod("wood"));
         clickNode(level, pos, tapper1, wand2);
@@ -212,7 +245,7 @@ public final class NodePresenceGameTest {
                 "NODETAPPER1 tap must draw 2 vis, got " + poolCentiVis(wand2));
 
         // NODETAPPER1 + NODETAPPER2: tap 3.
-        final Player tapper2 = playerWithResearch(helper, List.of("NODETAPPER1", "NODETAPPER2"));
+        final ServerPlayer tapper2 = playerWithResearch(helper, List.of("NODETAPPER1", "NODETAPPER2"));
         final ItemStack wand3 = ItemWandCasting.stack(
                 WandComponents.cap("iron"), WandComponents.rod("wood"));
         clickNode(level, pos, tapper2, wand3);
@@ -224,7 +257,7 @@ public final class NodePresenceGameTest {
     @GameTest(template = "empty")
     public static void preserveKeepsOneUnitWhenResearched(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         seedNode(level, pos, Map.of("aer", 3));
 
         // A good wand (silverwood rod, thaumium cap) so the preserve gate can
@@ -233,7 +266,7 @@ public final class NodePresenceGameTest {
                 WandComponents.cap("thaumium"), WandComponents.rod("silverwood"));
 
         // Researched, not sneaking: tap 3 against 3 held -> preserve keeps 1.
-        final Player preserving = playerWithResearch(helper,
+        final ServerPlayer preserving = playerWithResearch(helper,
                 List.of("NODETAPPER1", "NODETAPPER2", "NODEPRESERVE"));
         clickNode(level, pos, preserving, goodWand);
         helper.assertTrue(poolCentiVis(goodWand) == 200,
@@ -245,7 +278,7 @@ public final class NodePresenceGameTest {
                 "preserve must leave exactly 1 vis on the node");
 
         // Same wand, sneaking: preserve off -> the tap drains the last unit.
-        final Player sneaking = playerWithResearch(helper,
+        final ServerPlayer sneaking = playerWithResearch(helper,
                 List.of("NODETAPPER1", "NODETAPPER2", "NODEPRESERVE"));
         sneaking.setShiftKeyDown(true);
         final ItemStack wand2 = ItemWandCasting.stack(
@@ -260,10 +293,10 @@ public final class NodePresenceGameTest {
     @GameTest(template = "empty")
     public static void nonWandClickFallsThrough(final GameTestHelper helper) {
         final ServerLevel level = (ServerLevel) helper.getLevel();
-        final BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         seedNode(level, pos, Map.of("aer", 5));
 
-        final Player player = playerWithResearch(helper, List.of());
+        final ServerPlayer player = playerWithResearch(helper, List.of());
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
         final BlockHitResult hit = new BlockHitResult(
                 Vec3.atCenterOf(pos), Direction.UP, pos, false);
