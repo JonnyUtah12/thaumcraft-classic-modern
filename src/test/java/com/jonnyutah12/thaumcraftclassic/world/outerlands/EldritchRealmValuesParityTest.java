@@ -99,6 +99,23 @@ class EldritchRealmValuesParityTest {
     }
 
     @Test
+    void perMetaLightMatchesTheOriginal() {
+        // BlockEldritch.getLightValue (BlockEldritch.java:111-120) verbatim:
+        // 4/5/7 glow 12, 6/8 glow 5, 9 glows 4, 10 is dark, everything else
+        // (the altar/obelisk/obelisk-top/capstone family 0..3) glows 8. The
+        // Outer Lands ships no skylight (dimension_type/outerlands.json), so
+        // this table is what self-lights the structures — the obelisk BER
+        // samples the cell five above its tile and the cap/altar shells ride
+        // their own cell (t_0f4912d4: unwired, the lit BER passes rendered
+        // black against the full-bright tunnel planes).
+        final int[] original = {8, 8, 8, 8, 12, 12, 5, 12, 5, 4, 0};
+        for (int meta = 0; meta < original.length; meta++) {
+            assertEquals(original[meta], EldritchRealmValues.light(meta),
+                    "blockEldritch meta " + meta + " must carry the original's light value");
+        }
+    }
+
+    @Test
     void tileCadencesMatchTheOriginal() {
         // TileEldritchAltar: waves every 40 ticks from tick 80; max 4 eyes;
         // spawner arms at 3; clerics on the four corners (+-2), 3 of 4 needed
