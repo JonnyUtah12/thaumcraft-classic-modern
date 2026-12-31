@@ -179,7 +179,7 @@ import java.util.Optional;
  * {@code RecipePageLayout}, inside the region {@code BookDetailPanelLayout}
  * reserves at the panel's bottom. A row the client was not sent (its conditions
  * are not met) draws no body, and neither does an entry with no linked row —
- * which is 44 of the graph's 45 {@code normal_crafting} pages: the panel keeps
+ * which is 42 of the graph's 45 {@code normal_crafting} pages: the panel keeps
  * its text body in every one of those cases. The page pager of the node-browser
  * screen, where an earlier slice first drew this body, stays deleted — the port
  * has one screen and this is it.</p>

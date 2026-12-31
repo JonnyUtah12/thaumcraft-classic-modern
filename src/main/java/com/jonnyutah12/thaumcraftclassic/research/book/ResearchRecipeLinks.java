@@ -3,6 +3,7 @@ package com.jonnyutah12.thaumcraftclassic.research.book;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchEntryData;
 import com.jonnyutah12.thaumcraftclassic.research.ResearchPageData;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +45,23 @@ import java.util.Map;
  * resolves the id against the live {@code RecipeManager}, so a page can only
  * ever draw a row that actually crafts.</p>
  *
+ * <p>The join is <b>multi-valued per entry</b> (t_7a6bfb74): the original's
+ * BASICTHAUMATURGY entry carries two {@code normal_crafting} pages
+ * ({@code ConfigResearch.java:82-83} put {@code recipes.get("WandCapIron")}
+ * then {@code recipes.get("WandBasic")} on it), so one research key may own
+ * several rows. The table is keyed by the original recipes-map key — one key,
+ * one row, always — and {@link #rowsOfResearch} answers in ledger order. The
+ * page pager asks per page ({@link #vanillaCraftingRowId}), so each of the two
+ * pages draws its own grid exactly as the original paged them; the unified
+ * screen's detail panel asks the entry ({@link #linkedRowOf}) and draws the
+ * row of the first linked page — the cap page, which is the original's page
+ * order.</p>
+ *
  * <p>There is deliberately <b>no research gate</b> on these rows: the original's
  * KNOWFRAG entry is {@code setAutoUnlock} (BD-19 rejects a gate — it would add a
  * failure mode with no behaviour), the rows ship ungated, and the page body is
- * display only.</p>
+ * display only. The BASICTHAUMATURGY entry is {@code setAutoUnlock} too, for
+ * the same reason.</p>
  *
  * @param originalKey the original {@code ConfigResearch.recipes} map key a
  *     {@code normal_crafting} page names
@@ -58,11 +72,14 @@ public record ResearchRecipeLinks(String originalKey, String researchKey, String
 
     /**
      * The vanilla-crafting rows the original put on a research page, in ledger
-     * order. Today the original has exactly one: KNOWFRAG. The other 23 shipped
-     * {@code .crafting_shaped/shapeless/special} rows carry {@code research=-}
-     * in the ledger — the original never showed them on a page — and the 44
-     * remaining {@code normal_crafting} pages name recipes-map keys whose rows
-     * the ledger has not implemented yet, so they draw no body.
+     * order. The original has three: KNOWFRAG names {@code KnowFrag}, and the
+     * BASICTHAUMATURGY entry carries two {@code normal_crafting} pages naming
+     * {@code WandCapIron} then {@code WandBasic} ({@code ConfigResearch.java:
+     * 82-83}). The other 23 shipped {@code .crafting_shaped/shapeless/special}
+     * rows carry {@code research=-} in the ledger — the original never showed
+     * them on a page — and the 42 remaining {@code normal_crafting} pages name
+     * recipes-map keys whose rows the ledger has not implemented yet, so they
+     * draw no body.
      */
     private static final Map<String, ResearchRecipeLinks> BY_ORIGINAL_KEY = buildTable();
 
@@ -74,7 +91,22 @@ public record ResearchRecipeLinks(String originalKey, String researchKey, String
         // "type=crafting_shaped research=KNOWFRAG".
         links.put("KnowFrag", new ResearchRecipeLinks("KnowFrag", "KNOWFRAG",
                 "thaumcraft:recipe.256.crafting_shaped"));
-        return Map.copyOf(links);
+        // ConfigRecipes.java:3858 (the row) + ConfigResearch.java:82 (the
+        // BASICTHAUMATURGY page that names it) + content-mapping.csv row
+        // Thaumcraft:recipe.WandCapIron.crafting_shaped, notes column
+        // "type=crafting_shaped research=BASICTHAUMATURGY" (t_7a6bfb74).
+        links.put("WandCapIron", new ResearchRecipeLinks("WandCapIron", "BASICTHAUMATURGY",
+                "thaumcraft:recipe.wandcapiron.crafting_shaped"));
+        // ConfigRecipes.java:3857 (the row) + ConfigResearch.java:83 (the
+        // BASICTHAUMATURGY page that names it) + content-mapping.csv row
+        // Thaumcraft:recipe.WandBasic.crafting_shaped, notes column
+        // "type=crafting_shaped research=BASICTHAUMATURGY" (t_7a6bfb74).
+        links.put("WandBasic", new ResearchRecipeLinks("WandBasic", "BASICTHAUMATURGY",
+                "thaumcraft:recipe.wandbasic.crafting_shaped"));
+        // NOT Map.copyOf: its iteration order is unspecified (randomised per
+        // JVM), and rowsOfResearch promises ledger order now that one entry
+        // owns two rows — the LinkedHashMap order above IS the ledger order.
+        return Collections.unmodifiableMap(links);
     }
 
     /** The row a {@code normal_crafting} page names, or null if it is not shipped. */
@@ -132,7 +164,7 @@ public record ResearchRecipeLinks(String originalKey, String researchKey, String
      * and shows one detail panel, so the panel asks the entry, not a page index).
      *
      * @return the row id, or null when no page of the entry names a shipped
-     *     vanilla crafting row — which is the state of 44 of the graph's 45
+     *     vanilla crafting row — which is the state of 42 of the graph's 45
      *     {@code normal_crafting} pages, whose recipes-map keys have no ledger
      *     row implemented yet.
      */

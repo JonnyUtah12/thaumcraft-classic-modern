@@ -92,14 +92,19 @@ class ContentMappingIdContractTest {
     @Test
     void everyNewIdIsALegalThaumcraftResourceLocation() throws IOException {
         List<ContentMappingCsv.Row> rows = rows();
-        // 1051 rows: the 1048 of the frozen inventory plus the gui_crucible
+        // 1053 rows: the 1048 of the frozen inventory plus the gui_crucible
         // row TC-M7-04-m1 added (the FEATURE_MATRIX gui_crucible label had no
         // csv row; the row records the measured reference finding - the
         // 1.7.10 crucible ships no GUI - and CrucibleGuiParityTest pins it),
         // plus the two villager_profession rows TC-M5-05c-fu3 minted for
         // thaumcraft:wizard / thaumcraft:banker (no row covered the
-        // professions; the measurement card t_e4e13a1e recorded the gap).
-        assertEquals(1051, rows.size(),
+        // professions; the measurement card t_e4e13a1e recorded the gap),
+        // plus the two recipe rows t_7a6bfb74 minted for
+        // Thaumcraft:recipe.WandCapIron/WandBasic.crafting_shaped (the frozen
+        // inventory never carried the original's two oreDictRecipe wand rows;
+        // the ResearchRecipeLinks join needs a ledger row per linked row, and
+        // ThaumonomiconRecipePageTest re-derives the join from these).
+        assertEquals(1053, rows.size(),
                 "content-mapping.csv row count changed — the id contract is frozen; update this count only with an inventory re-run (TC-M0-04)");
 
         List<String> problems = new ArrayList<>();

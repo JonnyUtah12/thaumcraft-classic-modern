@@ -162,7 +162,7 @@ public final class ResearchDetailModel {
      * imports no {@code net.minecraft.world.item.crafting} type — and the client
      * resolves it against the live {@code RecipeManager} before drawing, so a
      * row gated out of the pack draws no body and the panel keeps its text.
-     * Null is the normal case: 44 of the graph's 45 {@code normal_crafting}
+     * Null is the normal case: 42 of the graph's 45 {@code normal_crafting}
      * pages name recipes-map keys whose ledger rows are not implemented, and
      * every other page kind has no vanilla row to draw.</p>
      *

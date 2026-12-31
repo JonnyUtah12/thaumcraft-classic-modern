@@ -55,6 +55,10 @@ class ThaumonomiconRecipePageTest {
     private static final String ROW = "thaumcraft:recipe.256.crafting_shaped";
     /** The original's {@code ConfigResearch.recipes} key for that row. */
     private static final String MAP_KEY = "KnowFrag";
+    /** The rows the ledger links to BASICTHAUMATURGY (t_7a6bfb74), in ledger order. */
+    private static final String CAP_ROW = "thaumcraft:recipe.wandcapiron.crafting_shaped";
+    private static final String WAND_ROW = "thaumcraft:recipe.wandbasic.crafting_shaped";
+    private static final String BASIC_ENTRY = "BASICTHAUMATURGY";
     private static final Pattern RESEARCH_LINK = Pattern.compile("\\bresearch=([A-Za-z0-9_@-]+)");
     private static final Pattern VANILLA_CRAFTING_TYPE =
             Pattern.compile("\\btype=crafting_(shaped|shapeless)\\b");
@@ -63,17 +67,20 @@ class ThaumonomiconRecipePageTest {
 
     @Test
     void theLedgerShipsExactlyThisVanillaCraftingJoin() throws IOException {
-        final Map<String, String> fromLedger = ledgerVanillaCraftingLinks();
-        final Map<String, String> fromCode = new TreeMap<>();
+        final Map<String, List<String>> fromLedger = ledgerVanillaCraftingLinks();
+        final Map<String, List<String>> fromCode = new TreeMap<>();
         for (final ResearchRecipeLinks link : ResearchRecipeLinks.table().values()) {
-            fromCode.put(link.researchKey(), link.recipeId());
+            fromCode.computeIfAbsent(link.researchKey(), key -> new ArrayList<>()).add(link.recipeId());
         }
         assertEquals(fromCode, fromLedger,
                 "the compiled-in vanilla-crafting join must mirror the ledger rows that carry "
                         + "type=crafting_shaped|crafting_shapeless plus research=<KEY> (the "
-                        + "content-mapping.csv notes column): ledger says " + fromLedger);
-        assertEquals(ROW, fromLedger.get("KNOWFRAG"),
+                        + "content-mapping.csv notes column), in ledger order: ledger says " + fromLedger);
+        assertEquals(List.of(ROW), fromLedger.get("KNOWFRAG"),
                 "the KNOWFRAG row the ledger links is the shipped recipe.256.crafting_shaped");
+        assertEquals(List.of(CAP_ROW, WAND_ROW), fromLedger.get(BASIC_ENTRY),
+                "the BASICTHAUMATURGY entry carries two linked rows (the original's two "
+                        + "normal_crafting pages, ConfigResearch.java:82-83), in ledger order");
     }
 
     @Test
@@ -123,6 +130,10 @@ class ThaumonomiconRecipePageTest {
                         + "is a dead link), got " + linkedPages);
         assertTrue(linkedPages.contains("KNOWFRAG/" + MAP_KEY),
                 "the KNOWFRAG entry must carry the page that names KnowFrag, got " + linkedPages);
+        assertTrue(linkedPages.contains(BASIC_ENTRY + "/WandCapIron")
+                        && linkedPages.contains(BASIC_ENTRY + "/WandBasic"),
+                "the BASICTHAUMATURGY entry must carry both pages the original built "
+                        + "(ConfigResearch.java:82-83), got " + linkedPages);
     }
 
     @Test
@@ -142,22 +153,27 @@ class ThaumonomiconRecipePageTest {
 
     @Test
     void theJoinCoversOnlyLinkedRowsAndNothingForEveryOtherEntry() {
-        assertEquals(1, ResearchRecipeLinks.table().size(),
-                "the original links exactly one vanilla crafting row to a research page "
-                        + "(ConfigRecipes.java:3860-3865 + ConfigResearch.java:2661-2667)");
+        assertEquals(3, ResearchRecipeLinks.table().size(),
+                "the original links three vanilla crafting rows to research pages: KnowFrag "
+                        + "(ConfigRecipes.java:3860-3865 + ConfigResearch.java:2661-2667) and the "
+                        + "BASICTHAUMATURGY pair WandCapIron + WandBasic (ConfigRecipes.java:3857-3858 "
+                        + "+ ConfigResearch.java:82-83)");
         for (final ResearchRecipeLinks link : ResearchRecipeLinks.table().values()) {
             assertTrue(link.recipeId().startsWith("thaumcraft:"), link.recipeId());
             assertTrue(link.recipeId().endsWith(".crafting_shaped")
                             || link.recipeId().endsWith(".crafting_shapeless"),
                     link.recipeId() + " is not a vanilla crafting row id");
             assertSame(link, ResearchRecipeLinks.byOriginalKey(link.originalKey()));
-            assertEquals(List.of(link.recipeId()), ResearchRecipeLinks.rowsOfResearch(link.researchKey()));
+            assertTrue(ResearchRecipeLinks.rowsOfResearch(link.researchKey()).contains(link.recipeId()),
+                    "every link must answer through its research key");
         }
         assertNull(ResearchRecipeLinks.byOriginalKey(null), "a page with no recipe names no row");
-        assertNull(ResearchRecipeLinks.byOriginalKey("WandBasic"),
-                "the BASICTHAUMATURGY crafting page's row is a ledger row the port has not "
-                        + "implemented, so its page draws no body");
-        assertEquals(List.of(), ResearchRecipeLinks.rowsOfResearch("BASICTHAUMATURGY"));
+        assertNull(ResearchRecipeLinks.byOriginalKey("PlankGreatwood"),
+                "a recipes-map key the ledger has not implemented names no row, so its page "
+                        + "draws no body");
+        assertEquals(List.of(CAP_ROW, WAND_ROW), ResearchRecipeLinks.rowsOfResearch(BASIC_ENTRY),
+                "the BASICTHAUMATURGY entry owns both rows, in ledger order (cap page first, "
+                        + "then the wand page — the original's page order)");
         assertEquals(List.of(), ResearchRecipeLinks.rowsOfResearch("THAUMONOMICON"));
     }
 
@@ -266,11 +282,11 @@ class ThaumonomiconRecipePageTest {
     // ------------------------------------------------------------------------- sources
 
     /** The ledger's vanilla-crafting rows that carry a {@code research=<KEY>} link. */
-    private static Map<String, String> ledgerVanillaCraftingLinks() throws IOException {
+    private static Map<String, List<String>> ledgerVanillaCraftingLinks() throws IOException {
         final Path csv = Path.of(System.getProperty("tc.contentMappingFile", ""));
         assertTrue(Files.isRegularFile(csv),
                 "content-mapping.csv not wired — run tests through ./gradlew test");
-        final Map<String, String> links = new TreeMap<>();
+        final Map<String, List<String>> links = new TreeMap<>();
         for (final ContentMappingCsv.Row row : ContentMappingCsv.read(csv)) {
             if (!"recipe".equals(row.kind())) {
                 continue;
@@ -280,8 +296,11 @@ class ThaumonomiconRecipePageTest {
             if (!type.find() || !research.find() || "-".equals(research.group(1))) {
                 continue;
             }
-            final String previous = links.put(research.group(1), row.newId());
-            assertNull(previous, "two vanilla crafting rows link to research " + research.group(1));
+            // An entry may own several linked rows (the original's
+            // BASICTHAUMATURGY carries two normal_crafting pages), so the
+            // ledger side groups in CSV order — the compiled table promises
+            // the same order.
+            links.computeIfAbsent(research.group(1), key -> new ArrayList<>()).add(row.newId());
         }
         return links;
     }
@@ -341,31 +360,48 @@ class ThaumonomiconRecipePageTest {
                 .filter(data -> data.type() == ResearchPageData.Type.NORMAL_CRAFTING)
                 .findFirst()
                 .orElseThrow();
-        final ResearchEntryData other = graph.entry("BASICTHAUMATURGY");
+        final ResearchEntryData other = graph.entry(BASIC_ENTRY);
         assertNotNull(other, "BASICTHAUMATURGY is a shipped entry");
         assertTrue(pagesOf(other).stream().anyMatch(data -> data.recipe() != null),
                 "the negative control must be an entry that has its own recipe page");
         assertNull(ResearchRecipeLinks.vanillaCraftingRowId(other, craftPage),
                 "the joined page pasted into another entry may not draw the row of KNOWFRAG");
-        assertNull(ResearchRecipeLinks.linkedRowOf(other),
-                "BASICTHAUMATURGY's own page names WandBasic, a ledger row the port has not "
-                        + "implemented, so its panel has no body");
 
-        // Exactly one entry has a body today; every other panel is text-only.
+        // The two-page entry (t_7a6bfb74): the pager draws each page's own row
+        // (the original paged one row per page), and the panel — which has no
+        // pager — draws the row of the first linked page, the cap page.
+        assertTrue(book.selectEntry(BASIC_ENTRY), "the book must open BASICTHAUMATURGY");
+        assertTrue(book.nextPage() && book.nextPage(), "the entry carries two text pages first");
+        final BookPageView capPage = book.frame().page();
+        assertEquals(CAP_ROW, capPage.recipeId(),
+                "the third page names WandCapIron and must carry the joined cap row");
+        assertTrue(book.nextPage(), "the entry has the wand page the original built");
+        final BookPageView wandPage = book.frame().page();
+        assertEquals(WAND_ROW, wandPage.recipeId(),
+                "the fourth page names WandBasic and must carry the joined wand row");
+        final ResearchDetailModel.Detail basicDetail = details.detail(BASIC_ENTRY, null);
+        assertNotNull(basicDetail, "BASICTHAUMATURGY is a shipped entry");
+        assertEquals(CAP_ROW, basicDetail.recipeId(),
+                "the panel draws the first linked page's row — the original's page order");
+        assertEquals(ResearchRecipeLinks.linkedRowOf(other), basicDetail.recipeId(),
+                "the panel's row is the join's row for the entry, not a copy");
+
+        // Exactly two entries have a body today; every other panel is text-only.
         int withBody = 0;
         for (final ResearchEntryData entry : graph.entries()) {
             final ResearchDetailModel.Detail each = details.detail(entry.key(), null);
             assertNotNull(each, entry.key() + " must build a detail");
             if (each.recipeId() != null) {
                 withBody++;
-                assertEquals("KNOWFRAG", each.key(),
-                        "only the entry the ledger's research= column names has a page body");
+                assertTrue("KNOWFRAG".equals(each.key()) || BASIC_ENTRY.equals(each.key()),
+                        "only the entries the ledger's research= column names have a page body, "
+                                + "got one on " + each.key());
                 assertEquals(ResearchRecipeLinks.linkedRowOf(entry), each.recipeId(),
                         "the detail's row is the join's row for that entry, not a copy");
             }
         }
-        assertEquals(1, withBody, "one ledger row carries a research= key, so exactly one entry's panel "
-                + "has a recipe body and every other panel keeps its text (BD-64)");
+        assertEquals(2, withBody, "three ledger rows carry research= keys over two entries, so exactly "
+                + "two entries' panels have a recipe body and every other panel keeps its text (BD-64)");
     }
 
     private static List<ResearchPageData> pagesOf(final ResearchEntryData entry) {
