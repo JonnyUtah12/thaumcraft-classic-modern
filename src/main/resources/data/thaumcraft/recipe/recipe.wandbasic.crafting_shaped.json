@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  I",
+    " S ",
+    "I  "
+  ],
+  "key": {
+    "I": {
+      "type": "thaumcraft:wand_component",
+      "item": "thaumcraft:wandcap",
+      "meta": 0
+    },
+    "S": {
+      "tag": "thaumcraft:oredict.stickwood"
+    }
+  },
+  "result": {
+    "id": "thaumcraft:wandcasting",
+    "count": 1,
+    "components": {
+      "thaumcraft:wand_cap": "iron",
+      "thaumcraft:wand_rod": "wood"
+    }
+  },
+  "_source": "decompiled thaumcraft/common/config/ConfigRecipes.java:3857 (Thaumcraft 4.2.3.5): ConfigResearch.recipes.put(\"WandBasic\", oreDictRecipe(basicWand, \"  I\", \" S \", \"I  \", 'I', new ItemStack(ConfigItems.itemWandCap, 1, 0), 'S', \"stickWood\")) — two iron caps and a stick on the diagonal, on the plain crafting table (oreDictRecipe adds straight to CraftingManager; never research-gated, displayed on the auto-unlocked BASICTHAUMATURGY page, ConfigResearch.java:83). This is the ONLY path to the basic wand: the workbench's ArcaneWandRecipe explicitly refuses iron+wood (ArcaneWandRecipe.java:54). 'S' is the stickWood ore dict — the original's WAND_ROD_WOOD is literally new ItemStack(Items.stick) (ConfigItems.java:291), so no rod item exists for it; the port's stickwood tag is [minecraft:stick]. 'I' is the meta-precise iron cap via the registered thaumcraft:wand_component ingredient (the original's checkItemEquals demands damage 0 — a gold cap must not craft the basic wand). The result carries NO thaumcraft:item_meta: the original's basicWand output stack is meta 0 (ConfigRecipes.java:36, setCap/setRod at :39-40 write NBT only; the ArcaneWandRecipe cc*cr damage formula never applies to this refused pair). Shipped by t_6d7f6f5e (alpha.10 playtest repair) — the row had never been ported, so the basic wand was unobtainable in survival.",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "thaumcraft:wandcap"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "thaumcraft:wandcasting"
+    }
+  ]
+}
