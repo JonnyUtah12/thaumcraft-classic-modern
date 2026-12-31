@@ -5,7 +5,75 @@ Format: Keep a Changelog; versioning: Semantic Versioning (see
 `docs/release-process.md`). Project versions are independent of the pinned
 Minecraft 1.21.1 / NeoForge 21.1.259 targets.
 
+## [0.1.0-alpha.10] - 2026-12-30
+
 - **The eldritch totems are no longer invisible: the altar, obelisk, capstone and crab-spawner shells land** (`t_4b74e109`, branch `wt/t_4b74e109`, base main `e8726805`): the playtest report was that placed eldritch blocks showed as empty cubes on the totems. Variants 0-3 of `blockeldritch` ship the air blockstate on purpose — the original's `BlockEldritchRenderer.renderWorldBlock` returns true WITHOUT drawing for metas 0-3 (TC-M7-01-r4 measured it) — and their whole look came from tile renderers the port had never ported. This lands them: `EldritchCapBlockEntityRenderer` registered on BOTH the altar and the capstone with the original's per-tile sheet (`obelisk_cap_altar.png` / `obelisk_cap.png`), the `obelisk_cap.obj` `Cap` part tilted 90 about X, the outer-dimension `_2` swap and the altar's eye items above `getEyes() > 0`; `EldritchObeliskBlockEntityRenderer` with the bob `sin((ticks + partialTick) / 10) * 0.1 + 0.1` at `y + 1 + bob`, the four tunnel + side planes, the cap OBJ at the column's foot and head, the original's 512 in-range gate and the `y + 5` light sample; and `EldritchCrabSpawnerBlockEntityRenderer`, the `crabvent.obj` vent rotated by the tile's facing on top of the faithful crust cube. All four register on the MOD bus + Dist.CLIENT in `EldritchBlockEntityRenderers` beside the r7b lock/nothing/portal trio. Headless gates cannot see a client render pass, so the pin is a plan-and-registration pair: `EldritchShellRenderersTest` (the registrar seam reads the real subscriber source; the four tiles and their textures are asserted from the original's `ClientProxy.java:480-483` literals) and `EldritchShellWorldArtTest` (bob formula, column constants, cap rotations, the eye transform and its strictly-positive threshold, the crab facing table, the baked OBJ triangle extents and the texture bindings). The crystal audit found nothing to port: the port registers no `TileEldritchCrystal`, so variant 7 hosts no tile and the original's `TileEldritchCrystalRenderer` has no host — recorded in `docs/original-asset-inventory.md`. Variant 2 (the obelisk top) stays air: the original gives that meta no tile and draws nothing.
+
+### Release summary — 0.1.0-alpha.10
+
+The video-verification release. Every fidelity gap the "Thaumcraft 4 Getting Started
+Part 1" verification pass surfaced is now ported, pinned and landed — five
+tree-verified merges since alpha.9 (`e8726805`), each with green branch CI before
+landing. The core loop the Part-1 video describes — see a node, tap it with the
+wand, gain Vis — runs in the port for the first time; the research table's passive
+bonus-aspect generation matches the decompiled original branch-for-branch; the
+eldritch totem art reported invisible in playtest renders again; and the obelisk
+buffs the right mobs with the right potions.
+
+### Added
+
+- **Aura nodes are visible (reveal-gated) and wand-tappable (TC-M5-02-fu,
+  `t_cce8a182`, main `d68e96d9`).** `TileNode` ships the node-presence behaviour,
+  `NodeWorldArt` + the registration seam draw the reveal-gated shell, and
+  `NodeBlockBridge`/`NodeTickDriver` wire `NodeWandTap` into `WandVis` — the
+  Part-1 video's tap-a-node-gain-vis loop. Its first-ever gametest execution
+  caught four real defects (a content-mapping CSV field-split, missing BD-180..182
+  status tokens, a tile that was never created, one contract probe's scope); all
+  were fixed in-lane before landing. Gates: 1851 unit tests, 740/740 gametests on
+  both the plain and noCurios arms.
+- **The research table's passive bonus-aspect generation (TC-M3-fu, `t_e483f1b3`,
+  main `2271411f`).** `recalculateBonus()` transcribed branch-for-branch from the
+  decompiled original (:188-303): dark-sky ENTROPY at 1/20, altitude AIR at 1/20,
+  the ±8 crystal/ore scan (fire crystal → FIRE at 1/10 and the other crystal/ore
+  metas at their verbatim odds, material guards transcribed exactly), and the
+  bookshelf branch the video describes — bookshelf 1/300 + jar-md-1 1/200 → one
+  uniformly random registry aspect (:294-300), settling the video-claim question
+  as REAL, not an artifact. All 21 branches are pinned by
+  `ResearchTableBonusTranscriptionTest` (3/3 incl. the reference arm);
+  `ResearchTableBonusGameTest` proves a fire-crystal cluster feeds FIRE within a
+  bounded 300-roll budget (P(never)≈2e-14) plus the 602-tick cadence. This
+  supersedes the old BD-63 note-card deferral of `recalculateBonus`.
+- **Paving Stone of Travel fidelity probes (TC-M4-fu, `t_cce98bb5`, main
+  `4a17d664`).** The meta-2 contact effect was measured already ported and
+  faithful — the gap was zero probe coverage. `PavingStoneOfTravelGameTest` pins
+  the exact pair (Speed II + Jump I, 40t; SRG decode `field_76424_c`=moveSpeed,
+  `field_76430_j`=jump — the video's "nausea" hint was a misattribution, the
+  confusion field is never referenced), the 15-variant absence, a real
+  Entity#move→stepOn walk, per-meta explosion resistance (999/20/base) and
+  spawn suppression (metas 2/3/13). A mutation sweep reddens all 5 probes.
+
+### Fixed
+
+- **The eldritch obelisk buffs the right mobs (`t_8b84dcbf`, main `2a78ab75`).**
+  The obelisk lane's javadoc mis-decoded two SRG fields, so the port applied
+  slowness+weakness — a debuff — to nearby entities, where the original
+  `TileEldritchObelisk.func_145845_h` applies damageBoost (Strength) +
+  regeneration, 40t amp 0 ambient, to every `IEldritchMob` within 6.0 that does
+  not already carry regeneration (MCP CSV decode: `field_76420_g`=damageBoost,
+  `field_76428_l`=regeneration). Flipped verbatim; the gate becomes
+  `!hasEffect(REGENERATION)` per the original; `EldritchObeliskGameTest` pins the
+  buff pair, the skip-when-regened rule and non-eldritch exclusion. Found during
+  the paving-stone SRG decode, self-filed by that worker, fixed in one lane.
+
+### Known issues (tracked)
+
+- alpha.9's tracked issue — eldritch variants 0-3 (altar/obelisk/cap) rendering
+  invisible — is FIXED by this release (the lead entry above): the tile-driven
+  shell renderers are ported and registration-pinned.
+- The crystal audit recorded no port host for `TileEldritchCrystal` (variant 7
+  hosts no tile, so the original's `TileEldritchCrystalRenderer` has nothing to
+  attach to in the port) — finding recorded in `docs/original-asset-inventory.md`;
+  per the audit's scope, no card was filed.
 
 ## [0.1.0-alpha.9] - 2026-12-28
 
