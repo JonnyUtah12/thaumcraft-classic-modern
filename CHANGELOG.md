@@ -86,6 +86,14 @@ that redden on the pre-fix tree.
   `ThaumonomiconRecipePageGameTest` +185 lines and the unit suite pin both
   pages' grids, KnowFrag link unregressed.
 
+### Known issues (tracked)
+
+- Nothing newly tracked from this repair release: the four alpha.10
+  playtest defects are all resolved above. The standing crystal-audit
+  finding (the port registers no `TileEldritchCrystal`, so the original's
+  crystal renderer has no host to attach to) remains recorded in
+  `docs/original-asset-inventory.md`; per the audit's scope, no card filed.
+
 ## [0.1.0-alpha.10] - 2026-12-30
 
 - **The eldritch totems are no longer invisible: the altar, obelisk, capstone and crab-spawner shells land** (`t_4b74e109`, branch `wt/t_4b74e109`, base main `e8726805`): the playtest report was that placed eldritch blocks showed as empty cubes on the totems. Variants 0-3 of `blockeldritch` ship the air blockstate on purpose — the original's `BlockEldritchRenderer.renderWorldBlock` returns true WITHOUT drawing for metas 0-3 (TC-M7-01-r4 measured it) — and their whole look came from tile renderers the port had never ported. This lands them: `EldritchCapBlockEntityRenderer` registered on BOTH the altar and the capstone with the original's per-tile sheet (`obelisk_cap_altar.png` / `obelisk_cap.png`), the `obelisk_cap.obj` `Cap` part tilted 90 about X, the outer-dimension `_2` swap and the altar's eye items above `getEyes() > 0`; `EldritchObeliskBlockEntityRenderer` with the bob `sin((ticks + partialTick) / 10) * 0.1 + 0.1` at `y + 1 + bob`, the four tunnel + side planes, the cap OBJ at the column's foot and head, the original's 512 in-range gate and the `y + 5` light sample; and `EldritchCrabSpawnerBlockEntityRenderer`, the `crabvent.obj` vent rotated by the tile's facing on top of the faithful crust cube. All four register on the MOD bus + Dist.CLIENT in `EldritchBlockEntityRenderers` beside the r7b lock/nothing/portal trio. Headless gates cannot see a client render pass, so the pin is a plan-and-registration pair: `EldritchShellRenderersTest` (the registrar seam reads the real subscriber source; the four tiles and their textures are asserted from the original's `ClientProxy.java:480-483` literals) and `EldritchShellWorldArtTest` (bob formula, column constants, cap rotations, the eye transform and its strictly-positive threshold, the crab facing table, the baked OBJ triangle extents and the texture bindings). The crystal audit found nothing to port: the port registers no `TileEldritchCrystal`, so variant 7 hosts no tile and the original's `TileEldritchCrystalRenderer` has no host — recorded in `docs/original-asset-inventory.md`. Variant 2 (the obelisk top) stays air: the original gives that meta no tile and draws nothing.
