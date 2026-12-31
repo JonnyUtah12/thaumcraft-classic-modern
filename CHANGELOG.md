@@ -5,7 +5,18 @@ Format: Keep a Changelog; versioning: Semantic Versioning (see
 `docs/release-process.md`). Project versions are independent of the pinned
 Minecraft 1.21.1 / NeoForge 21.1.259 targets.
 
-## [Unreleased]
+## [0.1.0-alpha.11] - 2026-12-31
+
+### Release summary — 0.1.0-alpha.11
+
+The alpha.10 playtest-repair release. All four defects reported from testing
+the video-verification jar are fixed, landed and receipt-verified: the
+black-box aura nodes, the unobtainable basic wand (the playtest's recipe
+attempt was CORRECT — the port had never shipped the original's two plain
+crafting-table rows), the obelisk "missing texture" that measured as a
+light-input defect, and the Thaumonomicon's missing basic-wand pages. Each
+fix landed with tree-verified receipts, green branch + main CI, and probes
+that redden on the pre-fix tree.
 
 ### Fixed
 
@@ -34,6 +45,46 @@ Minecraft 1.21.1 / NeoForge 21.1.259 targets.
   faithful line-for-line (baked `CAP_TRIANGLES` diffed byte-exact against
   `obelisk_cap.obj`'s `Cap` group; tilts, bob, light-sample seam all match the
   decompile) — the defect was the light input, not the draw.
+
+- **Aura nodes are no longer black boxes — and neither are the nitor,
+  warding-fence or energized blockairy variants (`t_cf01315d`, main
+  `13334f94`).** The alpha.10 playtest saw "the nodes are just a black box".
+  The node BER art was innocent: `blockairy_airy.json` is a `cube_all` over
+  the fully transparent overlay sprite `thaumcraft:block/blank`, and with NO
+  `render_type` it landed in 1.21.1's SOLID layer, whose
+  `rendertype_solid.fsh` (extracted from the client jar) has no alpha discard
+  — every transparent pixel wrote its RGB (0,0,0), painting a black cube over
+  every blockairy cell, vis node included. The original 1.7.10 discarded those
+  pixels with the global `glAlphaFunc(GL_GREATER, 0.1F)` terrain test
+  (`TileNodeRenderer` restores it at L154/L168). Fix: `"render_type":
+  "cutout"` — the same 0.1 bound. Pinned by `NodeBlockModelRenderLayerTest`
+  (blockstate routing, cutout layer over blank, blank sprite fully transparent
+  as decoded from the alpha.10 jar; RED on the pre-fix tree naming the
+  symptom, GREEN after). The sheet, mcmeta and UV math were measured identical
+  to the original and were never the defect.
+- **The basic wand is craftable again — the original's two plain
+  crafting-table rows had never been ported (`t_6d7f6f5e`, main `c7898d89`).**
+  The alpha.10 playtest reported "can't craft a wand with caps and a stick":
+  the attempt was CORRECT — the original registers `WandBasic` (two iron caps
+  + stickWood on the diagonal → basic wand) and `WandCapIron` (five nuggetIron
+  → iron cap) via `oreDictRecipe` straight to the CraftingManager
+  (`ConfigRecipes.java:3857-3858`), never research-gated, and the workbench
+  `ArcaneWandRecipe` explicitly REFUSES iron+wood — so the crafting table was
+  the ONLY path to the basic wand, and the port shipped neither row. Fix:
+  `recipe.wandcapiron.crafting_shaped.json` + `recipe.wandbasic.crafting_shaped.json`
+  with meta-precise `wand_component` cap ingredients, stickwood/nuggetIron
+  oredict tags and meta-0 outputs per the original. Proven by 2 new
+  `WandGameTest` probes (live rows, grid + mirror match, gold-cap refusal,
+  2500 centi-vis) + `BasicWandRecipeDataTest`. The arcane workbench matrix
+  (107 wand + 108 sceptre rows) was already complete and faithful.
+- **The Thaumonomicon draws the basic-wand crafting pages (`t_7a6bfb74`,
+  main `71303830`).** The discoverability half of the same playtest report:
+  with the rows restored, the book still didn't show them — the
+  `ResearchRecipeLinks` join was single-valued per research entry, so the
+  BASICTHAUMATURGY pair (WandCapIron page 3 / WandBasic page 4) never drew
+  its shipped grids. Fix: multi-valued join + the screen/model seams;
+  `ThaumonomiconRecipePageGameTest` +185 lines and the unit suite pin both
+  pages' grids, KnowFrag link unregressed.
 
 ## [0.1.0-alpha.10] - 2026-12-30
 
