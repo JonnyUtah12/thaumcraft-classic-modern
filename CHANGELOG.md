@@ -5,6 +5,36 @@ Format: Keep a Changelog; versioning: Semantic Versioning (see
 `docs/release-process.md`). Project versions are independent of the pinned
 Minecraft 1.21.1 / NeoForge 21.1.259 targets.
 
+## [Unreleased]
+
+### Fixed
+
+- **The eldritch structures self-light again — the obelisk's head cap and the
+  capstone shells render textured, not black (`t_0f4912d4`).** The alpha.10
+  playtest still saw "the top of the obelisk missing textures": the r9 shells
+  render faithfully but their LIT passes (the obelisk's side quads and both
+  cap draws, sampled at `y + 5`; the cap/altar shells, riding their own cell)
+  rendered untextured-black against the full-bright tunnel planes. Root cause
+  measured, not guessed: the original's `BlockEldritch.getLightValue`
+  (`BlockEldritch.java:111-120`) self-lights the structures — metas 0..3 glow
+  8, 4/5/7 glow 12, 6/8 glow 5, 9 glows 4 — and the Outer Lands ships no
+  skylight (`dimension_type/outerlands.json`, `has_skylight = false`), so that
+  table is the ONLY light the structures have. The port had pinned the table
+  in `EldritchRealmValues.light` but never wired it into the block's
+  `Properties.lightLevel` (an earlier note deferred it to "the blockstate
+  JSONs", which cannot express light in 1.21.1), so every lit BER pass sampled
+  lightmap 0 = black. The wiring is one line
+  (`.lightLevel(state -> EldritchRealmValues.light(state.getValue(VARIANT)))`);
+  pinned by `EldritchRealmValuesParityTest.perMetaLightMatchesTheOriginal`
+  (the eleven metas against the original's literals) and
+  `EldritchBlockLightGameTest` (all eleven placed variants carry the original's
+  emission on the live blockstate; the faithful column self-lights its own
+  cell at 8, the cell the obelisk BER samples at 7, and the capstone cell at
+  8 through the live light engine). The r9 renderer code itself measured
+  faithful line-for-line (baked `CAP_TRIANGLES` diffed byte-exact against
+  `obelisk_cap.obj`'s `Cap` group; tilts, bob, light-sample seam all match the
+  decompile) — the defect was the light input, not the draw.
+
 ## [0.1.0-alpha.10] - 2026-12-30
 
 - **The eldritch totems are no longer invisible: the altar, obelisk, capstone and crab-spawner shells land** (`t_4b74e109`, branch `wt/t_4b74e109`, base main `e8726805`): the playtest report was that placed eldritch blocks showed as empty cubes on the totems. Variants 0-3 of `blockeldritch` ship the air blockstate on purpose — the original's `BlockEldritchRenderer.renderWorldBlock` returns true WITHOUT drawing for metas 0-3 (TC-M7-01-r4 measured it) — and their whole look came from tile renderers the port had never ported. This lands them: `EldritchCapBlockEntityRenderer` registered on BOTH the altar and the capstone with the original's per-tile sheet (`obelisk_cap_altar.png` / `obelisk_cap.png`), the `obelisk_cap.obj` `Cap` part tilted 90 about X, the outer-dimension `_2` swap and the altar's eye items above `getEyes() > 0`; `EldritchObeliskBlockEntityRenderer` with the bob `sin((ticks + partialTick) / 10) * 0.1 + 0.1` at `y + 1 + bob`, the four tunnel + side planes, the cap OBJ at the column's foot and head, the original's 512 in-range gate and the `y + 5` light sample; and `EldritchCrabSpawnerBlockEntityRenderer`, the `crabvent.obj` vent rotated by the tile's facing on top of the faithful crust cube. All four register on the MOD bus + Dist.CLIENT in `EldritchBlockEntityRenderers` beside the r7b lock/nothing/portal trio. Headless gates cannot see a client render pass, so the pin is a plan-and-registration pair: `EldritchShellRenderersTest` (the registrar seam reads the real subscriber source; the four tiles and their textures are asserted from the original's `ClientProxy.java:480-483` literals) and `EldritchShellWorldArtTest` (bob formula, column constants, cap rotations, the eye transform and its strictly-positive threshold, the crab facing table, the baked OBJ triangle extents and the texture bindings). The crystal audit found nothing to port: the port registers no `TileEldritchCrystal`, so variant 7 hosts no tile and the original's `TileEldritchCrystalRenderer` has no host — recorded in `docs/original-asset-inventory.md`. Variant 2 (the obelisk top) stays air: the original gives that meta no tile and draws nothing.

@@ -75,13 +75,21 @@ public class BlockEldritch extends BlockDeviceBase {
     private BlockPos lastLocation = BlockPos.ZERO;
 
     public BlockEldritch() {
-        // Original: hardness 20, blast resistance 1200, ticking. The light 7
-        // the original gave the chest variant rides on its per-meta light value;
-        // the light-emitting variants arrive with their blockstate JSONs.
+        // Original: hardness 20, blast resistance 1200, ticking — and the
+        // per-meta light the original's getLightValue published (:111-120),
+        // read from the table already pinned in EldritchRealmValues.light.
+        // The structures self-light because the Outer Lands ships no skylight
+        // (dimension_type/outerlands.json has_skylight = false): an earlier
+        // note on this lane deferred the light to "the blockstate JSONs",
+        // which cannot express light in 1.21.1, and the omission rendered the
+        // obelisk's lit BER passes (sides + caps, sampled at y + 5) black
+        // against the full-bright tunnel planes — the alpha.10 playtest's
+        // "obelisk top missing texture" (t_0f4912d4).
         super(VARIANT, Properties.of()
                 .mapColor(net.minecraft.world.level.material.MapColor.METAL)
                 .strength(EldritchRealmValues.ELDRITCH_HARDNESS, EldritchRealmValues.ELDRITCH_RESISTANCE)
-                .requiresCorrectToolForDrops());
+                .requiresCorrectToolForDrops()
+                .lightLevel(state -> EldritchRealmValues.light(state.getValue(VARIANT))));
     }
 
     /** The {@code variant} property this block carries; the base cannot add it
