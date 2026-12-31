@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NNN",
+    "N N"
+  ],
+  "key": {
+    "N": {
+      "tag": "thaumcraft:oredict.nuggetiron"
+    }
+  },
+  "result": {
+    "id": "thaumcraft:wandcap",
+    "count": 1
+  },
+  "_source": "decompiled thaumcraft/common/config/ConfigRecipes.java:3858 (Thaumcraft 4.2.3.5): ConfigResearch.recipes.put(\"WandCapIron\", oreDictRecipe(new ItemStack(ConfigItems.itemWandCap, 1, 0), \"NNN\", \"N N\", 'N', \"nuggetIron\")) — five iron nuggets into one iron wand cap. oreDictRecipe (ConfigRecipes.java:4085-4089) adds the row straight to the vanilla CraftingManager, so the original NEVER research-gates it; the auto-unlocked BASICTHAUMATURGY entry (ConfigResearch.java:82) just displays it. The nugget ingredient is the port's registered nuggetiron oredict tag — the same form recipe.116/140/141 use; the original's nuggetIron ore-dict entry is itemNugget meta 0 (ConfigItems.java:261). The result carries no thaumcraft:item_meta: the iron cap is the meta-0 variant (D-001). Shipped by t_6d7f6f5e (alpha.10 playtest repair) — the row had never been ported, so the iron cap was unobtainable in survival and the basic-wand loop could not start.",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "thaumcraft:wandcap"
+    }
+  ]
+}
